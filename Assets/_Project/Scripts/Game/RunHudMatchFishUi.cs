@@ -38,7 +38,7 @@ namespace CatanRoguelike.Game
                 return;
             var me = s.State.Seats[seat];
             var match = s.Match;
-            bool mine = seat == s.State.ActingSeat && s.IsHandVisible(seat);
+            bool mine = s.IsHandVisible(seat) && s.CanIssueTurnActions;
             bool anySpend = false;
             foreach (int cost in MatchController.FishSpendCosts)
                 anySpend |= mine && match.CanSpendFish(seat, cost);

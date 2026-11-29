@@ -39,6 +39,38 @@ namespace CatanRoguelike.Game
         public bool IsHotSeatLobbyOpenForTests => _hotSeatLobbyOpen;
         public HotSeatSession HotSeatSessionForTests => _hotSeat;
         public RectTransform HotSeatRootForTests => _hotSeatRoot;
+
+        /// <summary>v150: title of the hand panel ("YOUR HAND  ·  Freja" or "HAND HIDDEN").</summary>
+        public string HotSeatHandTitleForTests =>
+            _hotSeatRoot == null ? null : _hotSeatRoot.Find("Hand/Title")?.GetComponent<Text>()?.text;
+
+        public int HotSeatDisplayedHandCountForTests(ResourceType r)
+        {
+            if (_hotSeatRoot == null)
+                return -1;
+            var t = _hotSeatRoot.Find("Hand/Count_" + r)?.GetComponent<Text>();
+            return t != null && int.TryParse(t.text, out int n) ? n : -1;
+        }
+
+        public bool HotSeatDevCardsPanelVisibleForTests =>
+            _hotSeatRoot != null && _hotSeatRoot.Find("DevCards") != null;
+
+        public bool HotSeatActionInteractableForTests(string label)
+        {
+            if (_hotSeatRoot == null)
+                return false;
+            foreach (var b in _hotSeatRoot.GetComponentsInChildren<Button>(true))
+            {
+                if (b.name != null && b.name.StartsWith("Action_"))
+                {
+                    var text = b.GetComponentInChildren<Text>();
+                    if (text != null && text.text == label)
+                        return b.interactable;
+                }
+            }
+
+            return false;
+        }
         public IReadOnlyList<SeatKind?> HotSeatLobbySeatsForTests => _lobbySeats;
 
         /// <summary>Tests/captures: stop wall-clock ticking so a frozen timer state can be captured.</summary>
@@ -549,14 +581,25 @@ namespace CatanRoguelike.Game
             return human >= 0 && trade.Responses[human].Kind == TradeResponseKind.Pending ? human : -1;
         }
 
+        /// <summary>
+        /// v150: whose hand and dev cards the HUD shows. Online: always the local seat. Pass-and-play: the
+        /// acting seat, or the sole human answering an AI trade.
+        /// </summary>
+        private int HotSeatHandSeat()
+        {
+            var s = _hotSeat;
+            if (s != null && s.IsOnline)
+                return s.ViewSeat;
+            int answering = HotSeatSoleHumanAnsweringAi();
+            return answering >= 0 ? answering : s.State.ActingSeat;
+        }
+
         private void BuildHotSeatHand()
         {
             var s = _hotSeat;
-            int seat = s.State.ActingSeat;
+            int seat = HotSeatHandSeat();
             // v142: an AI's offer waiting on the only human at the table shows that human's hand to answer with.
-            int answering = HotSeatSoleHumanAnsweringAi();
-            if (answering >= 0)
-                seat = answering;
+            int answering = s.IsOnline ? -1 : HotSeatSoleHumanAnsweringAi();
             var panel = CreateImage(_hotSeatRoot, "Hand", null);
             panel.preserveAspect = false;
             ColonistUiKit.Apply(panel, UiKitPiece.FrameMedium);
@@ -599,7 +642,7 @@ namespace CatanRoguelike.Game
         {
             var s = _hotSeat;
             var state = s.State;
-            bool human = !s.Acting.IsAi && !s.IsOver && !s.PassScreenPending;
+            bool human = s.CanIssueTurnActions;
             bool free = state.ActiveTrade == null;
             var buttons = new List<(string label, bool green, bool enabled, System.Action click)>();
             string hint = null;
@@ -707,6 +750,13 @@ namespace CatanRoguelike.Game
                 }
 
                 b.interactable = enabled;
+                if (!enabled)
+                {
+                    b.GetComponent<Image>().color = new Color(0.82f, 0.78f, 0.72f, 0.7f);
+                    if (text != null)
+                        text.color = ColonistUiKit.InkMuted;
+                }
+
                 b.onClick.AddListener(() =>
                 {
                     click();

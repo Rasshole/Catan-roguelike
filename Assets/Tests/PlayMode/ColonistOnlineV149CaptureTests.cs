@@ -15,8 +15,9 @@ using UnityEngine.UI;
 namespace CatanRoguelike.Tests.PlayMode
 {
     /// <summary>
-    /// v149: Play online menu, join-by-code over the local transport, and both seats' views (own quest visible,
-    /// the other hand hidden). Set COLONIST_HOTSEAT_SHOT_DIR to write v149-*.png.
+    /// v149/v150: Play online menu, join-by-code over the local transport, and both seats' views (own hand and
+    /// quest always visible, the other hand hidden, actions greyed while waiting). Set COLONIST_HOTSEAT_SHOT_DIR
+    /// to write v149-*.png and v150-host-turn.png / v150-waiting.png.
     /// </summary>
     public class ColonistOnlineV149CaptureTests
     {
@@ -111,7 +112,14 @@ namespace CatanRoguelike.Tests.PlayMode
                 Assert.AreEqual(0, view1.Seats[0].Hand.Total);
                 if (view0.Config.PartyRules && view0.Viewer.Quest != MatchQuestId.None)
                     Assert.IsNotNull(hud.OwnQuestCardForTests, "Rasmus sees his quest on his turn");
+                Assert.AreEqual("YOUR HAND  ·  " + view0.Viewer.Name, hud.HotSeatHandTitleForTests);
+                Assert.IsFalse((hud.HotSeatHandTitleForTests ?? "").Contains("HIDDEN"));
+                foreach (var r in MatchController.AllResources)
+                    Assert.AreEqual(view0.Viewer.Hand[r], hud.HotSeatDisplayedHandCountForTests(r), "host hand " + r);
+                Assert.IsTrue(hud.HotSeatDevCardsPanelVisibleForTests, "host sees his development-card panel");
+                Assert.IsTrue(hud.HotSeatActionInteractableForTests("End turn"));
                 MaybeWrite(hud, "v149-host-turn.png");
+                MaybeWrite(hud, "v150-host-turn.png");
 
                 hud.BindOnlineTableForTests(guest);
                 yield return Pump(host, guest, 4);
@@ -121,7 +129,20 @@ namespace CatanRoguelike.Tests.PlayMode
                 Assert.IsFalse(hud.HotSeatSessionForTests.IsHandVisible(0));
                 if (guest.LatestView != null && guest.LatestView.Viewer.Quest != MatchQuestId.None)
                     Assert.IsNotNull(hud.OwnQuestCardForTests, "Freja still sees her quest while waiting");
+                var waitingView = guest.LatestView ?? view1;
+                Assert.AreEqual("YOUR HAND  ·  " + waitingView.Viewer.Name, hud.HotSeatHandTitleForTests);
+                Assert.IsFalse((hud.HotSeatHandTitleForTests ?? "").Contains("HIDDEN"));
+                foreach (var r in MatchController.AllResources)
+                    Assert.AreEqual(waitingView.Viewer.Hand[r], hud.HotSeatDisplayedHandCountForTests(r),
+                        "Freja's waiting hand " + r);
+                Assert.IsTrue(hud.HotSeatDevCardsPanelVisibleForTests,
+                    "Freja's development-card panel stays up while she waits (empty or with her cards)");
+                Assert.IsFalse(hud.HotSeatActionInteractableForTests("End turn"),
+                    "waiting player cannot end the host's turn");
+                Assert.IsFalse(hud.HotSeatActionInteractableForTests("Trade"),
+                    "waiting player cannot open a trade");
                 MaybeWrite(hud, "v149-waiting.png");
+                MaybeWrite(hud, "v150-waiting.png");
             }
             finally
             {

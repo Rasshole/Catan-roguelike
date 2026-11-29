@@ -39,7 +39,7 @@ namespace CatanRoguelike.Game
         /// <summary>Tests/captures: pre-select discards for the acting seat.</summary>
         public void SetHotSeatDiscardForTests(ResourceBundle discard)
         {
-            _hsDiscardSeat = _hotSeat?.State.ActingSeat ?? -1;
+            _hsDiscardSeat = _hotSeat?.ViewSeat ?? -1;
             _hsDiscard = discard;
             _hotSeatDirty = true;
         }
@@ -120,7 +120,7 @@ namespace CatanRoguelike.Game
         private void BuildHotSeatDevCards()
         {
             var s = _hotSeat;
-            int seat = s.State.ActingSeat;
+            int seat = HotSeatHandSeat();
             if (!s.IsHandVisible(seat) || s.Match.IsSetup || HsTradeOnTable)
                 return;
             var me = s.State.Seats[seat];
@@ -167,7 +167,7 @@ namespace CatanRoguelike.Game
 
         private void PlayDevCardFromHud(MatchDevCard kind)
         {
-            int seat = _hotSeat.State.ActingSeat;
+            int seat = HotSeatHandSeat();
             switch (kind)
             {
                 case MatchDevCard.Knight:
@@ -190,7 +190,7 @@ namespace CatanRoguelike.Game
             if (!_hsPicker.HasValue)
                 return;
             var kind = _hsPicker.Value;
-            int seat = _hotSeat.State.ActingSeat;
+            int seat = HotSeatHandSeat();
             if (!_hotSeat.IsHandVisible(seat) || !_hotSeat.Match.CanPlayDevCard(seat, kind))
             {
                 _hsPicker = null;
@@ -277,7 +277,8 @@ namespace CatanRoguelike.Game
                 return;
             }
 
-            int seat = state.ActingSeat;
+            // v150: online, show YOUR discard even if another seat is officially ActingSeat.
+            int seat = s.ViewSeat;
             if (!s.IsHandVisible(seat) || !state.PendingDiscards.TryGetValue(seat, out int owed))
                 return;
             if (_hsDiscardSeat != seat)
@@ -372,7 +373,7 @@ namespace CatanRoguelike.Game
                 if (s == null || s.IsOver || s.PassScreenPending)
                     return false;
                 return s.State.ActiveTrade != null
-                       || (_hsTradeOpen && s.State.Phase == MatchPhase.Main && !s.Acting.IsAi)
+                       || (_hsTradeOpen && s.State.Phase == MatchPhase.Main && s.CanIssueTurnActions)
                        || HsSchemeOnTable; // v141: the scheme panel takes the same space
             }
         }
@@ -386,7 +387,7 @@ namespace CatanRoguelike.Game
             var trade = state.ActiveTrade;
             if (trade == null)
                 CloseWildPicker();
-            if (trade == null && (!_hsTradeOpen || state.Phase != MatchPhase.Main || s.Acting.IsAi || s.PassScreenPending))
+            if (trade == null && (!_hsTradeOpen || state.Phase != MatchPhase.Main || !s.CanIssueTurnActions || s.PassScreenPending))
             {
                 if (trade == null)
                 {
@@ -400,7 +401,7 @@ namespace CatanRoguelike.Game
             if (trade != null && (s.PassScreenPending || s.IsOver))
                 return;
 
-            int seat = state.ActingSeat;
+            int seat = s.ViewSeat;
             if (trade == null)
             {
                 var composer = HsModal("TradeBoard", new Vector2(HsTradeWidth, 596f), new Vector2(HsTradeX, HsTradeOffsetY(596f)));
@@ -604,6 +605,9 @@ namespace CatanRoguelike.Game
         private int DefaultTradeViewer(MatchTradeOffer trade)
         {
             var seats = _hotSeat.State.Seats;
+            // v150: each online client looks at the offer as itself, never as the other player.
+            if (_hotSeat.IsOnline && _hotSeat.LocalSeat >= 0)
+                return _hotSeat.LocalSeat;
             if (!seats[trade.From].IsAi)
                 return trade.From;
             for (int i = 0; i < seats.Count; i++)

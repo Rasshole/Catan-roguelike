@@ -41,7 +41,9 @@ namespace CatanRoguelike.Game
 
         /// <summary>The seat whose private view is on screen (its hand is visible), or -1 (pass screen / AI turn).</summary>
         public int HotSeatViewerSeat =>
-            _hotSeat != null && _hotSeat.IsHandVisible(_hotSeat.State.ActingSeat) ? _hotSeat.State.ActingSeat : -1;
+            _hotSeat != null && _hotSeat.ViewSeat >= 0 && _hotSeat.IsHandVisible(_hotSeat.ViewSeat)
+                ? _hotSeat.ViewSeat
+                : -1;
 
         public int HotSeatInfoSeatForTests => _hsInfoSeat;
 

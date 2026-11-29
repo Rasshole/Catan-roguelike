@@ -141,7 +141,8 @@ namespace CatanRoguelike.Game
         public Transform HighlightsRootForTests => _root;
 
         private bool HumanCanClick =>
-            _session != null && _view != null && !_session.IsOver && !_session.PassScreenPending && !_session.Acting.IsAi
+            _session != null && _view != null && !_session.IsOver && !_session.PassScreenPending
+            && _session.CanIssueTurnActions
             && (Blocked == null || !Blocked());
 
         /// <summary>Rebuild the static highlights when the situation changes (also used by tests/captures).</summary>

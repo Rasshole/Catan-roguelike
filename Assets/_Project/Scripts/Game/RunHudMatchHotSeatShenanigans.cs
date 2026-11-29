@@ -76,7 +76,7 @@ namespace CatanRoguelike.Game
         /// <summary>The scheme panel is up (it takes the dev-card panel's space, like a trade).</summary>
         private bool HsSchemeOnTable =>
             _hotSeat != null && _hsScheme != HotSeatScheme.None && !_hotSeat.IsOver && !_hotSeat.PassScreenPending
-            && _hotSeat.State.Phase == MatchPhase.Main && !_hotSeat.Acting.IsAi && _hotSeat.State.ActiveTrade == null;
+            && _hotSeat.State.Phase == MatchPhase.Main && _hotSeat.CanIssueTurnActions && _hotSeat.State.ActiveTrade == null;
 
         private bool PartyTable => _hotSeat != null && _hotSeat.Match.ShenanigansOn;
 
@@ -260,7 +260,8 @@ namespace CatanRoguelike.Game
 
         private bool BuildPendingReveal(MatchState state)
         {
-            if (_hotSeat.PassScreenPending || _hotSeat.IsOver || state.IsBallot || _hotSeat.Acting.IsAi)
+            if (_hotSeat.PassScreenPending || _hotSeat.IsOver || state.IsBallot
+                || (!_hotSeat.IsOnline && _hotSeat.Acting.IsAi))
                 return false;
             var ballot = state.LastBallot;
             if (ballot != null && ballot.Round == state.Round && _hsBallotSeen != ballot.Round)

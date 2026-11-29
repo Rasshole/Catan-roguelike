@@ -36,6 +36,24 @@ namespace CatanRoguelike.Core.Match
         public bool IsOnline => Online != null;
         public int LocalSeat => Online != null ? Online.LocalSeat : -1;
 
+        /// <summary>
+        /// v150: seat whose private cards this client should show. Online: always the local seat.
+        /// Pass-and-play: the acting seat (the device holder).
+        /// </summary>
+        public int ViewSeat =>
+            IsOnline && LocalSeat >= 0 && LocalSeat < (Match?.State.Seats.Count ?? 0)
+                ? LocalSeat
+                : Match.State.ActingSeat;
+
+        /// <summary>
+        /// v150: this client may issue the acting seat's turn actions (roll, build, trade, end turn, play a card).
+        /// Online: only on your own turn. Pass-and-play: the acting seat is a human and the pass screen is down.
+        /// Answering a trade or discarding after a 7 uses their own panels, not these actions.
+        /// </summary>
+        public bool CanIssueTurnActions =>
+            !IsOver && !PassScreenPending
+            && (IsOnline ? LocalSeat >= 0 && LocalSeat == State.ActingSeat : !Acting.IsAi);
+
         private MatchTradeOffer _tradeSeen;
         private float _tradeAge;
 
@@ -99,7 +117,8 @@ namespace CatanRoguelike.Core.Match
             {
                 var s = Current;
                 return Clock.Enabled && !IsOver && !s.IsAi && !PassScreenPending && !Match.IsPregame
-                       && s.ExtraTimeCharges > 0 && !s.ExtraTimeUsedThisTurn;
+                       && s.ExtraTimeCharges > 0 && !s.ExtraTimeUsedThisTurn
+                       && (!IsOnline || LocalSeat == Match.State.CurrentSeat);
             }
         }
 
