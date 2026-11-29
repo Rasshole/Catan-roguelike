@@ -35,3 +35,6 @@ Thumbs.db
 tools/**/bin/
 tools/**/obj/
 assets-eval/
+
+# Local Unity Relay / project ID — never commit secrets
+CatanRelay.json

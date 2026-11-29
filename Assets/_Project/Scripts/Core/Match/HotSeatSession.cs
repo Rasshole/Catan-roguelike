@@ -1,4 +1,6 @@
 using System;
+using CatanRoguelike.Core.Data;
+using CatanRoguelike.Core.Net;
 
 namespace CatanRoguelike.Core.Match
 {
@@ -10,11 +12,16 @@ namespace CatanRoguelike.Core.Match
     /// </summary>
     public sealed class HotSeatSession
     {
-        public MatchController Match { get; }
-        public TurnClock Clock { get; }
+        public MatchController Match { get; private set; }
+        public TurnClock Clock { get; private set; }
 
         /// <summary>True while the "pass the device to X" screen covers the table (clock paused, hands hidden).</summary>
-        public bool PassScreenPending { get; private set; }
+        private bool _passScreenPending;
+        public bool PassScreenPending
+        {
+            get => !IsOnline && _passScreenPending;
+            private set => _passScreenPending = value;
+        }
 
         /// <summary>Seat that last saw its hand; a pass screen appears whenever a different human takes over.</summary>
         public int LastRevealedHumanSeat { get; private set; } = -1;
@@ -23,6 +30,11 @@ namespace CatanRoguelike.Core.Match
 
         /// <summary>v146: a player trade offer stays open this long, then closes by itself.</summary>
         public const float TradeOpenSeconds = 15f;
+
+        /// <summary>v149: set when this table is an online session (no pass screen, commands go to the host).</summary>
+        public INetSession Online { get; private set; }
+        public bool IsOnline => Online != null;
+        public int LocalSeat => Online != null ? Online.LocalSeat : -1;
 
         private MatchTradeOffer _tradeSeen;
         private float _tradeAge;
@@ -44,6 +56,30 @@ namespace CatanRoguelike.Core.Match
             BeginTurn(force: true);
         }
 
+        /// <summary>v149: drive the existing table HUD from an online session (host or guest).</summary>
+        public static HotSeatSession ForOnline(INetSession session)
+        {
+            if (session == null)
+                throw new ArgumentNullException(nameof(session));
+            if (session.LatestView == null && session.HostMatch == null)
+                throw new InvalidOperationException("The match has not started.");
+            var table = new HotSeatSession(session);
+            table.SyncFromNetwork();
+            return table;
+        }
+
+        private HotSeatSession(INetSession session)
+        {
+            Online = session;
+            session.Changed += () =>
+            {
+                SyncFromNetwork();
+                Changed?.Invoke();
+            };
+            SyncFromNetwork();
+            _turnKey = Key();
+        }
+
         public MatchState State => Match.State;
         public bool IsOver => Match.IsOver;
         public MatchSeatState Current => Match.State.Current;
@@ -53,7 +89,9 @@ namespace CatanRoguelike.Core.Match
 
         /// <summary>A seat's hand may be shown only to itself, on its own turn, after the pass screen.</summary>
         public bool IsHandVisible(int seat) =>
-            !PassScreenPending && !Match.State.Seats[seat].IsAi && seat == Match.State.ActingSeat && !IsOver;
+            IsOnline
+                ? !IsOver && seat == LocalSeat && seat >= 0
+                : !PassScreenPending && !Match.State.Seats[seat].IsAi && seat == Match.State.ActingSeat && !IsOver;
 
         public bool CanUseExtraTime
         {
@@ -78,6 +116,16 @@ namespace CatanRoguelike.Core.Match
         /// <summary>Advances time. AI seats act immediately; an expired human turn is resolved by the AI policy.</summary>
         public void Tick(float deltaSeconds)
         {
+            if (IsOnline)
+            {
+                Online.Tick(deltaSeconds);
+                SyncFromNetwork();
+                if (IsOver)
+                    LastMessage = Online.StatusMessage;
+                Changed?.Invoke();
+                return;
+            }
+
             if (IsOver)
                 return;
             if (MatchRunner.HasAiWork(Match))
@@ -102,6 +150,19 @@ namespace CatanRoguelike.Core.Match
 
         public MatchCommandResult Apply(MatchCommand command)
         {
+            if (IsOnline)
+            {
+                if (command != null && LocalSeat >= 0)
+                    command.Seat = LocalSeat;
+                Online.SendCommand(command);
+                SyncFromNetwork();
+                Changed?.Invoke();
+                return string.IsNullOrEmpty(Online.StatusMessage)
+                       || Online.StatusMessage == LastMessage
+                    ? MatchCommandResult.Accepted
+                    : MatchCommandResult.Rejected(Online.StatusMessage);
+            }
+
             if (PassScreenPending)
                 return MatchCommandResult.Rejected("Pass the device first.");
             var result = Match.Apply(command);
@@ -140,6 +201,8 @@ namespace CatanRoguelike.Core.Match
         /// <summary>Applies suggestions until the policy would end the turn (it never ends the turn itself).</summary>
         public int AutoBuild(int maxCommands = 32)
         {
+            if (IsOnline)
+                return 0;
             int seat = Match.State.ActingSeat;
             int turn = Match.State.TurnNumber;
             int applied = 0;
@@ -235,7 +298,39 @@ namespace CatanRoguelike.Core.Match
             _ = force;
         }
 
+        private void SyncFromNetwork()
+        {
+            if (Online == null)
+                return;
+            LastMessage = Online.StatusMessage ?? "";
+            if (Online.HostMatch != null)
+            {
+                Match = Online.HostMatch;
+                Clock = Clock ?? new TurnClock(Match.State.Config.TurnSeconds, Match.State.Config.TurnTimer);
+            }
+            else if (Online.LatestView != null)
+            {
+                var view = Online.LatestView;
+                if (Match == null || Match.IsDisplayOnly)
+                {
+                    var board = Match?.State.Board ?? MapPresets.CreateBoard(
+                        view.Config.MapSize, view.Config.Seed,
+                        new MapGenerationOptions(fishermenOfCatan: view.Config.Fishermen, shuffleTerrain: true));
+                    if (Match == null)
+                        Match = MatchViewSync.ForDisplay(view, board);
+                    else
+                        MatchViewSync.Apply(Match.State, view);
+                }
+
+                Clock = Clock ?? new TurnClock(view.Config.TurnSeconds, view.Config.TurnTimer);
+            }
+
+            if (LocalSeat >= 0)
+                LastRevealedHumanSeat = LocalSeat;
+        }
+
         private (int seat, int turn, int step, MatchPhase phase) Key() =>
-            (Match.State.ActingSeat, Match.State.TurnNumber, Match.State.SetupStep, Match.State.Phase);
+            Match == null ? default
+            : (Match.State.ActingSeat, Match.State.TurnNumber, Match.State.SetupStep, Match.State.Phase);
     }
 }

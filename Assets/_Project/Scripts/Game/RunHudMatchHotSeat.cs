@@ -147,6 +147,11 @@ namespace CatanRoguelike.Game
         {
             if (_hotSeat == null)
                 return;
+            if (_online != null)
+            {
+                _online.Dispose();
+                _online = null;
+            }
             _hotSeat = null;
             ResetMatchFx();
             _mainMenuOpen = true; // v143: leaving (or finishing) a table lands on the main menu
@@ -196,6 +201,7 @@ namespace CatanRoguelike.Game
 
         private void TickHotSeat()
         {
+            TickOnlineLobby();
             if (_hotSeat == null)
                 return;
             if (_hotSeatRoot == null || _canvas == null || !_canvas.gameObject.activeSelf)
@@ -248,6 +254,8 @@ namespace CatanRoguelike.Game
             _hsTradeCountdownText = null;
             _hsTradeCountdownFill = null;
             BuildHotSeatBanner(state);
+            if (s.IsOnline)
+                BuildOnlineWaitingBanner();
             BuildSeatStrip(state);
             BuildTimerAndCharge();
             BuildHotSeatHand();
@@ -310,7 +318,7 @@ namespace CatanRoguelike.Game
             string round = state.IsPicking ? "PICKS" : setup ? "SETUP" : $"ROUND {state.Round + 1}";
             var ink = ColonistUiKit.TextOn(UiKitPiece.Badge);
             var top = RunHudUiFactory.CreateText(banner.rectTransform, "Title",
-                $"PASS & PLAY  ·  {round}  ·  {state.Current.Name}: {phase}", 22, TextAnchor.MiddleCenter, ink,
+                $"{(_hotSeat.IsOnline ? "ONLINE" : "PASS & PLAY")}  ·  {round}  ·  {state.Current.Name}: {phase}", 22, TextAnchor.MiddleCenter, ink,
                 FontStyle.Bold);
             SetRect(top.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -24f), new Vector2(960f, 30f));
             string last = !string.IsNullOrEmpty(_hotSeat.LastMessage) ? _hotSeat.LastMessage
@@ -563,7 +571,9 @@ namespace CatanRoguelike.Game
             if (!visible)
             {
                 var hidden = RunHudUiFactory.CreateText(panel.rectTransform, "Hidden",
-                    "Cards stay face-down until their owner takes the device.", 17, TextAnchor.MiddleCenter,
+                    s.IsOnline
+                        ? "You can only see your own cards."
+                        : "Cards stay face-down until their owner takes the device.", 17, TextAnchor.MiddleCenter,
                     ColonistUiKit.InkMuted, FontStyle.Italic);
                 SetRect(hidden.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -12f), new Vector2(520f, 40f));
                 return;
@@ -659,7 +669,8 @@ namespace CatanRoguelike.Game
                                 : "Click your open ship (gold) to move it";
                     }
 
-                    buttons.Add(("Auto-build", false, human && free, () => s.AutoBuild()));
+                    if (!s.IsOnline)
+                        buttons.Add(("Auto-build", false, human && free, () => s.AutoBuild()));
                     buttons.Add(("End turn", true, human && free, () => s.EndTurn()));
                     if (human && free && hint == null)
                         hint = "Click glowing spots on the board to build";

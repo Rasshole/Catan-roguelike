@@ -178,6 +178,7 @@ namespace CatanRoguelike.Game
             if (Controller.State.RunSetupComplete
                 && Controller.State.Phase == GamePhase.SetupAiSettlement1)
                 Controller.RunAiSetupStep();
+            _runHud?.ApplyOnlineCommandLine();
         }
 
         private void OnDestroy()

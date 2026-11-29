@@ -148,6 +148,8 @@ namespace CatanRoguelike.Game
             var s = _hotSeat;
             if (s == null || s.IsOver || s.PassScreenPending || !s.State.Config.PartyRules)
                 return -1;
+            if (s.IsOnline)
+                return s.LocalSeat;
             int acting = s.State.ActingSeat;
             if (s.IsHandVisible(acting))
                 return acting;

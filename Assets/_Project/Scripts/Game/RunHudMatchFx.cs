@@ -42,8 +42,15 @@ namespace CatanRoguelike.Game
         /// <summary>Faces currently shown on the two dice (0 = blank).</summary>
         public (int a, int b) DiceFacesForTests { get; private set; }
 
+        private Coroutine _diceRoll;
+
         private void ResetMatchFx()
         {
+            if (_diceRoll != null)
+            {
+                StopCoroutine(_diceRoll);
+                _diceRoll = null;
+            }
             _fxLogSeen = _hotSeat?.Match.CommandLog.Count ?? 0;
             _fxHands = _hotSeat?.State.Seats.Select(s => s.Hand).ToArray();
             _fxQuestSeen = _hotSeat?.State.Seats.Select(s => s.QuestDone).ToArray();
@@ -135,7 +142,7 @@ namespace CatanRoguelike.Game
 
             _fxLogSeen = match.CommandLog.Count;
             if (rolled && state.LastDieA > 0)
-                StartCoroutine(RollDiceRoutine(state.LastDieA, state.LastDieB));
+                _diceRoll = StartCoroutine(RollDiceRoutine(state.LastDieA, state.LastDieB));
 
             FlyHandChanges(state);
 
@@ -250,6 +257,8 @@ namespace CatanRoguelike.Game
         /// </summary>
         private IEnumerator RollDiceRoutine(int a, int b)
         {
+            bool Alive() => _fxDiceRoot != null && _fxDie != null && _fxDie[0] != null;
+
             int token = ++_fxRollAnimating;
             _fxRolling = true;
             DiceThrownForTests = true;
@@ -294,6 +303,7 @@ namespace CatanRoguelike.Game
                 d0.localScale = d1.localScale = new Vector3(squash, 2f - squash, 1f);
                 t += Time.unscaledDeltaTime;
                 yield return null;
+            if (!Alive()) yield break;
             }
 
             if (token != _fxRollAnimating || _fxDiceRoot == null)
@@ -326,6 +336,7 @@ namespace CatanRoguelike.Game
                     yield break;
                 hold += Time.unscaledDeltaTime;
                 yield return null;
+            if (!Alive()) yield break;
             }
 
             float r = 0f;
@@ -339,6 +350,7 @@ namespace CatanRoguelike.Game
                 _fxDiceRoot.localScale = new Vector3(sc, sc, 1f);
                 r += Time.unscaledDeltaTime;
                 yield return null;
+            if (!Alive()) yield break;
             }
 
             if (_fxDiceRoot == null)

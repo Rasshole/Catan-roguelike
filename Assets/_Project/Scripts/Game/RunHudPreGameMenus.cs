@@ -106,7 +106,7 @@ namespace CatanRoguelike.Game
 
         private RectTransform BuildPreGame(GameState state)
         {
-            bool frontScreen = state.Phase == GamePhase.RunSelectMap && (_hotSeatLobbyOpen || _mainMenuOpen);
+            bool frontScreen = state.Phase == GamePhase.RunSelectMap && (_hotSeatLobbyOpen || _mainMenuOpen || OnlineFrontScreen);
             var root = CreateFullscreenDim("PreGameMenu", frontScreen
                 ? new Color(0.05f, 0.04f, 0.03f, 0.93f)
                 : new Color(0.05f, 0.04f, 0.03f, 0.58f));
@@ -116,7 +116,9 @@ namespace CatanRoguelike.Game
             // v143: the front door — main menu, then the setup screen (map + rules + seats) — owns the whole screen.
             if (frontScreen)
             {
-                if (_hotSeatLobbyOpen)
+                if (OnlineFrontScreen)
+                    BuildOnlineFront(root);
+                else if (_hotSeatLobbyOpen)
                     BuildGameSetup(root);
                 else
                     BuildMainMenu(root);

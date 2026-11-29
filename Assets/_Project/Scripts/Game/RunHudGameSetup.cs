@@ -118,7 +118,7 @@ namespace CatanRoguelike.Game
 
         private void BuildMainMenu(RectTransform root)
         {
-            var card = CreateParchment(root, "MainMenu", new Vector2(0f, 8f), new Vector2(1000f, 720f));
+            var card = CreateParchment(root, "MainMenu", new Vector2(0f, 8f), new Vector2(1000f, 800f));
 
             BuildHexCluster(card, MapSize.Large, new Vector2(0f, -150f), new Vector2(300f, 170f), true);
             var title = RunHudUiFactory.CreateText(card, "GameTitle", "Catan Roguelike", 78, TextAnchor.MiddleCenter,
@@ -132,8 +132,8 @@ namespace CatanRoguelike.Game
                 ColonistUiKit.InkMuted, FontStyle.Italic);
             SetRect(sub.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -364f), new Vector2(860f, 32f));
 
-            var start = AddMenuButton(card, MainMenuStartName, "Start game", new Vector2(0f, -470f),
-                new Vector2(470f, 104f), true, 38, () =>
+            var start = AddMenuButton(card, MainMenuStartName, "Start game", new Vector2(0f, -430f),
+                new Vector2(470f, 88f), true, 34, () =>
                 {
                     _mainMenuOpen = false;
                     _hotSeatLobbyOpen = true;
@@ -142,13 +142,16 @@ namespace CatanRoguelike.Game
                 });
             start.transform.localScale = Vector3.one;
 
-            AddMenuButton(card, MainMenuSoloName, "Single-player run", new Vector2(-250f, -596f),
+            AddMenuButton(card, MainMenuOnlineName, "Play online", new Vector2(0f, -535f),
+                new Vector2(470f, 80f), true, 32, OpenOnlineHub);
+
+            AddMenuButton(card, MainMenuSoloName, "Single-player run", new Vector2(-250f, -650f),
                 new Vector2(230f, 54f), false, 19, () =>
                 {
                     _mainMenuOpen = false;
                     RebuildPreGame();
                 });
-            AddMenuButton(card, MainMenuSettingsName, "Settings & volume", new Vector2(0f, -596f),
+            AddMenuButton(card, MainMenuSettingsName, "Settings & volume", new Vector2(0f, -650f),
                 new Vector2(230f, 54f), false, 19, () =>
                 {
                     var gm = GetComponent<GameManager>();
@@ -157,7 +160,7 @@ namespace CatanRoguelike.Game
                     if (gm != null && gm.SettingsMenu != null)
                         gm.SettingsMenu.Toggle();
                 });
-            AddMenuButton(card, MainMenuQuitName, "Quit", new Vector2(250f, -596f), new Vector2(230f, 54f), false, 19,
+            AddMenuButton(card, MainMenuQuitName, "Quit", new Vector2(250f, -650f), new Vector2(230f, 54f), false, 19,
                 QuitGame);
         }
 

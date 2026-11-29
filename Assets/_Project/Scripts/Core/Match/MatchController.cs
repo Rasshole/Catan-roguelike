@@ -39,6 +39,9 @@ namespace CatanRoguelike.Core.Match
         private readonly List<MatchCommand> _log = new();
 
         public MatchState State { get; }
+        /// <summary>v149: a client-side controller rebuilt from a redacted view. It must never be applied as authority.</summary>
+        public bool IsDisplayOnly { get; }
+
         public IReadOnlyList<MatchCommand> CommandLog => _log;
         public PlacementValidator Placement => _placement;
 
@@ -101,6 +104,20 @@ namespace CatanRoguelike.Core.Match
         }
 
         /// <summary>Rebuild a match from its config and an ordered command log (replay / reconnect).</summary>
+        /// <summary>v149: wrap an already-hydrated display state (clients only).</summary>
+        public static MatchController ForDisplay(MatchState state)
+        {
+            if (state == null)
+                throw new ArgumentNullException(nameof(state));
+            return new MatchController(state);
+        }
+
+        private MatchController(MatchState state)
+        {
+            State = state;
+            IsDisplayOnly = true;
+        }
+
         public static MatchController Replay(MatchConfig config, IEnumerable<MatchCommand> log)
         {
             var controller = new MatchController(config);
@@ -129,6 +146,8 @@ namespace CatanRoguelike.Core.Match
 
         public MatchCommandResult Apply(MatchCommand command)
         {
+            if (IsDisplayOnly)
+                return MatchCommandResult.Rejected("This client cannot apply commands; send them to the host.");
             if (command == null)
                 return MatchCommandResult.Rejected("No command.");
             if (IsOver)
