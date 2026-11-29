@@ -13,6 +13,8 @@ namespace CatanRoguelike.Game
         private RectTransform _fishSpendRoot;
         private Text _fishBalanceText;
         private readonly Dictionary<FishermenSpendAction, Text> _fishCostTexts = new();
+        private bool _fishPickResource;
+        private RectTransform _fishResourceRow;
 
         private void EnsureFishSpendPanel()
         {
@@ -26,7 +28,7 @@ namespace CatanRoguelike.Game
             _fishSpendRoot.anchorMax = new Vector2(0f, 0.42f);
             _fishSpendRoot.pivot = new Vector2(0f, 0.5f);
             _fishSpendRoot.anchoredPosition = new Vector2(12f, 0f);
-            _fishSpendRoot.sizeDelta = new Vector2(196f, 266f);
+            _fishSpendRoot.sizeDelta = new Vector2(196f, 286f);
 
             var bg = go.AddComponent<Image>();
             ColonistKenneyHudArt.ApplyWoodBarImage(bg);
@@ -37,8 +39,8 @@ namespace CatanRoguelike.Game
             // Costs come from the rules (Sea Folk pay 1 less) and refresh with the state.
             AddFishSpendButton("Robber off", FishermenSpendAction.MoveRobberOffBoard, ref y);
             AddFishSpendButton("Steal", FishermenSpendAction.StealFromOpponent, ref y);
-            AddFishSpendButton("Free road", FishermenSpendAction.FreeRoad, ref y);
             AddFishSpendButton("Resource", FishermenSpendAction.DrawResource, ref y);
+            AddFishSpendButton("Free road", FishermenSpendAction.FreeRoad, ref y);
             AddFishSpendButton("Dev card", FishermenSpendAction.DrawDevelopmentCard, ref y);
         }
 
@@ -94,11 +96,73 @@ namespace CatanRoguelike.Game
                 return;
 
             if (_fishBalanceText != null)
-                _fishBalanceText.text = $"Fish: {state.PlayerFish}";
+            {
+                var tiles = state.PlayerFishTokens;
+                string list = tiles != null && tiles.Count > 0
+                    ? "  " + string.Join("+", tiles)
+                    : "";
+                _fishBalanceText.text = $"Fish: {state.PlayerFish}{list}";
+            }
             foreach (var kvp in _fishCostTexts)
             {
                 if (kvp.Value != null)
                     kvp.Value.text = CivilizationRules.FishCost(state, PlayerId.Human, kvp.Key).ToString();
+            }
+
+            EnsureFishResourceRow();
+            if (_fishResourceRow != null)
+                _fishResourceRow.gameObject.SetActive(_fishPickResource);
+        }
+
+        private void EnsureFishResourceRow()
+        {
+            if (_fishResourceRow != null || _fishSpendRoot == null)
+                return;
+            var go = new GameObject("FishResourceRow");
+            go.transform.SetParent(_fishSpendRoot, false);
+            _fishResourceRow = go.AddComponent<RectTransform>();
+            _fishResourceRow.anchorMin = new Vector2(0f, 0f);
+            _fishResourceRow.anchorMax = new Vector2(1f, 0f);
+            _fishResourceRow.pivot = new Vector2(0.5f, 0f);
+            _fishResourceRow.anchoredPosition = new Vector2(0f, 8f);
+            _fishResourceRow.sizeDelta = new Vector2(-16f, 36f);
+            var row = go.AddComponent<HorizontalLayoutGroup>();
+            row.spacing = 4f;
+            row.childAlignment = TextAnchor.MiddleCenter;
+            row.childForceExpandWidth = false;
+            row.childControlWidth = true;
+            row.childForceExpandHeight = true;
+            row.childControlHeight = true;
+            row.padding = new RectOffset(4, 4, 0, 0);
+            foreach (var r in new[]
+                     { ResourceType.Wood, ResourceType.Brick, ResourceType.Wheat, ResourceType.Sheep, ResourceType.Stone })
+            {
+                var type = r;
+                var bGo = new GameObject("FishFor_" + type);
+                bGo.transform.SetParent(go.transform, false);
+                RunHudUiFactory.AddLayoutElement(bGo, 32f).preferredWidth = 32f;
+                var img = bGo.AddComponent<Image>();
+                ColonistKenneyHudArt.ApplyColonistWarmButton(img, primaryGreen: true);
+                var b = bGo.AddComponent<Button>();
+                b.targetGraphic = img;
+                var icon = new GameObject("Icon");
+                icon.transform.SetParent(bGo.transform, false);
+                var ir = icon.AddComponent<RectTransform>();
+                ir.anchorMin = Vector2.zero;
+                ir.anchorMax = Vector2.one;
+                ir.offsetMin = new Vector2(4f, 4f);
+                ir.offsetMax = new Vector2(-4f, -4f);
+                var ii = icon.AddComponent<Image>();
+                ColonistHudIconGraphic.ApplyCardIcon(ii, ColonistHudResourceSprites.Get(type), fill: 0.92f);
+                ii.raycastTarget = false;
+                b.onClick.AddListener(() =>
+                {
+                    if (_controller != null && _controller.TrySpendFish(FishermenSpendAction.DrawResource, type))
+                    {
+                        _fishPickResource = false;
+                        Refresh(_controller.State);
+                    }
+                });
             }
         }
 
@@ -125,6 +189,14 @@ namespace CatanRoguelike.Game
             button.colors = fishColors;
             button.onClick.AddListener(() =>
             {
+                if (action == FishermenSpendAction.DrawResource)
+                {
+                    _fishPickResource = !_fishPickResource;
+                    if (_controller != null)
+                        Refresh(_controller.State);
+                    return;
+                }
+
                 if (_controller != null && _controller.TrySpendFish(action))
                     Refresh(_controller.State);
             });

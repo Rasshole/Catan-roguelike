@@ -13,6 +13,8 @@ namespace CatanRoguelike.Game
     {
         public const string FishChipName = "FishChip";
         public const string FishPickerName = "FishPicker";
+        public const string FishTileNamePrefix = "FishTile_";
+        public const string FishOverflowName = "FishOverflowPicker";
         private bool _hsFishPick;
 
         public const string FishBootBadgeName = "OldBootBadge";
@@ -23,7 +25,7 @@ namespace CatanRoguelike.Game
             MatchController.FishSpendRobberOff => "Robber off",
             MatchController.FishSpendSteal => "Steal a card",
             MatchController.FishSpendCard => "Bank card",
-            MatchController.FishSpendRoad => "Free road",
+            MatchController.FishSpendRoad => "Road or ship",
             _ => "Dev card",
         };
 
@@ -79,6 +81,13 @@ namespace CatanRoguelike.Game
             });
             if (holdsBoot)
                 BuildBootBadge(panel, new Vector2(0f, 1f), new Vector2(84f, -26f));
+            if (s.IsHandVisible(seat))
+                BuildHotSeatFishTiles(panel, me);
+            if (s.State.FishReplaceSeat == seat && s.IsHandVisible(seat))
+            {
+                BuildFishOverflowPicker(seat, me);
+                return;
+            }
             if (!_hsFishPick || !can)
                 return;
 
@@ -245,6 +254,64 @@ namespace CatanRoguelike.Game
                 ColonistUiKit.Cream, FontStyle.Bold);
             t.raycastTarget = false;
             SetRect(t.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(96f, 28f));
+        }
+
+        /// <summary>v151: the owner sees their face-down 1/2/3 tiles; other seats never get this row.</summary>
+        private void BuildHotSeatFishTiles(RectTransform panel, MatchSeatState me)
+        {
+            var tokens = me.FishTokens;
+            if (tokens == null || tokens.Count == 0)
+                return;
+            int n = tokens.Count;
+            for (int i = 0; i < n; i++)
+            {
+                int value = tokens[i];
+                var tile = CreateImage(panel, FishTileNamePrefix + i, null);
+                tile.color = new Color(0.22f, 0.42f, 0.62f, 0.95f);
+                tile.raycastTarget = false;
+                // Sit in the title band, just left of the fish-sum chip, so they do not cover the resource counts.
+                float x = -128f - (n - 1 - i) * 30f;
+                SetRect(tile.rectTransform, new Vector2(1f, 1f), new Vector2(x, -28f), new Vector2(28f, 32f));
+                var t = RunHudUiFactory.CreateText(tile.rectTransform, "Value", value.ToString(), 20,
+                    TextAnchor.MiddleCenter, ColonistUiKit.Cream, FontStyle.Bold);
+                t.raycastTarget = false;
+                SetRect(t.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(34f, 44f));
+            }
+        }
+
+        /// <summary>At 7 tokens you may discard one and replace it, then you stop drawing.</summary>
+        private void BuildFishOverflowPicker(int seat, MatchSeatState me)
+        {
+            if (_hotSeatRoot == null)
+                return;
+            var ink = ColonistUiKit.TextOn(UiKitPiece.FrameMedium);
+            var frame = CreateImage(_hotSeatRoot, FishOverflowName, null);
+            frame.preserveAspect = false;
+            ColonistUiKit.Apply(frame, UiKitPiece.FrameMedium);
+            SetRect(frame.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 40f), new Vector2(620f, 200f));
+            var title = RunHudUiFactory.CreateText(frame.rectTransform, "Title",
+                "You already have 7 fish tokens. Discard one to replace it, or keep what you have.",
+                16, TextAnchor.MiddleCenter, ink, FontStyle.Bold);
+            SetRect(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -28f), new Vector2(580f, 40f));
+            var tokens = me.FishTokens;
+            int n = tokens.Count;
+            for (int i = 0; i < n; i++)
+            {
+                int value = tokens[i];
+                var b = RunHudUiFactory.CreateButton(frame.rectTransform, value.ToString(), RunHudUiFactory.ButtonFill);
+                b.name = "FishOverflow_" + i;
+                SetRect((RectTransform)b.transform, new Vector2(0.5f, 0.5f),
+                    new Vector2((i - (n - 1) / 2f) * 64f, 8f), new Vector2(56f, 64f));
+                ColonistKenneyHudArt.ApplyColonistWarmButton(b.GetComponent<Image>(), primaryGreen: true);
+                b.onClick.AddListener(() => ApplyFish(MatchCommand.FishOverflow(seat, new[] { value })));
+            }
+
+            var keep = RunHudUiFactory.CreateButton(frame.rectTransform, "Keep these 7", RunHudUiFactory.ButtonFill);
+            keep.name = "FishOverflowKeep";
+            SetRect((RectTransform)keep.transform, new Vector2(0.5f, 0f), new Vector2(0f, 28f), new Vector2(200f, 36f));
+            ColonistKenneyHudArt.ApplyColonistWarmButton(keep.GetComponent<Image>(), primaryGreen: false);
+            keep.onClick.AddListener(() => ApplyFish(MatchCommand.FishOverflowKeep(seat)));
+            frame.rectTransform.SetAsLastSibling();
         }
     }
 }

@@ -24,5 +24,16 @@ namespace CatanRoguelike.Tests
 
             Assert.Greater(draws, 6);
         }
+
+        [Test]
+        public void OfficialSupply_IsElevenTensEightsAndTheBoot()
+        {
+            var supply = FishTokenBag.DefaultTokenValues;
+            Assert.AreEqual(30, supply.Length);
+            Assert.AreEqual(11, System.Linq.Enumerable.Count(supply, v => v == 1));
+            Assert.AreEqual(10, System.Linq.Enumerable.Count(supply, v => v == 2));
+            Assert.AreEqual(8, System.Linq.Enumerable.Count(supply, v => v == 3));
+            Assert.AreEqual(1, System.Linq.Enumerable.Count(supply, v => v == 0));
+        }
     }
 }

@@ -453,6 +453,11 @@ namespace CatanRoguelike.Core.Net
         {
             if (Match == null || Match.IsOver)
                 return false;
+            if (Match.State.FishReplaceSeat >= 0)
+            {
+                int overflow = Match.State.FishReplaceSeat;
+                return Match.State.Seats[overflow].IsAi || IsAway(overflow);
+            }
             if (MatchRunner.PendingAiResponse(Match) != null)
                 return true;
             int seat = Match.State.ActingSeat;

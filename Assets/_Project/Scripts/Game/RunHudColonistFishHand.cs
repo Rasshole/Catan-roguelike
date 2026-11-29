@@ -140,7 +140,34 @@ namespace CatanRoguelike.Game
             if (_fishHandCard != null)
                 _fishHandCard.SetActive(true);
             if (_fishHandCountText != null)
-                _fishHandCountText.text = state.PlayerFish.ToString();
+            {
+                int tokens = state.PlayerFishTokens?.Count ?? 0;
+                _fishHandCountText.text = tokens > 0 ? tokens.ToString() : state.PlayerFish.ToString();
+            }
+            var tileLabel = _fishHandCard != null
+                ? _fishHandCard.transform.Find("TileValues")?.GetComponent<Text>()
+                : null;
+            if (_fishHandCard != null && tileLabel == null)
+            {
+                tileLabel = RunHudUiFactory.CreateText(
+                    _fishHandCard.transform,
+                    "TileValues",
+                    "",
+                    10,
+                    TextAnchor.MiddleCenter,
+                    ColonistUiKit.Cream,
+                    FontStyle.Bold);
+                var r = tileLabel.rectTransform;
+                r.anchorMin = new Vector2(0f, 0.12f);
+                r.anchorMax = new Vector2(1f, 0.28f);
+                r.offsetMin = Vector2.zero;
+                r.offsetMax = Vector2.zero;
+            }
+            if (tileLabel != null)
+            {
+                var tiles = state.PlayerFishTokens;
+                tileLabel.text = tiles != null && tiles.Count > 0 ? string.Join(" ", tiles) : "";
+            }
             if (_fishBankCountText != null)
                 _fishBankCountText.text = (state.FishBagRemaining?.Count ?? 0).ToString();
         }

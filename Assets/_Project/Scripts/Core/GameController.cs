@@ -185,7 +185,10 @@ namespace CatanRoguelike.Core
             _lastPlacedSettlement = vertex;
 
             if (grantSetupBonus)
+            {
                 GrantSetupBonus(vertex, player);
+                TryDrawSetupFish(vertex, player);
+            }
 
             if (State.HarborCharterPending && player == PlayerId.Human && IsCoastalVertexOnBoard(vertex))
             {
@@ -276,7 +279,7 @@ namespace CatanRoguelike.Core
 
         public bool MoveRobber(HexCoord tile, PlayerId player, bool steal = true)
         {
-            if (!State.Board.TryGetTile(tile, out _)) return false;
+            if (!CanPlaceRobber(tile)) return false;
             State.Board.PlaceRobber(tile);
 
             if (steal)
@@ -654,7 +657,7 @@ namespace CatanRoguelike.Core
         {
             if (State.Phase != GamePhase.DayPlaceRobberSeven)
                 return false;
-            if (!State.Board.TryGetTile(tile, out _))
+            if (!CanPlaceRobber(tile))
                 return false;
 
             State.Board.PlaceRobber(tile);
@@ -818,17 +821,28 @@ namespace CatanRoguelike.Core
             State.AiInventory = aInv;
 
             if (FishermenRules.IsEnabled(State) && !State.EventFishStorm)
-            {
-                int caught = FishProductionCalculator.CalculateForPlayer(
-                    State, PlayerId.Human, State.TodayDiceRolls);
-                State.PlayerFish += caught + CivilizationRules.FishCatchBonus(State, PlayerId.Human, caught);
-                State.AiFish += FishProductionCalculator.CalculateForPlayer(
-                    State, PlayerId.Ai, State.TodayDiceRolls);
-            }
+                FishProductionCalculator.ProduceAll(State, State.TodayDiceRolls);
         }
 
-        public bool TrySpendFish(FishermenSpendAction action) =>
-            FishermenFishActions.TrySpend(State, PlayerId.Human, action);
+        public bool TrySpendFish(FishermenSpendAction action, ResourceType? resource = null,
+            System.Collections.Generic.IReadOnlyList<int> tokens = null) =>
+            FishermenFishActions.TrySpend(State, PlayerId.Human, action, resource, tokens, CardEngine);
+
+        /// <summary>T&amp;B: the robber may sit on the lake but not on a fishing ground.</summary>
+        public bool CanPlaceRobber(HexCoord tile)
+        {
+            if (State.Board.SeaFishGrounds.ContainsKey(tile))
+                return false;
+            return State.Board.TryGetTile(tile, out _);
+        }
+
+        private void TryDrawSetupFish(Vertex vertex, PlayerId player)
+        {
+            if (!FishermenRules.IsEnabled(State) || !FishProductionCalculator.VertexTouchesFish(State.Board, vertex))
+                return;
+            FishTokenBag.EnsureInitialized(State, State.FishermenRunSeed);
+            FishTokenBag.TryGiveToken(State, player, State.FishermenRunSeed, allowReplace: false);
+        }
 
         private void GrantSetupBonus(Vertex vertex, PlayerId player)
         {

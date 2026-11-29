@@ -324,7 +324,7 @@ namespace CatanRoguelike.Core.Match
                 case EventId.BanditRaid:
                 {
                     var busiest = State.Board.Tiles.Values
-                        .Where(t => t.Coord != State.Board.RobberTile && t.Coord != State.Board.LakeHex)
+                        .Where(t => t.Coord != State.Board.RobberTile && !State.Board.SeaFishGrounds.ContainsKey(t.Coord))
                         .OrderByDescending(t => BuildingsOn(t.Coord)).ThenBy(t => t.Coord.Q).ThenBy(t => t.Coord.R)
                         .FirstOrDefault();
                     if (busiest != null)

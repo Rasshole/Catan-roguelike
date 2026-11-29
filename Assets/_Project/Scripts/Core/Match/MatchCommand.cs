@@ -82,7 +82,12 @@ namespace CatanRoguelike.Core.Match
         /// </summary>
         SpendFish = 35,
         /// <summary>Main: hand the old boot to Victim (a player with at least as many visible VP).</summary>
-        PassOldBoot = 36
+        PassOldBoot = 36,
+        /// <summary>
+        /// v151: you have 7 fish tokens and would draw more. Pick = 1 to discard the token values in
+        /// <c>Tokens</c> (exactly one 1–3 token) and draw a replacement, then stop; Pick = 0 to keep your hand and stop.
+        /// </summary>
+        ResolveFishOverflow = 37
     }
 
     /// <summary>
@@ -120,6 +125,9 @@ namespace CatanRoguelike.Core.Match
 
         /// <summary>v136: civ / quest id picked.</summary>
         public int Pick { get; set; }
+
+        /// <summary>v151: fish token values to spend or to discard for a 7-token replace.</summary>
+        public int[] Tokens { get; set; }
         /// <summary>v136: trait id picked with the quest.</summary>
         public int Pick2 { get; set; }
 
@@ -199,13 +207,24 @@ namespace CatanRoguelike.Core.Match
         };
 
         /// <summary>v146 Fishermen: spend fish on an action (see <see cref="MatchCommandType.SpendFish"/>).</summary>
-        public static MatchCommand SpendFish(int seat, int cost, int victim = -1, ResourceType? card = null)
+        public static MatchCommand SpendFish(int seat, int cost, int victim = -1, ResourceType? card = null,
+            int[] tokens = null)
         {
             var get = ResourceBundle.Zero;
             if (card.HasValue)
                 get.Add(card.Value, 1);
-            return new MatchCommand { Type = MatchCommandType.SpendFish, Seat = seat, Pick = cost, Victim = victim, Request = get };
+            return new MatchCommand
+            {
+                Type = MatchCommandType.SpendFish, Seat = seat, Pick = cost, Victim = victim, Request = get,
+                Tokens = tokens
+            };
         }
+
+        public static MatchCommand FishOverflow(int seat, int[] discard) =>
+            new() { Type = MatchCommandType.ResolveFishOverflow, Seat = seat, Pick = 1, Tokens = discard };
+
+        public static MatchCommand FishOverflowKeep(int seat) =>
+            new() { Type = MatchCommandType.ResolveFishOverflow, Seat = seat, Pick = 0 };
 
         public static MatchCommand PassBoot(int seat, int to) =>
             new() { Type = MatchCommandType.PassOldBoot, Seat = seat, Victim = to };
@@ -294,12 +313,24 @@ namespace CatanRoguelike.Core.Match
             && Victim == other.Victim && Give == other.Give && Receive == other.Receive
             && SameBundle(Offer, other.Offer) && SameBundle(Request, other.Request) && Response == other.Response
             && Pick == other.Pick && Pick2 == other.Pick2 && GiveAny == other.GiveAny && GetAny == other.GetAny
-            && SameBundle(Choice, other.Choice)
+            && SameBundle(Choice, other.Choice) && SameTokens(Tokens, other.Tokens)
             && ToQ == other.ToQ && ToR == other.ToR && ToCorner == other.ToCorner
             && ToQ2 == other.ToQ2 && ToR2 == other.ToR2 && ToCorner2 == other.ToCorner2;
 
         private static bool SameBundle(ResourceBundle a, ResourceBundle b) =>
             a.Wood == b.Wood && a.Brick == b.Brick && a.Wheat == b.Wheat && a.Sheep == b.Sheep && a.Stone == b.Stone;
+
+        private static bool SameTokens(int[] a, int[] b)
+        {
+            if (ReferenceEquals(a, b) || (a == null && b == null))
+                return true;
+            if (a == null || b == null || a.Length != b.Length)
+                return false;
+            for (int i = 0; i < a.Length; i++)
+                if (a[i] != b[i])
+                    return false;
+            return true;
+        }
 
         public override bool Equals(object obj) => obj is MatchCommand other && Equals(other);
 

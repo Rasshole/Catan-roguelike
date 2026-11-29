@@ -48,6 +48,7 @@ namespace CatanRoguelike.Core.Net
         public int DevDeckCount { get; set; }
         public int FishBagCount { get; set; }
         public int OldBootSeat { get; set; } = -1;
+        public int FishReplaceSeat { get; set; } = -1;
         public int SevensRolled { get; set; }
         public EventId ActiveEvent { get; set; }
         public int? EventTileQ { get; set; }
@@ -133,6 +134,7 @@ namespace CatanRoguelike.Core.Net
                 DevDeckCount = state.DevDeck.Count,
                 FishBagCount = state.FishBag.Count,
                 OldBootSeat = state.OldBootSeat,
+                FishReplaceSeat = state.FishReplaceSeat,
                 SevensRolled = state.SevensRolled,
                 ActiveEvent = state.ActiveEvent,
                 ActiveTrade = CloneTrade(state.ActiveTrade),
@@ -295,6 +297,12 @@ namespace CatanRoguelike.Core.Net
                     return false;
                 }
 
+                if (seen.Fish != 0 || (seen.FishTokens != null && seen.FishTokens.Count > 0))
+                {
+                    leak = $"seat {i} fish tokens leaked";
+                    return false;
+                }
+
                 if (seen.DevCards.Count > 0 || seen.NewDevCards.Count > 0)
                 {
                     leak = $"seat {i} dev cards leaked";
@@ -417,7 +425,8 @@ namespace CatanRoguelike.Core.Net
                 VictoryPoints = mine || gameOver ? s.VictoryPoints : s.PublicVictoryPoints,
                 ExtraTimeCharges = s.ExtraTimeCharges,
                 ExtraTimeUsedThisTurn = s.ExtraTimeUsedThisTurn,
-                Fish = s.Fish,
+                Fish = mine ? s.Fish : 0,
+                FishTokens = mine ? new List<int>(s.FishTokens) : new List<int>(),
                 DevCardCount = s.DevCardCount,
                 DevCards = mine ? new List<MatchDevCard>(s.DevCards) : new List<MatchDevCard>(),
                 NewDevCards = mine ? new List<MatchDevCard>(s.NewDevCards) : new List<MatchDevCard>(),
@@ -529,6 +538,7 @@ namespace CatanRoguelike.Core.Net
         public int ExtraTimeCharges { get; set; }
         public bool ExtraTimeUsedThisTurn { get; set; }
         public int Fish { get; set; }
+        public List<int> FishTokens { get; set; } = new();
         public int DevCardCount { get; set; }
         public List<MatchDevCard> DevCards { get; set; } = new();
         public List<MatchDevCard> NewDevCards { get; set; } = new();

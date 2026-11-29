@@ -44,6 +44,7 @@ namespace CatanRoguelike.Core.Net
             state.ResumePhase = view.ResumePhase;
             state.ShipMovedThisTurn = view.ShipMovedThisTurn;
             state.OldBootSeat = view.OldBootSeat;
+            state.FishReplaceSeat = view.FishReplaceSeat;
             state.SevensRolled = view.SevensRolled;
             state.ActiveEvent = view.ActiveEvent;
             state.ActiveTrade = view.ActiveTrade;
@@ -152,7 +153,11 @@ namespace CatanRoguelike.Core.Net
                 dst.VictoryPoints = src.VictoryPoints;
                 dst.ExtraTimeCharges = src.ExtraTimeCharges;
                 dst.ExtraTimeUsedThisTurn = src.ExtraTimeUsedThisTurn;
-                dst.Fish = src.Fish;
+                dst.FishTokens.Clear();
+                if (src.FishTokens != null && src.FishTokens.Count > 0)
+                    dst.FishTokens.AddRange(src.FishTokens);
+                else if (src.Fish > 0)
+                    dst.Fish = src.Fish; // fallback: that many 1-fish tokens
                 dst.DevCards.Clear();
                 dst.DevCards.AddRange(src.DevCards ?? new List<MatchDevCard>());
                 dst.NewDevCards.Clear();

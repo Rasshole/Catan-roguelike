@@ -13,8 +13,8 @@ namespace CatanRoguelike.Tests
 {
     /// <summary>
     /// v146: every pass &amp; play match deals a new board (terrain, numbers and harbour types per seed, same seed =
-    /// same board) and new pick offers; Fishermen of Catan follows the official rules (lake on 2/3/11/12, fish tokens
-    /// 1–3 and the old boot, spend 2/3/4/5/7, the robber never on the lake).
+    /// same board) and new pick offers; Fishermen of Catan follows the official T&amp;B rules (lake on 2/3/11/12,
+    /// tokens 1–3 and the old boot, spend 2/3/4/5/7, robber may sit on the lake but not on a fishing ground).
     /// </summary>
     public class MatchV146RandomBoardFishermenTests
     {
@@ -114,7 +114,7 @@ namespace CatanRoguelike.Tests
         }
 
         [Test]
-        public void Lake_ReplacesTheDesert_RobberStartsOffBoard_AndNeverGoesThere(
+        public void Lake_ReplacesTheDesert_RobberStartsOffBoard_AndMayGoOnTheLake(
             [Values(MapSize.Large, MapSize.Extended, MapSize.Huge, MapSize.Islands)] MapSize map)
         {
             var match = Fishermen(3, map);
@@ -126,11 +126,18 @@ namespace CatanRoguelike.Tests
             Assert.IsNull(board.RobberTile, "the robber starts off the board");
 
             match.State.Phase = MatchPhase.MoveRobber;
-            var r = match.Apply(MatchCommand.Robber(match.State.CurrentSeat, board.LakeHex.Value, -1));
-            Assert.IsFalse(r.Ok);
-            StringAssert.Contains("lake", r.Error);
-            var ai = MatchAi.ChooseRobber(match, match.State.CurrentSeat);
-            Assert.AreNotEqual(board.LakeHex.Value, ai.Hex, "the AI never picks the lake");
+            int seat = match.State.CurrentSeat;
+            var r = match.Apply(MatchCommand.Robber(seat, board.LakeHex.Value, -1));
+            Assert.IsTrue(r.Ok, r.Error);
+            Assert.AreEqual(board.LakeHex, board.RobberTile);
+
+            // Fishing grounds are illegal, even if they somehow share a coord with a land hex.
+            match.State.Phase = MatchPhase.MoveRobber;
+            foreach (var g in board.SeaFishGrounds.Keys)
+            {
+                var denied = match.Apply(MatchCommand.Robber(seat, g, -1));
+                Assert.IsFalse(denied.Ok, "robber on a fishing ground");
+            }
         }
 
         [Test]
@@ -153,17 +160,19 @@ namespace CatanRoguelike.Tests
             }
 
             Assert.AreEqual(bag, match.State.FishBag.Count, "the lake is quiet on other numbers");
-            foreach (int roll in MatchController.LakeNumbers)
-            {
-                int before = match.State.FishBag.Count;
+            Produce(match, MatchController.LakeNumbers[0]);
+            Assert.AreEqual(1, match.State.Seats[0].FishTokenCount, "settlement draws 1 token");
+            Assert.AreEqual(2, match.State.Seats[1].FishTokenCount, "city draws 2 tokens");
+            Assert.AreEqual(bag - 3, match.State.FishBag.Count);
+
+            foreach (int roll in MatchController.LakeNumbers.Skip(1))
                 Produce(match, roll);
-                Assert.AreEqual(before - 3, match.State.FishBag.Count, $"roll {roll}: settlement 1 + city 2 tokens");
-            }
 
             int total = match.State.Seats[0].Fish + match.State.Seats[1].Fish;
             Assert.Greater(total, 0);
-            Assert.LessOrEqual(match.State.Seats[0].Fish, 4 * 3, "tokens are worth 1–3");
-            Assert.LessOrEqual(match.State.Seats[1].Fish, 8 * 3);
+            Assert.LessOrEqual(match.State.Seats[0].FishTokenCount, 7, "max 7 tokens");
+            Assert.LessOrEqual(match.State.Seats[1].FishTokenCount, 7, "max 7 tokens");
+            Assert.LessOrEqual(match.State.Seats[0].Fish, 7 * 3, "tokens are worth 1–3");
         }
 
         [Test]

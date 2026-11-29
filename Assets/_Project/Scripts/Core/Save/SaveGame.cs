@@ -159,9 +159,19 @@ namespace CatanRoguelike.Core.Save
                 FishermenRunSeed = state.FishermenRunSeed,
                 PlayerFish = state.PlayerFish,
                 AiFish = state.AiFish,
+                PlayerFishTokens = state.PlayerFishTokens != null && state.PlayerFishTokens.Count > 0
+                    ? new List<int>(state.PlayerFishTokens)
+                    : null,
+                AiFishTokens = state.AiFishTokens != null && state.AiFishTokens.Count > 0
+                    ? new List<int>(state.AiFishTokens)
+                    : null,
                 FishBagRemaining = state.FishBagRemaining != null && state.FishBagRemaining.Count > 0
                     ? new List<int>(state.FishBagRemaining)
-                    : null
+                    : null,
+                FishDiscard = state.FishDiscard != null && state.FishDiscard.Count > 0
+                    ? new List<int>(state.FishDiscard)
+                    : null,
+                OldBootPlayer = state.OldBootPlayer
             };
         }
 
@@ -242,11 +252,23 @@ namespace CatanRoguelike.Core.Save
             state.EventDay = data.EventDay ?? -1;
             state.FishermenOfCatanEnabled = data.FishermenOfCatanEnabled;
             state.FishermenRunSeed = data.FishermenRunSeed;
-            state.PlayerFish = data.PlayerFish;
-            state.AiFish = data.AiFish;
+            state.PlayerFishTokens = data.PlayerFishTokens != null
+                ? new List<int>(data.PlayerFishTokens)
+                : new List<int>();
+            state.AiFishTokens = data.AiFishTokens != null
+                ? new List<int>(data.AiFishTokens)
+                : new List<int>();
+            if (state.PlayerFishTokens.Count == 0 && data.PlayerFish > 0)
+                state.PlayerFish = data.PlayerFish;
+            if (state.AiFishTokens.Count == 0 && data.AiFish > 0)
+                state.AiFish = data.AiFish;
             state.FishBagRemaining = data.FishBagRemaining != null
                 ? new List<int>(data.FishBagRemaining)
                 : new List<int>();
+            state.FishDiscard = data.FishDiscard != null
+                ? new List<int>(data.FishDiscard)
+                : new List<int>();
+            state.OldBootPlayer = data.OldBootPlayer;
 
             ApplyBoardSaveData(state.Board, data.Board);
         }

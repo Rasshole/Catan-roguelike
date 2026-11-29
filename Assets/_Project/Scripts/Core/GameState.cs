@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using CatanRoguelike.Core.Data;
 using CatanRoguelike.Core.Buildings;
 using CatanRoguelike.Core.Cards;
@@ -22,9 +23,56 @@ namespace CatanRoguelike.Core
         public GamePhase Phase { get; set; } = GamePhase.RunSelectMap;
         public bool FishermenOfCatanEnabled { get; set; }
         public int FishermenRunSeed { get; set; }
-        public int PlayerFish { get; set; }
-        public int AiFish { get; set; }
+        public List<int> PlayerFishTokens { get; set; } = new();
+        public List<int> AiFishTokens { get; set; } = new();
         public List<int> FishBagRemaining { get; set; } = new();
+        public List<int> FishDiscard { get; set; } = new();
+        /// <summary>-1 none, 0 human, 1 AI. The old boot is never a token in a hand.</summary>
+        public int OldBootPlayer { get; set; } = -1;
+
+        public int PlayerFish
+        {
+            get => SumFish(PlayerFishTokens);
+            set => SetFishTotal(PlayerFishTokens, value);
+        }
+
+        public int AiFish
+        {
+            get => SumFish(AiFishTokens);
+            set => SetFishTotal(AiFishTokens, value);
+        }
+
+        public List<int> FishTokensFor(PlayerId player) =>
+            player == PlayerId.Human ? PlayerFishTokens : AiFishTokens;
+
+        public int FishTokenCount(PlayerId player) => FishTokensFor(player)?.Count ?? 0;
+
+        private static int SumFish(List<int> tokens) => tokens?.Sum() ?? 0;
+
+        /// <summary>
+        /// Raising the total appends 1-fish tokens (so <c>+= 1</c> keeps existing 2s and 3s).
+        /// Lowering or assigning a new total replaces the hand with that many 1s (test / old-save compat).
+        /// </summary>
+        private static void SetFishTotal(List<int> tokens, int value)
+        {
+            if (tokens == null)
+                return;
+            if (value < 0)
+                value = 0;
+            int cur = tokens.Sum();
+            if (value == cur)
+                return;
+            if (value > cur)
+            {
+                for (int i = 0; i < value - cur; i++)
+                    tokens.Add(1);
+                return;
+            }
+
+            tokens.Clear();
+            for (int i = 0; i < value; i++)
+                tokens.Add(1);
+        }
 
         public ResourceBundle PlayerInventory { get; set; }
         public ResourceBundle AiInventory { get; set; }
@@ -210,9 +258,11 @@ namespace CatanRoguelike.Core
             PendingPlayerTrade = null;
             FishermenOfCatanEnabled = false;
             FishermenRunSeed = 0;
-            PlayerFish = 0;
-            AiFish = 0;
+            PlayerFishTokens = new List<int>();
+            AiFishTokens = new List<int>();
             FishBagRemaining = new List<int>();
+            FishDiscard = new List<int>();
+            OldBootPlayer = -1;
             PendingAiTradeResponses = Array.Empty<AiTradeResponse>();
             IncomingAiTrade = null;
             ToastMessage = null;

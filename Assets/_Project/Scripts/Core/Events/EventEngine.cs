@@ -406,7 +406,7 @@ namespace CatanRoguelike.Core.Events
         public static void RestlessRobber(EventContext c)
         {
             var candidates = c.State.Board.Tiles.Values
-                .Where(t => !t.HasRobber && !t.IsFishTile)
+                .Where(t => !t.HasRobber && !BoardState.IsSeaFishGround(t))
                 .OrderBy(t => t.Coord.Q).ThenBy(t => t.Coord.R)
                 .ToList();
             if (candidates.Count == 0)
@@ -414,9 +414,11 @@ namespace CatanRoguelike.Core.Events
             var tile = candidates[c.Random.Next(candidates.Count)];
             c.State.Board.PlaceRobber(tile.Coord);
             c.State.EventHighlightHexes.Add(tile.Coord);
-            c.State.EventDetail = tile.IsDesert
-                ? "It settles in the desert."
-                : $"It now blocks the {tile.NumberToken} on {EventText.TerrainName(tile.Resource)}.";
+            c.State.EventDetail = tile.IsDesert && tile.IsFishTile
+                ? "It settles on the lake and blocks 2, 3, 11 and 12."
+                : tile.IsDesert
+                    ? "It settles in the desert."
+                    : $"It now blocks the {tile.NumberToken} on {EventText.TerrainName(tile.Resource)}.";
         }
 
         private static void HighlightTerrain(EventContext c, ResourceType resource)

@@ -1,3 +1,4 @@
+using System;
 using CatanRoguelike.Core;
 using CatanRoguelike.Core.Cards;
 using CatanRoguelike.Core.Civilizations;
@@ -7,24 +8,25 @@ namespace CatanRoguelike.Core.Yield
 {
     public static class FishermenFishActions
     {
-        public static bool TrySpend(GameState state, PlayerId player, FishermenSpendAction action)
+        public static bool TrySpend(
+            GameState state,
+            PlayerId player,
+            FishermenSpendAction action,
+            ResourceType? resource = null,
+            System.Collections.Generic.IReadOnlyList<int> tokens = null,
+            CardEngine cards = null)
         {
             if (!FishermenRules.IsEnabled(state))
                 return false;
 
             int cost = CivilizationRules.FishCost(state, player, action);
-            if (player == PlayerId.Human)
-            {
-                if (state.PlayerFish < cost)
-                    return false;
-                state.PlayerFish -= cost;
-            }
-            else
-            {
-                if (state.AiFish < cost)
-                    return false;
-                state.AiFish -= cost;
-            }
+            if ((player == PlayerId.Human ? state.PlayerFish : state.AiFish) < cost)
+                return false;
+            if (action == FishermenSpendAction.DrawResource
+                && (resource == null || !state.Bank.CanWithdraw(resource.Value, 1)))
+                return false;
+            if (!FishTokenBag.TryPay(state, player, cost, tokens))
+                return false;
 
             switch (action)
             {
@@ -39,11 +41,11 @@ namespace CatanRoguelike.Core.Yield
                         state.FreeRoadCharges++;
                     break;
                 case FishermenSpendAction.DrawResource:
-                    GrantRandomBankResource(state, player);
+                    if (resource == null || !GrantChosenBankResource(state, player, resource.Value))
+                        return false;
                     break;
                 case FishermenSpendAction.DrawDevelopmentCard:
-                    if (player == PlayerId.Human && !state.PlayerHand.Contains(CardId.Knight))
-                        state.PlayerHand.Add(CardId.Knight);
+                    cards?.DrawToHand(state, player, 1);
                     break;
             }
 
@@ -54,7 +56,16 @@ namespace CatanRoguelike.Core.Yield
         {
             var victim = player == PlayerId.Human ? PlayerId.Ai : PlayerId.Human;
             var inv = state.GetInventory(victim);
-            foreach (var type in new[] { ResourceType.Wood, ResourceType.Brick, ResourceType.Wheat, ResourceType.Sheep, ResourceType.Stone })
+            var types = new[] { ResourceType.Wood, ResourceType.Brick, ResourceType.Wheat, ResourceType.Sheep, ResourceType.Stone };
+            int seed = state.FishermenRunSeed ^ (state.Board?.DayNumber ?? 0) ^ 0x57EA;
+            var rng = new Random(seed);
+            for (int i = types.Length - 1; i > 0; i--)
+            {
+                int j = rng.Next(i + 1);
+                (types[i], types[j]) = (types[j], types[i]);
+            }
+
+            foreach (var type in types)
             {
                 if (inv[type] <= 0)
                     continue;
@@ -67,17 +78,14 @@ namespace CatanRoguelike.Core.Yield
             }
         }
 
-        private static void GrantRandomBankResource(GameState state, PlayerId player)
+        private static bool GrantChosenBankResource(GameState state, PlayerId player, ResourceType type)
         {
-            foreach (var type in new[] { ResourceType.Wood, ResourceType.Brick, ResourceType.Wheat, ResourceType.Sheep, ResourceType.Stone })
-            {
-                if (!state.Bank.TryWithdraw(type, 1))
-                    continue;
-                var inv = state.GetInventory(player);
-                inv.Add(type, 1);
-                state.SetInventory(player, inv);
-                return;
-            }
+            if (!state.Bank.TryWithdraw(type, 1))
+                return false;
+            var inv = state.GetInventory(player);
+            inv.Add(type, 1);
+            state.SetInventory(player, inv);
+            return true;
         }
     }
 }

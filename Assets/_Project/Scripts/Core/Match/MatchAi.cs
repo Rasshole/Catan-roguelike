@@ -22,6 +22,14 @@ namespace CatanRoguelike.Core.Match
         {
             var state = match.State;
             int seat = state.ActingSeat;
+            if (state.FishReplaceSeat >= 0)
+            {
+                int who = state.FishReplaceSeat;
+                int i = CatanRoguelike.Core.Yield.FishermenTokens.SuggestReplaceDiscard(state.Seats[who].FishTokens);
+                return i >= 0
+                    ? MatchCommand.FishOverflow(who, new[] { state.Seats[who].FishTokens[i] })
+                    : MatchCommand.FishOverflowKeep(who);
+            }
             if (state.HarbourPickSeat == seat && seat >= 0)
                 return MatchCommand.HarbourPick(seat, HarbourPilotPick(match, seat));
             switch (state.Phase)
@@ -344,7 +352,7 @@ namespace CatanRoguelike.Core.Match
             int bestScore = int.MinValue;
             foreach (var tile in state.Board.Tiles.Values.OrderBy(t => t.Coord.Q).ThenBy(t => t.Coord.R))
             {
-                if (state.Board.RobberTile == tile.Coord || state.Board.LakeHex == tile.Coord)
+                if (state.Board.RobberTile == tile.Coord || state.Board.SeaFishGrounds.ContainsKey(tile.Coord))
                     continue;
                 if (tile.IsDesert && state.ActiveDecree == MatchDecreeId.NoDesertRobber)
                     continue;
@@ -677,8 +685,15 @@ namespace CatanRoguelike.Core.Match
             return null;
         }
 
-        public static bool HasAiWork(MatchController match) =>
-            !match.IsOver && ((match.State.Acting.IsAi && !MatchAi.AwaitingHumanAnswer(match)) || PendingAiResponse(match) != null);
+        public static bool HasAiWork(MatchController match)
+        {
+            if (match.IsOver)
+                return false;
+            int overflow = match.State.FishReplaceSeat;
+            if (overflow >= 0)
+                return match.State.Seats[overflow].IsAi;
+            return (match.State.Acting.IsAi && !MatchAi.AwaitingHumanAnswer(match)) || PendingAiResponse(match) != null;
+        }
 
         /// <summary>v142: any seat (AI or a scripted stand-in human) that still owes an answer, answered by the policy.</summary>
         public static MatchCommand PendingResponse(MatchController match)

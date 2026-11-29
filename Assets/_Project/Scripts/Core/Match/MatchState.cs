@@ -88,8 +88,33 @@ namespace CatanRoguelike.Core.Match
         public int VictoryPoints { get; set; }
         public int ExtraTimeCharges { get; set; } = TurnClock.StartingCharges;
         public bool ExtraTimeUsedThisTurn { get; set; }
-        /// <summary>v143 Fishermen of Catan: fish caught on the coast (spent 4 for a card; public).</summary>
-        public int Fish { get; set; }
+        /// <summary>v151: the seat's face-down fish tokens (values 1–3). The old boot is <see cref="MatchState.OldBootSeat"/>, not a token here.</summary>
+        public List<int> FishTokens { get; } = new();
+
+        /// <summary>Total fish shown on the held tokens. Setter (tests only) replaces the hand with that many 1-fish tokens.</summary>
+        public int Fish
+        {
+            get => FishTokens.Sum();
+            set
+            {
+                FishTokens.Clear();
+                int n = value < 0 ? 0 : value;
+                for (int i = 0; i < n; i++)
+                    FishTokens.Add(1);
+            }
+        }
+
+        public int FishTokenCount => FishTokens.Count;
+
+        public void SetFishTokens(params int[] tokens)
+        {
+            FishTokens.Clear();
+            if (tokens == null)
+                return;
+            foreach (int t in tokens)
+                if (t > 0)
+                    FishTokens.Add(t);
+        }
 
         /// <summary>v135: playable development cards (hidden from other seats).</summary>
         public List<MatchDevCard> DevCards { get; set; } = new();
@@ -189,12 +214,18 @@ namespace CatanRoguelike.Core.Match
         public MatchTradeOffer ActiveTrade { get; set; }
 
         // ---- v146 Fishermen of Catan (official tokens) ----
-        /// <summary>Face-down fish tokens (values 1–3, 0 = the old boot); drawn from the end.</summary>
+        /// <summary>Face-down supply (values 1–3, 0 = the old boot); drawn from the end.</summary>
         public List<int> FishBag { get; } = new();
+        /// <summary>v151: spent tokens, face up. When the supply is empty this pile is shuffled into a new supply (boot stays out while held).</summary>
+        public List<int> FishDiscard { get; } = new();
         /// <summary>Own stream for the fish bag so the dice / deck stream is untouched by the expansion.</summary>
         public MatchRng FishRng { get; set; }
         /// <summary>Seat holding the old boot (needs one extra VP to win), or -1.</summary>
         public int OldBootSeat { get; set; } = -1;
+        /// <summary>v151: seat that already has 7 tokens and may discard one to replace it (or decline). -1 = none.</summary>
+        public int FishReplaceSeat { get; set; } = -1;
+        /// <summary>v151: remaining one-token draws after a pending 7-token replace, clockwise, active player first.</summary>
+        public List<int> FishDrawQueue { get; } = new();
 
         // ---- v136 party rules ----
         /// <summary>Seats in pick order for <see cref="MatchPhase.CivPick"/> / <see cref="MatchPhase.QuestPick"/>.</summary>
@@ -222,6 +253,7 @@ namespace CatanRoguelike.Core.Match
         /// it is the lowest seat that still owes a discard.
         /// </summary>
         public int ActingSeat => HarbourPickSeat >= 0 ? HarbourPickSeat
+            : FishReplaceSeat >= 0 ? FishReplaceSeat
             : Phase == MatchPhase.Discard && PendingDiscards.Count > 0
             ? PendingDiscards.Keys.First()
             : (Phase == MatchPhase.Vote || Phase == MatchPhase.Auction) && PickStep < PickOrder.Count
@@ -315,8 +347,13 @@ namespace CatanRoguelike.Core.Match
             }
 
             if (Config.Fishermen)
-                sb.Append("F").Append(string.Join(",", Seats.Select(s => s.Fish))).Append('b').Append(OldBootSeat)
-                    .Append('n').Append(FishBag.Count).Append('|');
+                sb.Append("F").Append(string.Join(";", Seats.Select(s => string.Join(",", s.FishTokens))))
+                    .Append('b').Append(OldBootSeat)
+                    .Append('g').Append(string.Join(",", FishBag))
+                    .Append('d').Append(string.Join(",", FishDiscard))
+                    .Append('r').Append(FishReplaceSeat)
+                    .Append('q').Append(string.Join(",", FishDrawQueue))
+                    .Append('|');
             if (Config.PartyRules)
             {
                 sb.Append("P").Append(PickStep).Append(':').Append(PartyRng?.State ?? 0).Append(':')

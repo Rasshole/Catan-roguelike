@@ -154,6 +154,9 @@ namespace CatanRoguelike.Core.Match
                 return MatchCommandResult.Rejected("The match is over.");
             if (command.Seat < 0 || command.Seat >= State.Seats.Count)
                 return MatchCommandResult.Rejected("Unknown seat.");
+            if (State.FishReplaceSeat >= 0 && command.Type != MatchCommandType.ResolveFishOverflow
+                && command.Type != MatchCommandType.UseExtraTime)
+                return MatchCommandResult.Rejected($"{State.Seats[State.FishReplaceSeat].Name} decides whether to replace a fish token first.");
             if (State.HarbourPickSeat >= 0 && command.Type != MatchCommandType.ChooseHarbourPilotResource
                 && command.Type != MatchCommandType.UseExtraTime)
                 return MatchCommandResult.Rejected($"{State.Seats[State.HarbourPickSeat].Name} picks a Harbour Pilot resource first.");
@@ -164,6 +167,11 @@ namespace CatanRoguelike.Core.Match
                     return MatchCommandResult.Rejected("No open trade offer.");
                 if (command.Seat == State.ActiveTrade.From)
                     return MatchCommandResult.Rejected("You can't answer your own offer.");
+            }
+            else if (command.Type == MatchCommandType.ResolveFishOverflow)
+            {
+                if (command.Seat != State.FishReplaceSeat)
+                    return MatchCommandResult.Rejected("Only the player at 7 fish tokens may replace one.");
             }
             else if (command.Seat != State.ActingSeat)
                 return MatchCommandResult.Rejected($"Not seat {command.Seat}'s turn (seat {State.ActingSeat} acts).");
@@ -206,6 +214,7 @@ namespace CatanRoguelike.Core.Match
                 MatchCommandType.MoveShip => MoveShip(command),
                 MatchCommandType.MovePirate => MovePirate(command),
                 MatchCommandType.SpendFish => SpendFish(command),
+                MatchCommandType.ResolveFishOverflow => ResolveFishOverflow(command),
                 MatchCommandType.PassOldBoot => PassOldBoot(command),
                 _ => MatchCommandResult.Rejected("Unknown command.")
             };
@@ -459,6 +468,7 @@ namespace CatanRoguelike.Core.Match
                 }
 
                 State.Current.Hand = hand;
+                TryDrawSetupFish(State.CurrentSeat, v);
             }
 
             State.Phase = MatchPhase.SetupRoad;
@@ -649,8 +659,8 @@ namespace CatanRoguelike.Core.Match
                 return MatchCommandResult.Rejected("Robber must go on a land hex.");
             if (State.Board.RobberTile == hex)
                 return MatchCommandResult.Rejected("Robber must move to a different hex.");
-            if (State.Board.LakeHex == hex)
-                return MatchCommandResult.Rejected("The robber can't go on the lake.");
+            if (IsFishingGround(hex))
+                return MatchCommandResult.Rejected("The robber can't go on a fishing ground.");
             if (State.ActiveDecree == MatchDecreeId.NoDesertRobber && State.Board.TryGetTile(hex, out var dt) && dt.IsDesert)
                 return MatchCommandResult.Rejected("Today's decree: the robber can't enter a desert.");
             var victims = RobberVictims(c.Seat, hex).ToList();

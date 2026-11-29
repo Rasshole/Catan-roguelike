@@ -186,6 +186,10 @@ namespace CatanRoguelike.Core.Save
         public int FishermenRunSeed { get; set; }
         public int PlayerFish { get; set; }
         public int AiFish { get; set; }
+        public List<int> PlayerFishTokens { get; set; }
+        public List<int> AiFishTokens { get; set; }
         public List<int> FishBagRemaining { get; set; }
+        public List<int> FishDiscard { get; set; }
+        public int OldBootPlayer { get; set; } = -1;
     }
 }

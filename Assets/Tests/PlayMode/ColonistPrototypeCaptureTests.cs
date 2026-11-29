@@ -178,11 +178,13 @@ namespace CatanRoguelike.Tests.PlayMode
                     ColonistBoardCaptureAssertions.AssertTokenRimRingVisibleOnBoardCapture(
                         boardOnly, mainCamera, tableCamera, tokenTile);
 
-                ColonistBoardCaptureAssertions.AssertRobberPawnReadableOnBoardCapture(
-                    mainCamera,
-                    tableCamera,
-                    GameSceneCapture.CaptureWidth,
-                    GameSceneCapture.CaptureHeight);
+                // T&B Fishermen: the robber starts next to the board, so the pawn may be off a hex.
+                if (gameManager.Controller.State.Board.RobberTile.HasValue)
+                    ColonistBoardCaptureAssertions.AssertRobberPawnReadableOnBoardCapture(
+                        mainCamera,
+                        tableCamera,
+                        GameSceneCapture.CaptureWidth,
+                        GameSceneCapture.CaptureHeight);
                 ColonistBoardCaptureAssertions.AssertPortRateLabelVisibleOnBoardCapture(
                     boardOnly,
                     mainCamera,
