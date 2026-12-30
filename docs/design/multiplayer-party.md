@@ -550,3 +550,11 @@ Still open:
 The current civilization leader abilities are listed in [civilizations-and-events.md](civilizations-and-events.md).
 They replace the stronger civilization passives, drawbacks and stacked single-player leader traits described in earlier sections.
 Party traits and secret quests are unchanged.
+
+
+## v159: round-3 traits, quest & trait rebalance, 6 settlements
+
+- **Traits at Round 3:** after setup, players only pick a secret quest (1 VP). At the start of Round 3 (`State.Round == 2`), `MatchPhase.TraitPick` deals 2 traits per seat and each player picks 1.
+- **Brickwrights removed** (9 leaders left). **Settlement limit raised to 6.**
+- **Traits:** Road Crew has no max and counts all post-setup roads/ships (including fish and Road Building; setup roads don't count); Quartermaster gives 1 Grain once on first gaining Largest Army (no Grain per Knight); Harbour Pilot pays 2 cards when a harbour is occupied by a city; Sun Kingdom + Tough Hide combo discards half above 6 cards on a 7 while keeping robber immunity.
+- **Quests (all 1 VP, 12 VP default):** Ore Empire = 5 VP of buildings bordering Ore (settlement 1, city 2); Town Planner = own 3 cities; Expansion = own 6 settlements/cities; Five Harvests = border all 5 resources + own a 3:1 harbour (no road connection needed). AI quest picker explores all 16 quests.

@@ -24,8 +24,8 @@ namespace CatanRoguelike.Tests
         public void AllTenCivs_HaveDistinctLeaderTitleAndPassive()
         {
             var pool = CivilizationLibrary.Pool;
-            Assert.AreEqual(10, pool.Select(c => c.LeaderAbility).Distinct().Count());
-            Assert.AreEqual(10, pool.Select(c => c.LeaderTitle).Distinct().Count());
+            Assert.AreEqual(9, pool.Select(c => c.LeaderAbility).Distinct().Count());
+            Assert.AreEqual(9, pool.Select(c => c.LeaderTitle).Distinct().Count());
             Assert.AreNotEqual(CivilizationLibrary.Get(CivilizationId.SunKingdom).LeaderAbility,
                 CivilizationLibrary.Get(CivilizationId.SeaFolk).LeaderAbility);
         }

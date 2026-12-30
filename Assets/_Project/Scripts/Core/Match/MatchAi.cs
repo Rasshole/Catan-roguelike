@@ -67,10 +67,15 @@ namespace CatanRoguelike.Core.Match
                 }
                 case MatchPhase.QuestPick:
                 {
-                    // v142: the quest with the best expected points for this start (first trait).
+                    // v159: pick secret quest (traits are chosen at round 3).
                     var me = state.Seats[seat];
                     var quest = me.QuestOffer.OrderByDescending(q => QuestOutlook(match, seat, q)).ThenBy(q => (int)q).First();
-                    return MatchCommand.PickQuestTrait(seat, quest, me.TraitOffer[0]);
+                    return MatchCommand.PickQuest(seat, quest);
+                }
+                case MatchPhase.TraitPick:
+                {
+                    var me = state.Seats[seat];
+                    return MatchCommand.PickTrait(seat, me.TraitOffer[0]);
                 }
                 default:
                     return null;
@@ -117,7 +122,8 @@ namespace CatanRoguelike.Core.Match
                 return MatchCommand.AtVertex(MatchCommandType.BuildCity, seat,
                     Best(upgradable, v => VertexScore(state, v, seat)
                                           + QuestStepWorth * QuestBuildGain(match, seat, v, BuildingType.City)
-                                          + ToughHideCityBonus(match, v, seat)));
+                                          + ToughHideCityBonus(match, v, seat)
+                                          + HarbourPilotCityBonus(match, v, seat)));
 
             // v145 Seafarers: sail the open ship closer to a spot (free, once a turn).
             var sail = spots.Count == 0 ? ChooseShipMove(match, seat) : null;
@@ -465,22 +471,40 @@ namespace CatanRoguelike.Core.Match
                 if (match.PartyRules && state.Seats[seat].Trait == MatchTraitId.HarbourPilot
                     && !PortAccess.PlayerControlsPort(state.Board, owner, port))
                     score += 6;
+                // v159 Merchant Republic: owning 2+ 3:1 harbours unlocks 2:1 on all bank trades.
+                if (match.PartyRules && state.Seats[seat].Civilization == CatanRoguelike.Core.Civilizations.CivilizationId.MerchantRepublic
+                    && port.IsGeneric && !PortAccess.PlayerControlsPort(state.Board, owner, port))
+                    score += 8;
             }
 
             return score;
         }
 
-        /// <summary>v142 quest pick: points times a rough chance — a base rate per tier plus the progress already made.</summary>
+        /// <summary>v159 quest pick: all quests are 1 VP; weigh progress + plausibility with deterministic variety so AI explores all quests.</summary>
         public static double QuestOutlook(MatchController match, int seat, MatchQuestId id)
         {
             var q = MatchPartyLibrary.Quest(id);
             if (q == null)
                 return -1;
             double progress = q.Target > 0 ? (double)q.CurrentProgress(match, seat) / q.Target : 0;
-            double chance = (q.IsHarder ? 0.2 : 0.45) + 0.6 * progress;
+            double baseRate = q.IsHarder ? 0.38 : 0.45;
+            uint h = unchecked((uint)(match.State.Config.Seed * 374761393 + seat * 668265263 + (int)id * 2246822519u));
+            h ^= h >> 13;
+            h *= 1274126177u;
+            h ^= h >> 16;
+            double variety = (h % 1000) / 1000.0 * 0.28;
+            double chance = baseRate + 0.55 * progress + variety;
             if (!q.Plausible(match, seat))
                 chance *= 0.3;
-            return q.Points * System.Math.Min(1.0, chance);
+            return q.Points * System.Math.Min(1.2, chance);
+        }
+
+        /// <summary>v159 Harbour Pilot: upgrading a harbour settlement to a city doubles its payout.</summary>
+        private static int HarbourPilotCityBonus(MatchController match, Vertex v, int seat)
+        {
+            if (!match.PartyRules || match.State.Seats[seat].Trait != MatchTraitId.HarbourPilot)
+                return 0;
+            return match.IsPortVertex(v) ? 10 : 0;
         }
 
         /// <summary>v156: a Tough Hide city still produces on a robbed tile, so upgrading there is worth a little more.</summary>
@@ -572,33 +596,42 @@ namespace CatanRoguelike.Core.Match
                 or MatchQuestId.Harbourmaster or MatchQuestId.TwinHarbours or MatchQuestId.Expansion
                 or MatchQuestId.TownPlanner or MatchQuestId.Metropolis or MatchQuestId.Sprawl;
 
-        /// <summary>v144 Five Harvests: all five are bordered but not by one connected network — link it up.</summary>
+        /// <summary>v159: build extra roads when pursuing a road-based quest (Five Harvests no longer requires roads).</summary>
         public static bool WantsQuestRoads(MatchController match, int seat)
         {
             var me = match.State.Seats[seat];
-            return match.PartyRules && !me.QuestDone && me.Quest == MatchQuestId.Diverse
-                   && MatchPartyLibrary.DistinctResources(match, seat) == 5
-                   && MatchPartyLibrary.ConnectedDistinctResources(match, seat) < 5;
+            if (!match.PartyRules || me.QuestDone)
+                return false;
+            return me.Quest switch
+            {
+                MatchQuestId.RoadBuilder => MatchPartyLibrary.LongestRoad(match, seat) < 5,
+                MatchQuestId.Highway => match.CountRoads(seat) + match.CountShips(seat) < 6,
+                MatchQuestId.TwinHarbours => MatchPartyLibrary.LongestRoad(match, seat) < 4,
+                MatchQuestId.Sprawl => MatchPartyLibrary.LongestRoad(match, seat) < 4,
+                _ => false
+            };
         }
 
         /// <summary>
-        /// A road toward the seat's other road/building groups: 40 if it joins them up (quest progress), otherwise
-        /// the closer its new end gets to a piece outside its own group, the better.
+        /// v159: score bonus for a road that advances a road-based quest (Road Builder, Highway, Harbour Road, Sprawl).
         /// </summary>
         private static int QuestRoadScore(MatchController match, Edge e, int seat)
         {
+            var me = match.State.Seats[seat];
             var board = match.State.Board;
             var owner = MatchSeats.ToPlayerId(seat);
             var key = MatchController.NormalizeEdge(e);
             if (board.Roads.ContainsKey(key))
                 return 0;
-            int before = MatchPartyLibrary.ConnectedDistinctResources(match, seat);
+            if (me.Quest == MatchQuestId.Highway)
+                return 20;
+            int before = MatchPartyLibrary.LongestRoad(match, seat);
             board.Roads[key] = owner;
-            int after = MatchPartyLibrary.ConnectedDistinctResources(match, seat);
+            int after = MatchPartyLibrary.LongestRoad(match, seat);
             var group = OwnGroup(board, owner, key.A);
             board.Roads.Remove(key);
             if (after > before)
-                return 40;
+                return 30;
 
             // Breadth-first distance from the new road's group to any own piece outside it.
             var targets = new HashSet<Vertex>();

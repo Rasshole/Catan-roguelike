@@ -386,6 +386,7 @@ namespace CatanRoguelike.Tests
                 var match = Plain(AfterSetup(3, 0, seed, party: true));
                 int me = match.State.CurrentSeat;
                 int hide = (me + 1) % 3;
+                match.State.Seats[hide].Civilization = CivilizationId.ForestFolk;
                 match.State.Seats[hide].Trait = MatchTraitId.ToughHide;
                 match.State.Seats[hide].Hand = new ResourceBundle { Wood = 6 };
                 match.State.SevensRolled = nth - 1;
@@ -396,6 +397,7 @@ namespace CatanRoguelike.Tests
                 Assert.AreEqual(6 + expected[nth - 1], match.State.Seats[hide].Hand.Total, $"7 number {nth}");
 
                 var again = Plain(AfterSetup(3, 0, seed, party: true));
+                again.State.Seats[hide].Civilization = CivilizationId.ForestFolk;
                 again.State.Seats[hide].Trait = MatchTraitId.ToughHide;
                 again.State.Seats[hide].Hand = new ResourceBundle { Wood = 6 };
                 again.State.SevensRolled = nth - 1;
@@ -415,6 +417,7 @@ namespace CatanRoguelike.Tests
                 var match = FirstRollSeven(out _);
                 int me = match.State.CurrentSeat;
                 int hide = (me + 1) % 3;
+                match.State.Seats[hide].Civilization = CivilizationId.ForestFolk;
                 match.State.Seats[hide].Trait = MatchTraitId.ToughHide;
                 match.State.Seats[hide].Hand = new ResourceBundle { Wood = 6, Brick = cards - 6 };
                 Assert.AreEqual(7, match.DiscardLimitFor(hide));
@@ -662,29 +665,25 @@ namespace CatanRoguelike.Tests
             for (int seed = 1; seed < 80 && found < 2; seed++)
             {
                 var match = new MatchController(MatchConfig.Create(3, 0, seed, partyRules: true));
-                while (match.IsSetup || match.State.IsPicking)
+                int guard = 0;
+                while (match.State.Phase != MatchPhase.TraitPick && !match.IsOver && guard++ < 2500)
+                    Assert.IsTrue(match.Apply(MatchRunner.PendingResponse(match) ?? MatchAi.ChooseCommand(match)).Ok);
+                while (match.State.Phase == MatchPhase.TraitPick && guard++ < 2600)
                 {
-                    if (match.State.Phase == MatchPhase.QuestPick && match.State.HarbourPickSeat < 0)
-                    {
-                        int seat = match.State.ActingSeat;
-                        var me = match.State.Seats[seat];
-                        me.TraitOffer[0] = MatchTraitId.HarbourPilot;
-                        int ports = match.State.Board.VertexBuildings.Count(kv => kv.Value.owner == me.Owner && match.IsPortVertex(kv.Key));
-                        var before = me.Hand.Total;
-                        Assert.IsTrue(match.Apply(MatchAi.ChooseCommand(match)).Ok);
-                        Assert.AreEqual(MatchTraitId.HarbourPilot, me.Trait);
-                        Assert.AreEqual(0, me.HarbourPilotPicks, $"seed {seed}: harbour settlements give no pick");
-                        if (ports > 0)
-                        {
-                            found++;
-                            Assert.AreEqual(-1, match.State.HarbourPickSeat);
-                            Assert.AreEqual(before + (seat == 0 && !match.State.IsPicking ? 1 : 0), me.Hand.Total);
-                        }
-
-                        continue;
-                    }
-
+                    int seat = match.State.ActingSeat;
+                    var me = match.State.Seats[seat];
+                    me.TraitOffer[0] = MatchTraitId.HarbourPilot;
+                    int ports = match.State.Board.VertexBuildings.Count(kv => kv.Value.owner == me.Owner && match.IsPortVertex(kv.Key));
+                    var before = me.Hand.Total;
                     Assert.IsTrue(match.Apply(MatchAi.ChooseCommand(match)).Ok);
+                    Assert.AreEqual(MatchTraitId.HarbourPilot, me.Trait);
+                    Assert.AreEqual(0, me.HarbourPilotPicks, $"seed {seed}: harbour settlements give no pick");
+                    if (ports > 0)
+                    {
+                        found++;
+                        Assert.AreEqual(-1, match.State.HarbourPickSeat);
+                        Assert.AreEqual(before, me.Hand.Total);
+                    }
                 }
             }
 
@@ -817,16 +816,16 @@ namespace CatanRoguelike.Tests
             var m = QuestBoard(MatchQuestId.OreEmpire, out int me);
             var a = Place(m, me, BuildingType.City, ResourceType.Stone);
             Place(m, me, BuildingType.City, avoid: ResourceType.Stone); // a city off ore doesn't count
-            Assert.AreEqual(1, MatchPartyLibrary.BuildingsBordering(m, me, ResourceType.Stone));
-            Assert.IsFalse(Done(m, me), "1 building on ore is not enough");
+            Assert.AreEqual(2, MatchPartyLibrary.OreBuildingPoints(m, me));
+            Assert.IsFalse(Done(m, me), "2 VP on ore is not enough");
             var c = Place(m, me, BuildingType.Settlement, ResourceType.Stone);
-            Assert.IsFalse(Done(m, me), "2 on ore, one a city, is no longer enough");
-            var d = Place(m, me, BuildingType.Settlement, ResourceType.Stone);
-            Assert.IsTrue(Done(m, me), "3 on ore, one a city");
+            Assert.IsFalse(Done(m, me), "3 VP on ore is not enough");
+            var d = Place(m, me, BuildingType.City, ResourceType.Stone);
+            Assert.IsTrue(Done(m, me), "5 VP on ore (2 cities + 1 settlement)");
             Assert.AreEqual(1, MatchPartyLibrary.Quest(MatchQuestId.OreEmpire).Points);
             m.State.Board.VertexBuildings[a] = (BuildingType.Settlement, m.State.Seats[me].Owner);
-            Assert.IsFalse(Done(m, me), "3 settlements on ore without a city on ore");
-            Assert.Greater(MatchAi.QuestBuildGain(m, me, c, BuildingType.City), 0, "the AI values the ore city");
+            Assert.IsFalse(Done(m, me), "4 VP on ore is not enough");
+            Assert.Greater(MatchAi.QuestBuildGain(m, me, c, BuildingType.City), 0, "the AI values upgrading on ore");
             m.State.Board.VertexBuildings[c] = (BuildingType.City, m.State.Seats[me].Owner);
             Assert.IsTrue(Done(m, me));
         }
@@ -881,9 +880,16 @@ namespace CatanRoguelike.Tests
                 if (MatchPartyLibrary.Bordered(m, me, r) == 0)
                     spots.Add(Settle(m, me, r));
             Assert.AreEqual(5, MatchPartyLibrary.DistinctResources(m, me));
-            Assert.Less(MatchPartyLibrary.ConnectedDistinctResources(m, me), 5);
-            Assert.IsFalse(Done(m, me), "all five bordered but the buildings aren't joined");
-            Assert.IsTrue(MatchAi.WantsQuestRoads(m, me), "the AI goes for connecting roads");
+            var savedPorts = m.State.Ports.ToList();
+            m.State.Ports.RemoveAll(p => p.IsGeneric && PortAccess.PlayerControlsPort(board, owner, p));
+            Assert.IsFalse(Done(m, me), "v159: all five bordered without a 3:1 harbour is not done");
+            m.State.Ports.Clear();
+            m.State.Ports.AddRange(savedPorts);
+            var genericPort = m.State.Ports.First(p => p.IsGeneric);
+            var portV = PortAccess.ServedVertices(board, genericPort)[0];
+            board.VertexBuildings[portV] = (BuildingType.Settlement, owner);
+            Assert.IsTrue(Done(m, me), "v159: all five bordered plus a 3:1 harbour completes Five Harvests without roads");
+            return;
 
             // Join every building to the first one with own roads (shortest paths over land corners).
             var path = new List<Vertex>();

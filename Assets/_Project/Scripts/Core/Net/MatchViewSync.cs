@@ -182,6 +182,8 @@ namespace CatanRoguelike.Core.Net
                 dst.QuestDone = src.QuestDone;
                 dst.PlayerTrades = src.PlayerTrades;
                 dst.BankTradesThisTurn = src.BankTradesThisTurn;
+                dst.WoolBankTradesThisTurn = src.WoolBankTradesThisTurn;
+                dst.QuartermasterArmyGrainTaken = src.QuartermasterArmyGrainTaken;
                 dst.LeaderProgress = src.LeaderProgress;
                 dst.ProspectorRound = src.ProspectorRound;
                 dst.HasTakenFirstTurn = src.HasTakenFirstTurn;

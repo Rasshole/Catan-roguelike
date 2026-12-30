@@ -42,16 +42,15 @@ quests are unchanged.
 
 | Civilization | Single-player | Pass-and-play / online |
 |---|---|---|
-| **The Sea Folk** | Only with Fishermen of Catan: every drawn fish token is 25% one fish, 40% two, 35% three. | Same. |
+| **The Sea Folk** | Only with Fishermen of Catan: every drawn fish token is 20% one fish, 40% two, 40% three. | Same. |
 | **The Forest Folk** | Every second road built after setup costs 1 less Lumber. | Same. |
-| **Merchant Republic** | The first bank trade each day is 3:1 with any resource; better harbour rates still apply. | Same, each turn. |
+| **Merchant Republic** | First bank trade each day is 3:1 for any resource. With two 3:1 harbours, all bank trades are 2:1. | Same, each turn. |
 | **Steppe Nomads** | The first two settlements after setup cost 1 less Brick. | Same. |
 | **Highland Clans** | The first city costs 1 less Ore. | Same. |
-| **Shepherd Kingdom** | Trade Wool with the bank at 3:1 without a harbour. | Same. |
-| **The Brickwrights** | Every second road built after setup costs 1 less Brick. | Same. |
-| **The Academy** | Every third night, draw 1 extra card. | The first two purchased development cards cost 1 less Grain. |
-| **Northern Raiders** | Twice per game, when a 7 is rolled, steal 1 random resource from the opponent. | Twice per game, when you roll a 7, steal from the opponent with the most resource cards. |
-| **Sun Kingdom** | If the robber blocks your city on a matching roll, gain 1 of that resource, once per morning at most. | The same, once per roll at most. With Tough Hide: the robber can't affect you at all. |
+| **Shepherd Kingdom** | First Wool bank trade each day is 2:1; further Wool trades are 3:1. | Same, each turn. |
+| **The Academy** | Every third night, draw 1 extra card. | The 1st and 3rd development cards bought cost 1 less Grain. |
+| **Northern Raiders** | Up to 3 times per game, when a 7 is rolled, steal 1 random resource from the opponent. | Up to 3 times per game, when you roll a 7, steal from the opponent with the most resource cards. |
+| **Sun Kingdom** | If the robber blocks your city on a matching roll, gain 1 of that resource, once per morning at most. | The same, once per roll at most. With Tough Hide: immune to the robber, but discard half above 6 cards on a 7. |
 
 Legacy single-player runs without a civilization use the matching ability: Merchant → Merchant Republic,
 Pioneer → Forest Folk, Warlord → Northern Raiders, Architect → Highland Clans.
@@ -68,6 +67,17 @@ Limited-use progress is `LeaderProgress`, which is saved in single-player and ha
   remains 2:1. Failed attempts and trades with other players do not use it. In a batch, each additional card uses the
   normal rate.
 - Default victory target: **12 VP** in all modes; the old boot raises it to 13 for its holder. Selectable targets remain.
+
+### v159 balance
+
+- **Brickwrights removed:** 9 leaders remain (8 when Fishermen of Catan is off).
+- **Sun Kingdom + Tough Hide combo:** keeps full robber immunity (blocking and stealing), but discards half (rounded down) above **6 cards** on a 7 (Granary does not raise this).
+- **Northern Raiders:** up to 3 raids per game (was 2).
+- **The Academy:** 1st and 3rd development cards cost 1 less Grain (single-player extra card unchanged).
+- **The Sea Folk:** fish rerolls are 20% one fish, 40% two, 40% three.
+- **Shepherd Kingdom:** first Wool bank trade each turn/day is 2:1, further Wool trades are 3:1.
+- **Merchant Republic:** keeps first bank trade each turn/day at 3:1; owning 2+ generic 3:1 harbours makes all bank trades 2:1.
+- **Settlement piece limit:** 6 settlements per player (was 5).
 
 ### v158: Sun Kingdom and Tough Hide
 

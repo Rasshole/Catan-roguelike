@@ -332,7 +332,8 @@ namespace CatanRoguelike.Game
             string phase = state.Phase switch
             {
                 MatchPhase.CivPick => "choose a civilization (secret)",
-                MatchPhase.QuestPick => "choose a secret quest + trait",
+                MatchPhase.QuestPick => "choose a secret quest",
+                MatchPhase.TraitPick => "choose a round 3 trait",
                 MatchPhase.SetupSettlement => "place a settlement",
                 MatchPhase.SetupRoad => "place a road",
                 MatchPhase.Roll => "roll the dice",
@@ -347,7 +348,7 @@ namespace CatanRoguelike.Game
                 _ => "game over"
             };
             bool setup = state.Phase == MatchPhase.SetupSettlement || state.Phase == MatchPhase.SetupRoad;
-            string round = state.IsPicking ? "PICKS" : setup ? "SETUP" : $"ROUND {state.Round + 1}";
+            string round = state.Phase == MatchPhase.TraitPick ? "ROUND 3 · TRAITS" : state.IsPicking ? "PICKS" : setup ? "SETUP" : $"ROUND {state.Round + 1}";
             var ink = ColonistUiKit.TextOn(UiKitPiece.Badge);
             var top = RunHudUiFactory.CreateText(banner.rectTransform, "Title",
                 $"{(_hotSeat.IsOnline ? "ONLINE" : "PASS & PLAY")}  ·  {round}  ·  {state.Current.Name}: {phase}", 22, TextAnchor.MiddleCenter, ink,
@@ -813,7 +814,9 @@ namespace CatanRoguelike.Game
                     : phase == MatchPhase.Auction
                         ? $"{seat.Name} seals a bid at the Night Market. Everyone else, look away: bids stay sealed."
                     : phase == MatchPhase.QuestPick
-                        ? $"{seat.Name} picks a secret quest and a trait. Everyone else, look away: quests stay hidden until the game ends."
+                        ? $"{seat.Name} picks a secret quest. Everyone else, look away: quests stay hidden until the game ends."
+                    : phase == MatchPhase.TraitPick
+                        ? $"{seat.Name} picks a round 3 trait. Everyone else, look away while they choose."
                         : $"Everyone else, look away. {seat.Name}'s hand stays hidden until they tap below; the turn timer starts then.";
             var body = RunHudUiFactory.CreateText(card, "Body", why,
                 19, TextAnchor.MiddleCenter, ColonistUiKit.InkMuted, FontStyle.Italic);

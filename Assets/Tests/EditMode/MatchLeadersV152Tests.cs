@@ -269,20 +269,11 @@ namespace CatanRoguelike.Tests
             var m = Game(CivilizationId.ShepherdKingdom);
             int seat = m.State.CurrentSeat;
             foreach (var r in MatchController.AllResources)
-                Assert.AreEqual(r == ResourceType.Sheep ? 3 : 4, m.BankRatio(seat, r), r.ToString());
+                Assert.AreEqual(r == ResourceType.Sheep ? 2 : 4, m.BankRatio(seat, r), r.ToString());
             var h = IsolateTile(m, ResourceType.Sheep, 8);
             m.State.Board.VertexBuildings[Corner(h, 0)] = (BuildingType.City, m.State.Current.Owner);
             Roll(m, 8);
             Assert.AreEqual(2, m.State.Current.Hand.Sheep);
-        }
-
-        [Test]
-        public void Brickwrights_EverySecondRoadSavesOneBrick()
-        {
-            var m = Game(CivilizationId.Brickwrights);
-            Eq(MatchController.RoadCost, Road(m), "the first road is no longer discounted");
-            Eq(new ResourceBundle { Wood = 1 }, Road(m));
-            Eq(MatchController.RoadCost, Road(m));
         }
 
         [Test]
@@ -295,9 +286,10 @@ namespace CatanRoguelike.Tests
             var cheap = MatchController.DevCardCost;
             cheap.Wheat--;
             var buy = MatchCommand.Simple(MatchCommandType.BuyDevCard, seat);
-            Eq(cheap, Build(m, buy));
-            Eq(cheap, Build(m, buy));
-            Eq(MatchController.DevCardCost, Build(m, buy), "old unlimited discount is gone");
+            Eq(cheap, Build(m, buy), "1st dev card saves 1 Grain");
+            Eq(MatchController.DevCardCost, Build(m, buy), "2nd dev card is normal price (v159)");
+            Eq(cheap, Build(m, buy), "3rd dev card saves 1 Grain (v159)");
+            Eq(MatchController.DevCardCost, Build(m, buy), "4th dev card is normal price");
         }
 
         [Test]
@@ -316,8 +308,8 @@ namespace CatanRoguelike.Tests
             m.State.CurrentSeat = seat;
             for (int i = 0; i < 4; i++)
                 Roll(m, 7);
-            Assert.AreEqual(2, m.State.Seats[seat].Hand.Wheat);
-            Assert.AreEqual(3, m.State.Seats[other].Hand.Wheat);
+            Assert.AreEqual(3, m.State.Seats[seat].Hand.Wheat, "v159: up to 3 raids per game");
+            Assert.AreEqual(2, m.State.Seats[other].Hand.Wheat);
         }
 
         [Test]

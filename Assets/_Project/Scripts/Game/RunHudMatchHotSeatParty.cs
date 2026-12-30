@@ -124,6 +124,8 @@ namespace CatanRoguelike.Game
 
             if (state.Phase == MatchPhase.CivPick)
                 BuildCivPick(state.Seats[seat]);
+            else if (state.Phase == MatchPhase.TraitPick)
+                BuildTraitPick(state.Seats[seat]);
             else
                 BuildQuestPick(state.Seats[seat]);
             AddHotSeatPickHideButton();
@@ -272,22 +274,22 @@ namespace CatanRoguelike.Game
             return _neutralLeader;
         }
 
-        // ---------- secret quest + trait ----------
+        // ---------- secret quest (after setup) + trait (start of round 3) ----------
 
         private void BuildQuestPick(MatchSeatState seat)
         {
-            var card = PartyModal("QuestPick", new Vector2(1280f, 820f));
+            var card = PartyModal("QuestPick", new Vector2(1280f, 580f));
             HsText(card, "Kicker", "SECRET QUEST  ·  HIDDEN FROM THE TABLE UNTIL THE GAME ENDS", 16, new Vector2(0.5f, 1f),
-                new Vector2(0f, -60f), new Vector2(1000f, 22f), ColonistUiKit.InkGold, FontStyle.Bold);
+                new Vector2(0f, -54f), new Vector2(1000f, 22f), ColonistUiKit.InkGold, FontStyle.Bold);
             string civ = CivilizationLibrary.TryGet(seat.Civilization, out var def) ? def.Name : "";
-            HsText(card, "Title", $"{seat.Name}: pick a quest and a trait", 32, new Vector2(0.5f, 1f),
-                new Vector2(0f, -98f), new Vector2(1000f, 42f), ColonistUiKit.Ink, FontStyle.Bold);
-            HsText(card, "Sub", $"{civ} · offers follow your starting spots · the last player to place picks first", 17,
-                new Vector2(0.5f, 1f), new Vector2(0f, -132f), new Vector2(1100f, 24f), ColonistUiKit.InkMuted,
+            HsText(card, "Title", $"{seat.Name}: pick a secret quest", 32, new Vector2(0.5f, 1f),
+                new Vector2(0f, -92f), new Vector2(1000f, 42f), ColonistUiKit.Ink, FontStyle.Bold);
+            HsText(card, "Sub", $"{civ} · offers follow your starting spots · traits are chosen at round 3", 17,
+                new Vector2(0.5f, 1f), new Vector2(0f, -126f), new Vector2(1100f, 24f), ColonistUiKit.InkMuted,
                 FontStyle.Italic);
 
             HsText(card, "QuestHead", "QUEST  ·  pick one (each is worth 1 VP, kept secret)", 18, new Vector2(0.5f, 1f),
-                new Vector2(0f, -176f), new Vector2(900f, 24f), ColonistUiKit.Ink, FontStyle.Bold);
+                new Vector2(0f, -168f), new Vector2(900f, 24f), ColonistUiKit.Ink, FontStyle.Bold);
             var quests = seat.QuestOffer;
             for (int i = 0; i < quests.Count; i++)
             {
@@ -297,8 +299,8 @@ namespace CatanRoguelike.Game
                 bool chosen = _hsQuestChoice == q.Id;
                 float x = (i - (quests.Count - 1) / 2f) * 392f;
                 var id = q.Id;
-                var b = HsButton(card, "Quest_" + i, "", new Vector2(0.5f, 1f), new Vector2(x, -310f),
-                    new Vector2(372f, 220f), true, chosen, () => _hsQuestChoice = id);
+                var b = HsButton(card, "Quest_" + i, "", new Vector2(0.5f, 1f), new Vector2(x, -308f),
+                    new Vector2(372f, 232f), true, chosen, () => _hsQuestChoice = id);
                 var rt = (RectTransform)b.transform;
                 var ink = chosen ? ColonistUiKit.Cream : ColonistUiKit.Ink;
                 var badge = CreateDisc(rt, "Badge", q.IsHarder ? new Color(0.78f, 0.48f, 0.1f, 1f) : new Color(0.3f, 0.5f, 0.25f, 1f), 58f);
@@ -312,15 +314,39 @@ namespace CatanRoguelike.Game
                 HsText(rt, "Kind", q.IsHarder ? "harder" : "easier", 15, new Vector2(0f, 1f), new Vector2(214f, -68f),
                     new Vector2(270f, 20f), chosen ? ColonistUiKit.Cream : ColonistUiKit.InkMuted, FontStyle.Italic,
                     TextAnchor.MiddleLeft);
-                HsText(rt, "Desc", q.Description, 18, new Vector2(0.5f, 0.5f), new Vector2(0f, -14f), new Vector2(330f, 72f),
+                var qDesc = HsText(rt, "Desc", q.Description, 18, new Vector2(0.5f, 0.5f), new Vector2(0f, -14f), new Vector2(330f, 82f),
                     ink);
+                qDesc.resizeTextForBestFit = true;
+                qDesc.resizeTextMinSize = 14;
+                qDesc.resizeTextMaxSize = 18;
                 int now = q.CurrentProgress(_hotSeat.Match, seat.Index);
                 HsText(rt, "Progress", $"now {now} / {q.Target}", 15, new Vector2(0.5f, 0f), new Vector2(0f, 26f),
                     new Vector2(330f, 20f), chosen ? ColonistUiKit.Cream : ColonistUiKit.InkMuted, FontStyle.Bold);
             }
 
-            HsText(card, "TraitHead", "TRAIT  ·  pick one small edge", 18, new Vector2(0.5f, 1f), new Vector2(0f, -450f),
-                new Vector2(900f, 24f), ColonistUiKit.Ink, FontStyle.Bold);
+            bool ready = _hsQuestChoice != MatchQuestId.None;
+            int seatIndex = seat.Index;
+            HsButton(card, "QuestConfirm", ready ? "Keep it secret · confirm" : "Pick a quest",
+                new Vector2(0.5f, 0f), new Vector2(0f, 64f), new Vector2(360f, 58f), ready, true, () =>
+                {
+                    var q = _hsQuestChoice;
+                    _hsQuestChoice = MatchQuestId.None;
+                    _hotSeat.Apply(MatchCommand.PickQuest(seatIndex, q));
+                }, 20);
+        }
+
+        private void BuildTraitPick(MatchSeatState seat)
+        {
+            var card = PartyModal("TraitPick", new Vector2(1160f, 520f));
+            HsText(card, "Kicker", "ROUND 3 TRAIT  ·  EACH PLAYER PICKS ONE", 16, new Vector2(0.5f, 1f),
+                new Vector2(0f, -54f), new Vector2(1000f, 22f), ColonistUiKit.InkGold, FontStyle.Bold);
+            string civ = CivilizationLibrary.TryGet(seat.Civilization, out var def) ? def.Name : "";
+            HsText(card, "Title", $"{seat.Name}: pick a trait", 32, new Vector2(0.5f, 1f),
+                new Vector2(0f, -92f), new Vector2(1000f, 42f), ColonistUiKit.Ink, FontStyle.Bold);
+            HsText(card, "Sub", $"{civ} · pick 1 of 2 offered traits · traits are public once everyone has chosen", 17,
+                new Vector2(0.5f, 1f), new Vector2(0f, -126f), new Vector2(1040f, 24f), ColonistUiKit.InkMuted,
+                FontStyle.Italic);
+
             var traits = seat.TraitOffer;
             for (int i = 0; i < traits.Count; i++)
             {
@@ -330,29 +356,27 @@ namespace CatanRoguelike.Game
                 bool chosen = _hsTraitChoice == t.Id;
                 float x = (i - (traits.Count - 1) / 2f) * 520f;
                 var id = t.Id;
-                var b = HsButton(card, "Trait_" + i, "", new Vector2(0.5f, 1f), new Vector2(x, -560f),
-                    new Vector2(500f, 164f), true, chosen, () => _hsTraitChoice = id);
+                var b = HsButton(card, "Trait_" + i, "", new Vector2(0.5f, 1f), new Vector2(x, -276f),
+                    new Vector2(496f, 210f), true, chosen, () => _hsTraitChoice = id);
                 var rt = (RectTransform)b.transform;
                 var ink = chosen ? ColonistUiKit.Cream : ColonistUiKit.Ink;
-                HsText(rt, "Name", t.Name, 22, new Vector2(0.5f, 1f), new Vector2(0f, -34f), new Vector2(460f, 30f), ink,
+                HsText(rt, "Name", t.Name, 24, new Vector2(0.5f, 1f), new Vector2(0f, -34f), new Vector2(456f, 32f), ink,
                     FontStyle.Bold);
-                var desc = HsText(rt, "Desc", t.Description, 18, new Vector2(0.5f, 0.5f), new Vector2(0f, -22f),
-                    new Vector2(460f, 96f), ink);
+                var desc = HsText(rt, "Desc", t.Description, 18, new Vector2(0.5f, 0.5f), new Vector2(0f, -20f),
+                    new Vector2(456f, 128f), ink);
                 desc.resizeTextForBestFit = true;
-                desc.resizeTextMinSize = 15;
+                desc.resizeTextMinSize = 14;
                 desc.resizeTextMaxSize = 18;
             }
 
-            bool ready = _hsQuestChoice != MatchQuestId.None && _hsTraitChoice != MatchTraitId.None;
+            bool ready = _hsTraitChoice != MatchTraitId.None;
             int seatIndex = seat.Index;
-            HsButton(card, "QuestConfirm", ready ? "Keep it secret · confirm" : "Pick a quest and a trait",
+            HsButton(card, "TraitConfirm", ready ? "Confirm trait" : "Pick a trait",
                 new Vector2(0.5f, 0f), new Vector2(0f, 64f), new Vector2(360f, 58f), ready, true, () =>
                 {
-                    var q = _hsQuestChoice;
                     var t = _hsTraitChoice;
-                    _hsQuestChoice = MatchQuestId.None;
                     _hsTraitChoice = MatchTraitId.None;
-                    _hotSeat.Apply(MatchCommand.PickQuestTrait(seatIndex, q, t));
+                    _hotSeat.Apply(MatchCommand.PickTrait(seatIndex, t));
                 }, 20);
         }
 

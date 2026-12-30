@@ -37,7 +37,7 @@ namespace CatanRoguelike.Core.Civilizations
         {
             if (state == null)
                 return null;
-            if (Has(state, PlayerId.Human, CivilizationId.NorthernRaiders) && state.LeaderProgress < 2)
+            if (Has(state, PlayerId.Human, CivilizationId.NorthernRaiders) && state.LeaderProgress < 3)
             {
                 var ai = state.AiInventory;
                 var owned = ResourceTypes.Productive.Where(r => ai[r] > 0).ToList();
@@ -75,7 +75,7 @@ namespace CatanRoguelike.Core.Civilizations
         {
             if (player != PlayerId.Human || state == null) return;
             var civ = Effective(state);
-            if ((isRoad && (civ == CivilizationId.ForestFolk || civ == CivilizationId.Brickwrights))
+            if ((isRoad && civ == CivilizationId.ForestFolk)
                 || (isSettlement && civ == CivilizationId.SteppeNomads))
                 state.LeaderProgress++;
         }
@@ -98,10 +98,33 @@ namespace CatanRoguelike.Core.Civilizations
             Has(state, player, CivilizationId.MerchantRepublic) && state.Board != null
             && state.MerchantBankTradeDay != state.Board.DayNumber + 1;
 
-        public static void RecordBankTrade(GameState state, PlayerId player)
+        /// <summary>v159: Merchant Republic with two or more unblocked 3:1 harbours trades any resource at 2:1.</summary>
+        public static bool MerchantHasTwoGenericPorts(GameState state, PlayerId player)
+        {
+            if (!Has(state, player, CivilizationId.MerchantRepublic) || state.Board == null || state.Ports == null)
+                return false;
+            var blocked = state.EventBlockedPortVertex;
+            int count = 0;
+            foreach (var port in state.Ports)
+            {
+                if (!port.IsGeneric) continue;
+                if (Shop.PortAccess.PlayerControlsPort(state.Board, player, port) && (!blocked.HasValue || !port.Vertex.Equals(blocked.Value)))
+                    count++;
+            }
+            return count >= 2;
+        }
+
+        /// <summary>v159: Shepherd Kingdom's first Wool bank trade each day is 2:1.</summary>
+        public static bool ShepherdFirstWoolAvailable(GameState state, PlayerId player) =>
+            Has(state, player, CivilizationId.ShepherdKingdom) && state.Board != null
+            && state.ShepherdWoolTradeDay != state.Board.DayNumber + 1;
+
+        public static void RecordBankTrade(GameState state, PlayerId player, ResourceType give = ResourceType.Wood)
         {
             if (MerchantTradeAvailable(state, player))
                 state.MerchantBankTradeDay = state.Board.DayNumber + 1;
+            if (give == ResourceType.Sheep && ShepherdFirstWoolAvailable(state, player))
+                state.ShepherdWoolTradeDay = state.Board.DayNumber + 1;
         }
 
         /// <summary>Academy: one extra card every third night. Called once per night.</summary>

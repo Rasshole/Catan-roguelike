@@ -72,8 +72,8 @@ namespace CatanRoguelike.Tests
         [Test]
         public void Pool_HasTenDistinctCivilizations_WithTextAndArtKeys()
         {
-            Assert.AreEqual(10, CivilizationLibrary.Pool.Count);
-            Assert.AreEqual(10, CivilizationLibrary.Pool.Select(c => c.Id).Distinct().Count());
+            Assert.AreEqual(9, CivilizationLibrary.Pool.Count);
+            Assert.AreEqual(9, CivilizationLibrary.Pool.Select(c => c.Id).Distinct().Count());
             foreach (var civ in CivilizationLibrary.Pool)
             {
                 Assert.AreNotEqual(CivilizationId.None, civ.Id);
@@ -111,7 +111,7 @@ namespace CatanRoguelike.Tests
                 offers.Add(string.Join(",", offer));
             }
 
-            Assert.AreEqual(10, seen.Count);
+            Assert.AreEqual(9, seen.Count);
             Assert.Greater(offers.Count, 20);
         }
 
@@ -196,14 +196,6 @@ namespace CatanRoguelike.Tests
         }
 
         [Test]
-        public void Brickwrights_RoadsNoLumber()
-        {
-            var cost = Cost(CivilizationId.Brickwrights, BalanceConfig.RoadCost, false, false, true);
-            Assert.AreEqual(BalanceConfig.RoadCost.Wood, cost.Wood);
-            Assert.AreEqual(BalanceConfig.RoadCost.Brick, cost.Brick);
-        }
-
-        [Test]
         public void Shepherd_CitiesOneMoreWheat_Academy_SettlementsOneMoreWheat()
         {
             Assert.AreEqual(BalanceConfig.CityCost.Wheat,
@@ -222,12 +214,12 @@ namespace CatanRoguelike.Tests
         [Test]
         public void CostModifiers_FlowThroughModifierService()
         {
-            var state = CreateState(CivilizationId.Brickwrights);
+            var state = CreateState(CivilizationId.ForestFolk);
             state.LeaderProgress = 1;
             var cost = ModifierService.ApplyLeaderCostModifiers(state, PlayerId.Human, BalanceConfig.RoadCost,
                 isSettlement: false, isCity: false, isRoad: true);
-            Assert.AreEqual(BalanceConfig.RoadCost.Brick - 1, cost.Brick);
-            Assert.AreEqual(BalanceConfig.RoadCost.Wood, cost.Wood);
+            Assert.AreEqual(BalanceConfig.RoadCost.Wood - 1, cost.Wood);
+            Assert.AreEqual(BalanceConfig.RoadCost.Brick, cost.Brick);
         }
 
         // ---------------- trade ----------------
@@ -317,23 +309,14 @@ namespace CatanRoguelike.Tests
         // ---------------- sevens ----------------
 
         [Test]
-        public void Brickwrights_GainBrickOnSeven()
-        {
-            var state = CreateState(CivilizationId.Brickwrights);
-            string log = CivilizationRules.OnSevenRolled(state, new Random(1));
-            Assert.AreEqual(0, state.PlayerInventory.Brick);
-            Assert.IsNull(log);
-        }
-
-        [Test]
         public void Raiders_StealOneFromOpponentOnSeven()
         {
             var state = CreateState(CivilizationId.NorthernRaiders);
             state.AiInventory = new ResourceBundle { Wheat = 4 };
             for (int i = 0; i < 4; i++)
                 CivilizationRules.OnSevenRolled(state, new Random(1));
-            Assert.AreEqual(2, state.AiInventory.Wheat, "only two raids per game");
-            Assert.AreEqual(2, state.PlayerInventory.Wheat);
+            Assert.AreEqual(1, state.AiInventory.Wheat, "up to three raids per game (v159)");
+            Assert.AreEqual(3, state.PlayerInventory.Wheat);
 
             var broke = CreateState(CivilizationId.NorthernRaiders);
             Assert.That(CivilizationRules.OnSevenRolled(broke, new Random(1)), Does.Contain("nothing"));

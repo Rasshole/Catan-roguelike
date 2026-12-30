@@ -31,7 +31,9 @@ namespace CatanRoguelike.Core.Match
         /// <summary>Secret ballot on a decree: each seat in <see cref="MatchState.PickOrder"/> votes in private.</summary>
         Vote = 10,
         /// <summary>Night Market: each seat in <see cref="MatchState.PickOrder"/> places a sealed bid in private.</summary>
-        Auction = 11
+        Auction = 11,
+        /// <summary>v159: start of round 3 — each seat picks 1 of 2 offered traits.</summary>
+        TraitPick = 12
     }
 
     /// <summary>v135: classic development cards.</summary>
@@ -137,6 +139,10 @@ namespace CatanRoguelike.Core.Match
         /// <summary>Completed player-to-player trades (either side).</summary>
         public int PlayerTrades { get; set; }
         public int BankTradesThisTurn { get; set; }
+        /// <summary>v159: Wool bank trades made this turn (Shepherd Kingdom: 1st is 2:1, further are 3:1).</summary>
+        public int WoolBankTradesThisTurn { get; set; }
+        /// <summary>v159: Quartermaster already received its one-time Grain from gaining Largest Army.</summary>
+        public bool QuartermasterArmyGrainTaken { get; set; }
         /// <summary>Round in which the Prospector trait last paid out (-1 = never).</summary>
         public int ProspectorRound { get; set; } = -1;
         /// <summary>v144: set when this seat ends its first normal (post-setup) turn; ends Head Start's protection.</summary>
@@ -248,7 +254,7 @@ namespace CatanRoguelike.Core.Match
         /// <summary>v144: 7s rolled this match (Tough Hide pays on every second one).</summary>
         public int SevensRolled { get; set; }
 
-        public bool IsPicking => Phase == MatchPhase.CivPick || Phase == MatchPhase.QuestPick;
+        public bool IsPicking => Phase == MatchPhase.CivPick || Phase == MatchPhase.QuestPick || Phase == MatchPhase.TraitPick;
 
         public MatchSeatState Current => Seats[CurrentSeat];
 
@@ -369,7 +375,7 @@ namespace CatanRoguelike.Core.Match
                     .Append(':').Append(SevensRolled).Append('|');
                 foreach (var s in Seats)
                     sb.Append($"Q{s.Index}:{(int)s.Civilization},L{s.LeaderProgress},{(int)s.Quest},{(int)s.Trait},{(s.QuestDone ? 1 : 0)},"
-                              + $"{s.PlayerTrades},{s.BankTradesThisTurn},{s.ProspectorRound},{(s.HasTakenFirstTurn ? 1 : 0)},{(s.HeadStartCardSkipped ? 1 : 0)},{s.HarbourPilotPicks},R{s.RoadCrewProgress},"
+                              + $"{s.PlayerTrades},{s.BankTradesThisTurn},W{s.WoolBankTradesThisTurn},Q{(s.QuartermasterArmyGrainTaken ? 1 : 0)},{s.ProspectorRound},{(s.HasTakenFirstTurn ? 1 : 0)},{(s.HeadStartCardSkipped ? 1 : 0)},{s.HarbourPilotPicks},R{s.RoadCrewProgress},"
                               + $"{string.Join(".", s.CivOffer.Select(c => (int)c))}/{string.Join(".", s.QuestOffer.Select(c => (int)c))}/"
                               + $"{string.Join(".", s.TraitOffer.Select(c => (int)c))};");
                 AppendShenanigans(sb);

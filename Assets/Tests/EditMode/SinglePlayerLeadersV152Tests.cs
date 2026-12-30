@@ -220,21 +220,13 @@ namespace CatanRoguelike.Tests
         public void ShepherdKingdom_TradesOnlyWoolThreeToOne_NoExtraWool()
         {
             var g = Game(CivilizationId.ShepherdKingdom);
+            Assert.AreEqual(2, BankTradeCalculator.GetGiveRateForResource(g.State, PlayerId.Human, ResourceType.Sheep), "v159: first Wool trade is 2:1");
+            CivilizationRules.RecordBankTrade(g.State, PlayerId.Human, ResourceType.Sheep);
             AssertRates(g, ResourceType.Sheep);
             var h = Tile(g.State, ResourceType.Sheep);
             Eq(Produce(Game(CivilizationId.None).State, h, BuildingType.Settlement),
                 Produce(g.State, h, BuildingType.Settlement));
             CivilizationRules.ApplyStartBonus(g.State);
-            AssertNoFreeGains(g.State);
-        }
-
-        [Test]
-        public void Brickwrights_EverySecondRoadSavesOneBrick()
-        {
-            var g = Game(CivilizationId.Brickwrights);
-            Eq(BalanceConfig.RoadCost, Road(g));
-            Eq(new ResourceBundle { Wood = 1 }, Road(g));
-            Eq(BalanceConfig.RoadCost, Road(g));
             AssertNoFreeGains(g.State);
         }
 
@@ -255,8 +247,8 @@ namespace CatanRoguelike.Tests
             s.AiInventory = new ResourceBundle { Wheat = 5 };
             for (int i = 0; i < 4; i++)
                 CivilizationRules.OnSevenRolled(s, new Random(i));
-            Assert.AreEqual(2, s.PlayerInventory.Wheat);
-            Assert.AreEqual(3, s.AiInventory.Wheat);
+            Assert.AreEqual(3, s.PlayerInventory.Wheat, "v159: up to 3 raids per run");
+            Assert.AreEqual(2, s.AiInventory.Wheat);
             Assert.AreEqual(1, ModifierService.GetKnightStealAmount(s, PlayerId.Human));
         }
 

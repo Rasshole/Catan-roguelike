@@ -168,7 +168,7 @@ namespace CatanRoguelike.Tests.PlayMode
             hud.StartHotSeat(config);
             var s = hud.HotSeatSessionForTests;
             var state = s.State;
-            Assert.IsTrue(Drive(s, () => state.CurrentSeat == 3 && state.Phase == MatchPhase.Main && state.Round >= 1
+            Assert.IsTrue(Drive(s, () => state.CurrentSeat == 3 && state.Phase == MatchPhase.Main && state.Round >= 2
                                          && state.ActiveTrade == null));
             ClearShenanigans(state);
             state.EventDeck.Add(EventId.Decree);

@@ -82,21 +82,18 @@ namespace CatanRoguelike.Tests
                 Assert.AreEqual(seat, match.State.ActingSeat, "reverse placement order: the last placer picks first");
                 var me = match.State.Seats[seat];
                 Assert.AreEqual(3, me.QuestOffer.Count);
-                Assert.AreEqual(2, me.TraitOffer.Count);
+                Assert.AreEqual(0, me.TraitOffer.Count, "v159: traits are offered at round 3");
                 var points = me.QuestOffer.Select(q => MatchPartyLibrary.Quest(q).Points).ToList();
                 Assert.IsTrue(points.All(p => p == 1), "every quest is worth 1 VP (v155)");
                 var tiers = me.QuestOffer.Select(q => MatchPartyLibrary.Quest(q).IsHarder).ToList();
                 Assert.Contains(false, tiers, "an easier quest is offered");
                 Assert.Contains(true, tiers, "a harder quest is offered");
                 CollectionAssert.IsEmpty(me.QuestOffer.Intersect(quests), "quests are unique per match");
-                CollectionAssert.IsEmpty(me.TraitOffer.Intersect(traits), "traits are unique per match");
                 foreach (var q in me.QuestOffer)
                     Assert.IsFalse(MatchPartyLibrary.Quest(q).IsComplete(match, seat), "never already done");
                 var quest = me.QuestOffer[k % 3];
-                var trait = me.TraitOffer[k % 2];
-                Assert.IsTrue(match.Apply(MatchCommand.PickQuestTrait(seat, quest, trait)).Ok);
+                Assert.IsTrue(match.Apply(MatchCommand.PickQuest(seat, quest)).Ok);
                 quests.Add(quest);
-                traits.Add(trait);
             }
 
             Assert.AreEqual(MatchPhase.Roll, match.State.Phase);
@@ -177,7 +174,7 @@ namespace CatanRoguelike.Tests
             int freeCount = 0;
             for (int road = 1; road <= 12; road++)
             {
-                bool free = road == 3 || road == 6 || road == 9;
+                bool free = road % 3 == 0;
                 Assert.AreEqual(free, match.IsNextRoadCrewPieceFree(1), $"road {road}");
                 Assert.AreEqual(free ? 0 : MatchController.RoadCost.Total, match.RoadCostFor(1).Total,
                     $"road {road} should {(free ? "be free" : "cost the normal price")}");
@@ -187,7 +184,7 @@ namespace CatanRoguelike.Tests
                 Assert.AreEqual(free ? 4 : 4 - MatchController.RoadCost.Total, s.Hand.Total);
                 if (free) freeCount++;
             }
-            Assert.AreEqual(3, freeCount);
+            Assert.AreEqual(4, freeCount, "v159: no max on Road Crew free roads");
 
             s.Trait = MatchTraitId.LuckyDice;
             Assert.AreEqual(MatchController.RoadCost.Total, match.RoadCostFor(1).Total, "no Road Crew, no free road");
@@ -204,14 +201,12 @@ namespace CatanRoguelike.Tests
             s.Civilization = CivilizationId.Academy;
             Assert.AreEqual(0, match.DevCardCostFor(1).Wheat, "first Academy card costs 1 less Grain");
             Assert.AreEqual(MatchController.SettlementCost.Wheat, match.SettlementCostFor(1).Wheat, "v152: no Academy drawback");
-            s.Civilization = CivilizationId.Brickwrights;
+            s.Civilization = CivilizationId.ForestFolk;
             s.Trait = MatchTraitId.RoadCrew;
             s.LeaderProgress = 1;
-            Assert.AreEqual(1, match.RoadCostFor(1).Wood);
+            Assert.AreEqual(1, match.RoadCostFor(1).Brick);
             Assert.AreEqual(1, match.RoadCostFor(1).Total,
-                "v144 Road Crew: every third road is free; v152 Brickwrights save 1 Brick on every second road");
-            Assert.AreEqual(2, match.CityCostFor(1).Wheat, "v142: Brickwrights cities cost the normal 2 Grain");
-            Assert.AreEqual(MatchController.DevCardCost.Wheat, match.DevCardCostFor(1).Wheat, "v152: no Brickwrights drawback");
+                "v159 Road Crew: every third road is free; Forest Folk saves 1 Wood on every second road");
 
             s.Civilization = CivilizationId.SunKingdom;
             s.Trait = MatchTraitId.None;

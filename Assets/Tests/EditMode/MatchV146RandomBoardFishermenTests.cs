@@ -104,8 +104,11 @@ namespace CatanRoguelike.Tests
                 int guard = 0;
                 while (match.State.Phase != MatchPhase.QuestPick && guard++ < 500)
                     Assert.IsTrue(match.Apply(MatchRunner.PendingResponse(match) ?? MatchAi.ChooseCommand(match)).Ok);
-                traits.Add(string.Join(",", match.State.Current.TraitOffer));
                 quests.Add(string.Join(",", match.State.Current.QuestOffer));
+                while (match.State.Phase != MatchPhase.TraitPick && !match.IsOver && guard++ < 2500)
+                    Assert.IsTrue(match.Apply(MatchRunner.PendingResponse(match) ?? MatchAi.ChooseCommand(match)).Ok);
+                if (match.State.Phase == MatchPhase.TraitPick)
+                    traits.Add(string.Join(",", match.State.Current.TraitOffer));
             }
 
             Assert.GreaterOrEqual(civs.Count, 5, "leader offers vary");

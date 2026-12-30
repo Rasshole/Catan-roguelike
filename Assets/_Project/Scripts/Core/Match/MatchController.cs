@@ -211,6 +211,7 @@ namespace CatanRoguelike.Core.Match
                 MatchCommandType.CancelTrade => CancelTrade(command),
                 MatchCommandType.PickCivilization => PickCivilization(command),
                 MatchCommandType.PickQuest => PickQuest(command),
+                MatchCommandType.PickTrait => PickTrait(command),
                 MatchCommandType.CastVote => CastVote(command),
                 MatchCommandType.PlaceBid => PlaceBid(command),
                 MatchCommandType.PostBounty => ShenanigansOn ? PostBounty(command) : NoShenanigans(),
@@ -364,16 +365,17 @@ namespace CatanRoguelike.Core.Match
             var owner = MatchSeats.ToPlayerId(seat);
             var s = State.Seats[seat];
             int best = BankTradeRatio;
-            // v155: Merchant Republic's first bank trade each turn is 3:1 with any resource; Shepherd Kingdom: Wool.
-            // Market Day and harbours; Harbour Pilot. The best available rate wins.
+            // v159: Merchant Republic first trade 3:1 (+ 2:1 all if owning 2+ 3:1 harbours);
+            // Shepherd Kingdom first Wool trade each turn 2:1, further Wool trades 3:1.
             if (s.Civilization == CivilizationId.MerchantRepublic && s.BankTradesThisTurn == 0)
                 best = Math.Min(best, 3);
-            var leaderTrade = LeaderAbilities.TradeResource(s.Civilization);
-            if (leaderTrade.HasValue && leaderTrade.Value == give) best = Math.Min(best, 3);
+            if (s.Civilization == CivilizationId.ShepherdKingdom && give == ResourceType.Sheep)
+                best = Math.Min(best, s.WoolBankTradesThisTurn == 0 ? 2 : 3);
             if (State.ActiveEvent == EventId.MarketDay) best = Math.Min(best, 3);
             const int generic = 3;
             // v142 Harbour Tariff decree: the harbours are closed today.
             bool closed = State.ActiveDecree == MatchDecreeId.PortsThreeToOne;
+            int genericOwned = 0;
             foreach (var port in State.Ports)
             {
                 if (closed)
@@ -383,8 +385,13 @@ namespace CatanRoguelike.Core.Match
                 if (port.SpecificResource == give)
                     best = Math.Min(best, 2);
                 if (port.IsGeneric)
+                {
+                    genericOwned++;
                     best = Math.Min(best, generic);
+                }
             }
+            if (s.Civilization == CivilizationId.MerchantRepublic && genericOwned >= 2)
+                best = Math.Min(best, 2);
 
             return best;
         }
@@ -396,14 +403,18 @@ namespace CatanRoguelike.Core.Match
                 return BankRatio(seat, give);
             var s = State.Seats[seat];
             int saved = s.BankTradesThisTurn;
+            int savedWool = s.WoolBankTradesThisTurn;
             try
             {
                 s.BankTradesThisTurn = saved + planned;
+                if (give == ResourceType.Sheep)
+                    s.WoolBankTradesThisTurn = savedWool + planned;
                 return BankRatio(seat, give);
             }
             finally
             {
                 s.BankTradesThisTurn = saved;
+                s.WoolBankTradesThisTurn = savedWool;
             }
         }
 
@@ -416,26 +427,20 @@ namespace CatanRoguelike.Core.Match
             return c;
         }
 
-        /// <summary>v157 Road Crew: every two paid roads or ships give one free road or ship, at most three per game.</summary>
+        /// <summary>v159 Road Crew: every 3rd post-setup road or ship is free, with no limit. Setup roads don't count.</summary>
         public const int RoadCrewFreeEvery = 3;
-        public const int RoadCrewMaxFree = 3;
 
-        /// <summary>Paid pieces plus Road Crew's own free pieces. Setup and other free pieces don't count.</summary>
+        /// <summary>All post-setup roads and ships built by this seat (fish and other free pieces count; setup does not).</summary>
         public int RoadCrewPiecesBuilt(int seat) => State.Seats[seat].RoadCrewProgress;
 
-        /// <summary>v157 Road Crew: true when the next road or ship this seat builds is free.</summary>
+        /// <summary>v159 Road Crew: true when the next road or ship this seat builds is free.</summary>
         public bool IsNextRoadCrewPieceFree(int seat) =>
             State.Seats[seat].Trait == MatchTraitId.RoadCrew
-            && RoadCrewPiecesBuilt(seat) < RoadCrewFreeEvery * RoadCrewMaxFree
             && (RoadCrewPiecesBuilt(seat) + 1) % RoadCrewFreeEvery == 0;
 
-        private void RecordRoadCrewPiece(int seat, bool freeFromOtherEffect, ResourceBundle cost)
+        private void RecordRoadCrewPiece(int seat)
         {
-            var s = State.Seats[seat];
-            if (freeFromOtherEffect || s.Trait != MatchTraitId.RoadCrew || s.RoadCrewProgress >= RoadCrewFreeEvery * RoadCrewMaxFree)
-                return;
-            if (cost.Total > 0 || IsNextRoadCrewPieceFree(seat))
-                s.RoadCrewProgress++;
+            State.Seats[seat].RoadCrewProgress++;
         }
         public ResourceBundle SettlementCostFor(int seat) =>
             MatchCivRules.SettlementCost(State.Seats[seat].Civilization, State.Seats[seat].Trait, State.Seats[seat].LeaderProgress);
@@ -455,19 +460,24 @@ namespace CatanRoguelike.Core.Match
         private void RecordLeaderBuild(MatchSeatState s, LeaderBuild kind)
         {
             var c = s.Civilization;
-            if ((kind == LeaderBuild.Road && (c == CivilizationId.ForestFolk || c == CivilizationId.Brickwrights))
+            if ((kind == LeaderBuild.Road && c == CivilizationId.ForestFolk)
                 || (kind == LeaderBuild.Settlement && c == CivilizationId.SteppeNomads)
                 || (kind == LeaderBuild.City && c == CivilizationId.HighlandClans)
                 || (kind == LeaderBuild.DevCard && c == CivilizationId.Academy))
                 s.LeaderProgress++;
         }
 
-        /// <summary>v136: hand size above which a 7 forces a discard (Granary raises it).</summary>
-        public int DiscardLimitFor(int seat) => DiscardLimit + State.Seats[seat].Trait switch
+        /// <summary>v159: hand size above which a 7 forces a discard (Sun Kingdom + Tough Hide combo lowers it to 6; Granary raises normal limit to 8).</summary>
+        public int DiscardLimitFor(int seat)
         {
-            MatchTraitId.Granary => 1,
-            _ => 0,
-        };
+            if (IsRobberImmune(seat))
+                return 6;
+            return DiscardLimit + State.Seats[seat].Trait switch
+            {
+                MatchTraitId.Granary => 1,
+                _ => 0,
+            };
+        }
 
         /// <summary>v136: cards owed on a 7 (0 = none).</summary>
         public int DiscardOwed(int seat)
@@ -775,7 +785,7 @@ namespace CatanRoguelike.Core.Match
             var cost = free ? default : RoadCostFor(c.Seat);
             if (!free && !TryPay(cost))
                 return MatchCommandResult.Rejected("Can't afford a road.");
-            RecordRoadCrewPiece(c.Seat, free, cost);
+            RecordRoadCrewPiece(c.Seat);
             State.Board.Roads[e] = State.Current.Owner;
             RecordLeaderBuild(State.Current, LeaderBuild.Road);
             if (free)
@@ -834,8 +844,6 @@ namespace CatanRoguelike.Core.Match
             {
                 case MatchDevCard.Knight:
                     seat.KnightsPlayed++;
-                    if (PartyRules && seat.Trait == MatchTraitId.Quartermaster)
-                        Give(seat, ResourceType.Wheat, 1);
                     State.ResumePhase = resume;
                     State.Phase = MatchPhase.MoveRobber;
                     AppendLog($"{seat.Name} played a Knight.");
@@ -1116,6 +1124,8 @@ namespace CatanRoguelike.Core.Match
             hand.Add(c.Receive, 1);
             State.Current.Hand = hand;
             State.Current.BankTradesThisTurn++;
+            if (c.Give == ResourceType.Sheep)
+                State.Current.WoolBankTradesThisTurn++;
             return MatchCommandResult.Accepted;
         }
 
@@ -1125,11 +1135,15 @@ namespace CatanRoguelike.Core.Match
         /// Harbour Pilot count once, exactly as the same trades made one by one). Returns -1 when any give-resource
         /// isn't spent in exact whole batches.
         /// </summary>
-        public int BankBatchCards(int seat, ResourceBundle give)
+        public int BankBatchCards(int seat, ResourceBundle give) => BankBatchCards(seat, give, out _);
+
+        private int BankBatchCards(int seat, ResourceBundle give, out int woolCards)
         {
             var s = State.Seats[seat];
             int saved = s.BankTradesThisTurn;
+            int savedWool = s.WoolBankTradesThisTurn;
             int cards = 0;
+            woolCards = 0;
             try
             {
                 foreach (var r in AllResources)
@@ -1145,12 +1159,18 @@ namespace CatanRoguelike.Core.Match
                         left -= rate;
                         cards++;
                         s.BankTradesThisTurn++;
+                        if (r == ResourceType.Sheep)
+                        {
+                            woolCards++;
+                            s.WoolBankTradesThisTurn++;
+                        }
                     }
                 }
             }
             finally
             {
                 s.BankTradesThisTurn = saved;
+                s.WoolBankTradesThisTurn = savedWool;
             }
 
             return cards;
@@ -1177,7 +1197,7 @@ namespace CatanRoguelike.Core.Match
             var hand = State.Current.Hand;
             if (!hand.CanAfford(give))
                 return MatchCommandResult.Rejected("Not enough cards.");
-            int cards = BankBatchCards(c.Seat, give);
+            int cards = BankBatchCards(c.Seat, give, out int woolCards);
             if (cards <= 0)
                 return MatchCommandResult.Rejected("Give whole batches at your bank rates.");
             if (cards != get.Total)
@@ -1186,6 +1206,7 @@ namespace CatanRoguelike.Core.Match
             hand.Add(get);
             State.Current.Hand = hand;
             State.Current.BankTradesThisTurn += cards;
+            State.Current.WoolBankTradesThisTurn += woolCards;
             AppendLog($"{State.Current.Name} traded {give.Total} cards with the bank for {get.Total}.");
             return MatchCommandResult.Accepted;
         }
@@ -1215,6 +1236,7 @@ namespace CatanRoguelike.Core.Match
             State.Current.NewDevCards.Clear();
             State.Current.PlayedDevCardThisTurn = false;
             State.Current.BankTradesThisTurn = 0;
+            State.Current.WoolBankTradesThisTurn = 0;
             State.Current.HasTakenFirstTurn = true;
             State.ShipMovedThisTurn = false;
             State.ShipsBuiltThisTurn.Clear();
@@ -1238,7 +1260,9 @@ namespace CatanRoguelike.Core.Match
                 if (PartyRules)
                 {
                     BeginNight();
-                    if (EventsOn)
+                    if (State.Round == TraitPickRound)
+                        BeginTraitPick();
+                    else if (EventsOn)
                         DrawEvent();
                 }
             }
@@ -1315,7 +1339,16 @@ namespace CatanRoguelike.Core.Match
             }
 
             if (army != State.LargestArmySeat && army.HasValue)
-                AppendLog($"{State.Seats[army.Value].Name} takes Largest Army.");
+            {
+                var armySeat = State.Seats[army.Value];
+                AppendLog($"{armySeat.Name} takes Largest Army.");
+                if (PartyRules && armySeat.Trait == MatchTraitId.Quartermaster && !armySeat.QuartermasterArmyGrainTaken)
+                {
+                    armySeat.QuartermasterArmyGrainTaken = true;
+                    Give(armySeat, ResourceType.Wheat, 1);
+                    AppendLog($"{armySeat.Name}'s Quartermaster brings 1 Grain.");
+                }
+            }
             State.LargestArmySeat = army;
 
             foreach (var seat in State.Seats)

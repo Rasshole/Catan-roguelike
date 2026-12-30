@@ -965,3 +965,12 @@ Ingen intro, ingen spørgsmål. Gør dette:
 
 Første rapport til brugeren: hvad baseline var, hvad Fase 0 rettede, at frisk klon-test
 består, og at du er i gang med bonus-VP-buggen.
+
+
+---
+
+# AKTUEL BALANCESTATUS (v159)
+
+- **9 ledere** (Brickwrights fjernet; Sea Folk kun med Fishermen of Catan). Default vinderkrav: **12 VP**, alle quests er **1 VP**, max **6 bosættelser** pr. spiller.
+- **Traits vælges ved start af runde 3** (`MatchPhase.TraitPick`, 1 trait pr. spiller af 2 tilbudte).
+- Se `docs/design/civilizations-and-events.md` og `docs/design/multiplayer-party.md` for fuld v159-spec.

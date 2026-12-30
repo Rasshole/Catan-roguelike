@@ -176,7 +176,7 @@ namespace CatanRoguelike.Tests.PlayMode
             hud.HotSeatClockFrozenForTests = true;
             hud.StartHotSeat(Config(1461, true, (SeatKind.Human, "Rasmus"), (SeatKind.Ai, "Astrid"), (SeatKind.Ai, "Bjorn")));
             var s = hud.HotSeatSessionForTests;
-            Assert.IsTrue(Drive(s, () => s.State.Phase == MatchPhase.Main && s.State.CurrentSeat == 0), "reach my turn");
+            Assert.IsTrue(Drive(s, () => s.State.Round >= 2 && !s.State.IsPicking && s.State.Phase == MatchPhase.Main && s.State.CurrentSeat == 0), "reach my turn after round 3 trait pick");
             var board = s.State.Board;
             Assert.IsTrue(board.LakeHex.HasValue, "the lake replaces the desert");
             Assert.AreNotEqual(board.LakeHex, board.RobberTile, "the robber never sits on the lake");
@@ -286,7 +286,7 @@ namespace CatanRoguelike.Tests.PlayMode
             hud.HotSeatClockFrozenForTests = true;
             hud.StartHotSeat(Config(1462, true, (SeatKind.Human, "Rasmus"), (SeatKind.Human, "Freja"), (SeatKind.Ai, "Bjorn")));
             var s = hud.HotSeatSessionForTests;
-            Assert.IsTrue(Drive(s, () => s.State.Phase == MatchPhase.Main && s.State.CurrentSeat == 0));
+            Assert.IsTrue(Drive(s, () => s.State.Round >= 2 && !s.State.IsPicking && s.State.Phase == MatchPhase.Main && s.State.CurrentSeat == 0));
             Assert.IsTrue(s.EndTurn().Ok);
             int guard = 0;
             while (!s.PassScreenPending && guard++ < 400)
@@ -374,7 +374,7 @@ namespace CatanRoguelike.Tests.PlayMode
             Assert.IsTrue(popped, "a non-7 roll within 8 turns");
 
             // A trade offer counts down from 15 s and closes by itself.
-            Assert.IsTrue(Drive(s, () => s.State.Phase == MatchPhase.Main && s.State.CurrentSeat == 0 && s.Current.Hand.Total > 0));
+            Assert.IsTrue(Drive(s, () => s.State.Round >= 2 && !s.State.IsPicking && s.State.Phase == MatchPhase.Main && s.State.CurrentSeat == 0 && s.Current.Hand.Total > 0));
             var hand = s.Current.Hand;
             var giveRes = System.Enum.GetValues(typeof(ResourceType)).Cast<ResourceType>().First(r => hand[r] > 0);
             var getRes = System.Enum.GetValues(typeof(ResourceType)).Cast<ResourceType>().First(r => r != giveRes);

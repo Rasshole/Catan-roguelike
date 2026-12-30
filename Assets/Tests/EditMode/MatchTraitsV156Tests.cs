@@ -124,7 +124,7 @@ namespace CatanRoguelike.Tests
                 var want = ResourceBundle.Zero;
                 if (roll == 2 || roll == 3 || roll == 11 || roll == 12)
                 {
-                    want.Add(specific.SpecificResource.Value, 1);
+                    want.Add(specific.SpecificResource.Value, 2);
                     want.Add(random, 1);
                     genericSeen.Add(random);
                 }
@@ -171,20 +171,23 @@ namespace CatanRoguelike.Tests
             {
                 Assert.Less(i, 200);
                 var c = MatchAi.ChooseCommand(m);
-                if (m.State.Phase == MatchPhase.QuestPick && holder < 0)
+                if (m.State.Phase == MatchPhase.QuestPick)
                 {
-                    var s = m.State.Seats[m.State.ActingSeat];
-                    s.TraitOffer[0] = MatchTraitId.HeadStart;
-                    c = MatchCommand.PickQuestTrait(s.Index, s.QuestOffer[0], MatchTraitId.HeadStart);
                     Ok(m, c);
-                    holder = s.Index;
-                    foreach (var r in MatchController.AllResources)
-                        Assert.GreaterOrEqual(s.Hand[r], 1, r.ToString());
                     continue;
                 }
                 Ok(m, c);
             }
-            Assert.GreaterOrEqual(holder, 0);
+            // v159: Head Start is picked at round 3; advance to TraitPick and pick it there.
+            for (int i = 0; m.State.Phase != MatchPhase.TraitPick && !m.IsOver && i < 2000; i++)
+                Ok(m, MatchRunner.PendingResponse(m) ?? MatchAi.ChooseCommand(m));
+            Assert.AreEqual(MatchPhase.TraitPick, m.State.Phase);
+            var hsSeat = m.State.Seats[m.State.ActingSeat];
+            hsSeat.TraitOffer[0] = MatchTraitId.HeadStart;
+            var beforeHs = hsSeat.Hand;
+            Ok(m, MatchCommand.PickTrait(hsSeat.Index, MatchTraitId.HeadStart));
+            foreach (var r in MatchController.AllResources)
+                Assert.AreEqual(beforeHs[r] + 1, hsSeat.Hand[r], r.ToString());
             var victim = m.State.Seats[(m.State.CurrentSeat + 1) % 3];
             victim.Trait = MatchTraitId.HeadStart;
             victim.Civilization = CivilizationId.ForestFolk;

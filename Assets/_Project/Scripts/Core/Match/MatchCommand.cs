@@ -87,7 +87,9 @@ namespace CatanRoguelike.Core.Match
         /// v151: you have 7 fish tokens and would draw more. Pick = 1 to discard the token values in
         /// <c>Tokens</c> (exactly one 1–3 token) and draw a replacement, then stop; Pick = 0 to keep your hand and stop.
         /// </summary>
-        ResolveFishOverflow = 37
+        ResolveFishOverflow = 37,
+        /// <summary>v159: start of round 3 — Pick = the MatchTraitId (one of the seat's trait offer).</summary>
+        PickTrait = 38
     }
 
     /// <summary>
@@ -265,8 +267,14 @@ namespace CatanRoguelike.Core.Match
         public static MatchCommand PickCiv(int seat, CivilizationId civ) =>
             new() { Type = MatchCommandType.PickCivilization, Seat = seat, Pick = (int)civ };
 
+        public static MatchCommand PickQuest(int seat, MatchQuestId quest) =>
+            new() { Type = MatchCommandType.PickQuest, Seat = seat, Pick = (int)quest };
+
         public static MatchCommand PickQuestTrait(int seat, MatchQuestId quest, MatchTraitId trait) =>
             new() { Type = MatchCommandType.PickQuest, Seat = seat, Pick = (int)quest, Pick2 = (int)trait };
+
+        public static MatchCommand PickTrait(int seat, MatchTraitId trait) =>
+            new() { Type = MatchCommandType.PickTrait, Seat = seat, Pick = (int)trait };
 
         public static MatchCommand Confirm(int seat, int partner, ResourceBundle choice = default) =>
             new() { Type = MatchCommandType.ConfirmTrade, Seat = seat, Victim = partner, Choice = choice };
@@ -352,7 +360,8 @@ namespace CatanRoguelike.Core.Match
             MatchCommandType.PlayYearOfPlenty => $"{Type}(seat {Seat}, {Give}+{Receive})",
             MatchCommandType.PlayMonopoly => $"{Type}(seat {Seat}, {Receive})",
             MatchCommandType.PickCivilization => $"{Type}(seat {Seat}, {(CivilizationId)Pick})",
-            MatchCommandType.PickQuest => $"{Type}(seat {Seat}, {(MatchQuestId)Pick}+{(MatchTraitId)Pick2})",
+            MatchCommandType.PickQuest => $"{Type}(seat {Seat}, {(MatchQuestId)Pick})",
+            MatchCommandType.PickTrait => $"{Type}(seat {Seat}, {(MatchTraitId)Pick})",
             MatchCommandType.CastVote => $"{Type}(seat {Seat}, sealed)",
             MatchCommandType.PlaceBid => $"{Type}(seat {Seat}, sealed)",
             MatchCommandType.PostBounty => $"{Type}(seat {Seat} on {Victim}, {Offer.Total} cards)",

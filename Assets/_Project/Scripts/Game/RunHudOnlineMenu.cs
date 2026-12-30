@@ -816,6 +816,7 @@ namespace CatanRoguelike.Game
             {
                 MatchPhase.CivPick => "is picking a leader",
                 MatchPhase.QuestPick => "is picking a quest",
+                MatchPhase.TraitPick => "is picking a trait",
                 MatchPhase.Vote => "is voting",
                 MatchPhase.Auction => "is bidding",
                 MatchPhase.Discard => "is discarding",

@@ -34,7 +34,7 @@ namespace CatanRoguelike.Game
 
         private void BuildHotSeatPickPeekBar(MatchState state)
         {
-            string what = state.Phase == MatchPhase.CivPick ? "civilizations" : "quest & trait";
+            string what = state.Phase == MatchPhase.CivPick ? "civilizations" : state.Phase == MatchPhase.TraitPick ? "trait" : "quest";
             var bar = CreateImage(_hotSeatRoot, "PickPeekBar", null);
             bar.color = new Color(0.10f, 0.07f, 0.04f, 0.78f);
             bar.raycastTarget = true;

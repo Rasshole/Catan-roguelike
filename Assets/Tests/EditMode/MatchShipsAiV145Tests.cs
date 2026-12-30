@@ -37,7 +37,7 @@ namespace CatanRoguelike.Tests
         {
             var islets = new HashSet<HexCoord>(MapPresets.IslandsIsletCoords);
             int built = 0, moved = 0, pirate = 0, isletBuildings = 0, sailingGames = 0;
-            for (int seed = 1; seed <= 12; seed++)
+            for (int seed = 1; seed <= 24; seed++)
             {
                 var m = new MatchController(MatchConfig.Create(3 + seed % 2, 0, 9000 + seed, MapSize.Islands, seed % 3 == 0));
                 MatchRunner.RunToEnd(m);

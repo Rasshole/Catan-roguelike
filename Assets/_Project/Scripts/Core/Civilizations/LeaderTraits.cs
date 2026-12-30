@@ -8,7 +8,7 @@ namespace CatanRoguelike.Core.Civilizations
 {
     /// <summary>
     /// v135: every civilization's leader has their OWN passive, so no two civ cards share leader text.
-    /// The four "archetype" civs (Merchant Republic, Forest Folk, Brickwrights, Northern Raiders) keep their
+    /// The three "archetype" civs (Merchant Republic, Forest Folk, Northern Raiders) keep their
     /// archetype's classic passive (<see cref="LeaderLibrary"/>); the other six have a signature trait here.
     /// The archetype (<see cref="CivilizationDefinition.Leader"/>) still supplies the level-up perk pool and unlock.
     /// Human player only; pure functions of the state (unit-testable).
@@ -38,7 +38,6 @@ namespace CatanRoguelike.Core.Civilizations
             {
                 [CivilizationId.MerchantRepublic] = Archetype(LeaderId.Merchant),
                 [CivilizationId.ForestFolk] = Archetype(LeaderId.Pioneer),
-                [CivilizationId.Brickwrights] = new("The Architect", LeaderAbilities.Describe(CivilizationId.Brickwrights, true), true),
                 [CivilizationId.NorthernRaiders] = Archetype(LeaderId.Warlord),
                 [CivilizationId.SeaFolk] = new("The Tidecaller", LeaderAbilities.Describe(CivilizationId.SeaFolk, true), false),
                 [CivilizationId.SteppeNomads] = new("The Horse Lord", LeaderAbilities.Describe(CivilizationId.SteppeNomads, true), false),

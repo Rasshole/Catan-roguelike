@@ -4,7 +4,7 @@ namespace CatanRoguelike.Core.Map
     public static class BuildingPieceLimits
     {
         public const int MaxRoads = 15;
-        public const int MaxSettlements = 5;
+        public const int MaxSettlements = 6;
         public const int MaxCities = 4;
 
         public static int GetRoadsRemaining(BoardState board, PlayerId player) =>

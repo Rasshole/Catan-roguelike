@@ -103,7 +103,7 @@ namespace CatanRoguelike.Core.Match
             var cost = free ? default : ShipCostFor(c.Seat);
             if (!free && !TryPay(cost))
                 return MatchCommandResult.Rejected("Can't afford a ship.");
-            RecordRoadCrewPiece(c.Seat, free, cost);
+            RecordRoadCrewPiece(c.Seat);
             State.Board.Ships[e] = State.Current.Owner;
             State.ShipsBuiltThisTurn.Add(e);
             if (free)

@@ -15,6 +15,9 @@ namespace CatanRoguelike.Core.Match
     /// </summary>
     public sealed partial class MatchController
     {
+        /// <summary>v159: traits are chosen at the start of round 3 (State.Round == 2, display Round 3).</summary>
+        public const int TraitPickRound = 2;
+
         private bool _questsRevealed;
 
         // ---------- civ pick ----------
@@ -199,10 +202,6 @@ namespace CatanRoguelike.Core.Match
             foreach (var q in seat.QuestOffer)
                 deck.Remove(q);
 
-            seat.TraitOffer.Clear();
-            int n = System.Math.Min(MatchPartyLibrary.TraitOfferSize, State.TraitDeck.Count);
-            seat.TraitOffer.AddRange(State.TraitDeck.Take(n));
-            State.TraitDeck.RemoveRange(0, n);
         }
 
         private MatchCommandResult PickQuest(MatchCommand c)
@@ -211,26 +210,11 @@ namespace CatanRoguelike.Core.Match
                 return MatchCommandResult.Rejected("Not picking quests now.");
             var seat = State.Seats[c.Seat];
             var quest = (MatchQuestId)c.Pick;
-            var trait = (MatchTraitId)c.Pick2;
             if (!seat.QuestOffer.Contains(quest))
                 return MatchCommandResult.Rejected("Pick one of the offered quests.");
-            if (!seat.TraitOffer.Contains(trait))
-                return MatchCommandResult.Rejected("Pick one of the offered traits.");
             seat.Quest = quest;
-            seat.Trait = trait;
             State.QuestDeck.AddRange(seat.QuestOffer.Where(q => q != quest));
-            State.TraitDeck.AddRange(seat.TraitOffer.Where(t => t != trait));
             seat.QuestOffer.Clear();
-            seat.TraitOffer.Clear();
-            if (trait == MatchTraitId.HeadStart)
-            {
-                Give(seat, ResourceType.Wood, 1);
-                Give(seat, ResourceType.Brick, 1);
-                Give(seat, ResourceType.Wheat, 1);
-                Give(seat, ResourceType.Sheep, 1);
-                Give(seat, ResourceType.Stone, 1);
-            }
-
             AppendLog($"{seat.Name} chose a secret quest.");
             State.PickStep++;
             if (State.PickStep >= State.PickOrder.Count)
@@ -250,6 +234,73 @@ namespace CatanRoguelike.Core.Match
             {
                 State.CurrentSeat = State.PickOrder[State.PickStep];
                 DealQuestOffer(State.Current);
+            }
+
+            return MatchCommandResult.Accepted;
+        }
+
+        // ---------- v159: round 3 trait pick ----------
+
+        private void BeginTraitPick()
+        {
+            State.PickOrder.Clear();
+            for (int i = 0; i < State.Seats.Count; i++)
+                State.PickOrder.Add(i);
+            State.PickStep = 0;
+            State.Phase = MatchPhase.TraitPick;
+            State.CurrentSeat = State.PickOrder[0];
+            DealTraitOffer(State.Current);
+            AppendLog("Round 3: each player picks a trait.");
+        }
+
+        private void DealTraitOffer(MatchSeatState seat)
+        {
+            seat.TraitOffer.Clear();
+            int n = System.Math.Min(MatchPartyLibrary.TraitOfferSize, State.TraitDeck.Count);
+            seat.TraitOffer.AddRange(State.TraitDeck.Take(n));
+            State.TraitDeck.RemoveRange(0, n);
+        }
+
+        private MatchCommandResult PickTrait(MatchCommand c)
+        {
+            if (State.Phase != MatchPhase.TraitPick)
+                return MatchCommandResult.Rejected("Not picking traits now.");
+            var seat = State.Seats[c.Seat];
+            var trait = (MatchTraitId)c.Pick;
+            if (!seat.TraitOffer.Contains(trait))
+                return MatchCommandResult.Rejected("Pick one of the offered traits.");
+            seat.Trait = trait;
+            State.TraitDeck.AddRange(seat.TraitOffer.Where(t => t != trait));
+            seat.TraitOffer.Clear();
+            if (trait == MatchTraitId.HeadStart)
+            {
+                Give(seat, ResourceType.Wood, 1);
+                Give(seat, ResourceType.Brick, 1);
+                Give(seat, ResourceType.Wheat, 1);
+                Give(seat, ResourceType.Sheep, 1);
+                Give(seat, ResourceType.Stone, 1);
+            }
+            if (trait == MatchTraitId.Quartermaster && State.LargestArmySeat == seat.Index && !seat.QuartermasterArmyGrainTaken)
+            {
+                seat.QuartermasterArmyGrainTaken = true;
+                Give(seat, ResourceType.Wheat, 1);
+                AppendLog($"{seat.Name}'s Quartermaster brings 1 Grain.");
+            }
+
+            AppendLog($"{seat.Name} chose {MatchPartyLibrary.Trait(trait)?.Name ?? trait.ToString()}.");
+            State.PickStep++;
+            if (State.PickStep >= State.PickOrder.Count)
+            {
+                State.CurrentSeat = 0;
+                State.Phase = MatchPhase.Roll;
+                AppendLog($"Traits chosen. {State.Current.Name} rolls.");
+                if (EventsOn)
+                    DrawEvent();
+            }
+            else
+            {
+                State.CurrentSeat = State.PickOrder[State.PickStep];
+                DealTraitOffer(State.Current);
             }
 
             return MatchCommandResult.Accepted;
@@ -282,7 +333,7 @@ namespace CatanRoguelike.Core.Match
                     {
                         var target = State.Seats.Where(o => o.Index != seat.Index && o.CardCount > 0 && !IsStealProtected(o.Index))
                             .OrderByDescending(o => o.CardCount).ThenBy(o => o.Index).FirstOrDefault();
-                        if (target != null && own && seat.LeaderProgress < 2)
+                        if (target != null && own && seat.LeaderProgress < 3)
                         {
                             TakeRandom(target, seat);
                             seat.LeaderProgress++;
@@ -322,21 +373,40 @@ namespace CatanRoguelike.Core.Match
         private ResourceType RandomTraitResource() => AllResources[State.PartyRng.Next(AllResources.Length)];
 
         /// <summary>
-        /// v156 Harbour Pilot: one card per occupied harbour (not per building). Matches have no limited resource bank,
+        /// v159 Harbour Pilot: 1 card per occupied harbour (2 if occupied by a city). Matches have no limited resource bank,
         /// as with the other traits and normal production.
         /// </summary>
         private void PayHarbourPilot(MatchSeatState seat)
         {
             foreach (var port in State.Ports)
             {
-                bool occupied = Shop.PortAccess.ServedVertices(State.Board, port).Any(v =>
-                    State.Board.VertexBuildings.TryGetValue(v, out var b) && b.owner == seat.Owner
-                    && (b.type == BuildingType.Settlement || b.type == BuildingType.City));
-                if (!occupied)
+                bool hasCity = false;
+                bool hasSettlement = false;
+                foreach (var v in Shop.PortAccess.ServedVertices(State.Board, port))
+                {
+                    if (!State.Board.VertexBuildings.TryGetValue(v, out var b) || b.owner != seat.Owner)
+                        continue;
+                    if (b.type == BuildingType.City) hasCity = true;
+                    else if (b.type == BuildingType.Settlement) hasSettlement = true;
+                }
+                if (!hasCity && !hasSettlement)
                     continue;
-                var r = port.SpecificResource ?? RandomTraitResource();
-                Give(seat, r, 1);
-                AppendLog($"{seat.Name}'s Harbour Pilot brings 1 {EventText.ResourceName(r)}.");
+                int amount = hasCity ? 2 : 1;
+                if (port.SpecificResource.HasValue)
+                {
+                    var r = port.SpecificResource.Value;
+                    Give(seat, r, amount);
+                    AppendLog($"{seat.Name}'s Harbour Pilot brings {amount} {EventText.ResourceName(r)}.");
+                }
+                else
+                {
+                    for (int i = 0; i < amount; i++)
+                    {
+                        var r = RandomTraitResource();
+                        Give(seat, r, 1);
+                        AppendLog($"{seat.Name}'s Harbour Pilot brings 1 {EventText.ResourceName(r)}.");
+                    }
+                }
             }
         }
 

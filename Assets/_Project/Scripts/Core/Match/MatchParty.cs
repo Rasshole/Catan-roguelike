@@ -129,17 +129,17 @@ namespace CatanRoguelike.Core.Match
                 (m, s) => LongestRoad(m, s)),
             new MatchQuestDefinition(MatchQuestId.Knighthood, "Knighthood", "Play a Knight.", 1, 1,
                 (m, s) => m.State.Seats[s].KnightsPlayed),
-            new MatchQuestDefinition(MatchQuestId.Expansion, "Expansion", "Own 5 settlements or cities.", 1, 5,
+            new MatchQuestDefinition(MatchQuestId.Expansion, "Expansion", "Own 6 settlements or cities.", 1, 6,
                 (m, s) => Buildings(m, s)),
             new MatchQuestDefinition(MatchQuestId.OreBaron, "Ore Baron", "Border 2 different Ore hexes and a Wool hex.", 1, 3,
                 (m, s) => Math.Min(2, Bordered(m, s, ResourceType.Stone)) + Math.Min(1, Bordered(m, s, ResourceType.Sheep)), (m, s) => Bordered(m, s, ResourceType.Stone) >= 1),
             new MatchQuestDefinition(MatchQuestId.Breadbasket, "Breadbasket", "Border 2 different Grain hexes and a Brick hex.", 1, 3,
                 (m, s) => Math.Min(2, Bordered(m, s, ResourceType.Wheat)) + Math.Min(1, Bordered(m, s, ResourceType.Brick)), (m, s) => Bordered(m, s, ResourceType.Wheat) >= 1),
             new MatchQuestDefinition(MatchQuestId.Diverse, "Five Harvests",
-                "Border all five resources with settlements and cities joined by one road network of your own.", 1, 5,
-                (m, s) => ConnectedDistinctResources(m, s)),
-            new MatchQuestDefinition(MatchQuestId.TownPlanner, "Town Planner", "Own a city and 4 settlements or cities.", 1, 5,
-                (m, s) => Math.Min(1, m.CountCities(s)) + Math.Min(4, Buildings(m, s))),
+                "Border all five resources with your settlements or cities and own a 3:1 harbour.", 1, 6,
+                (m, s) => DistinctResources(m, s) + OwnsGenericHarbour(m, s)),
+            new MatchQuestDefinition(MatchQuestId.TownPlanner, "Town Planner", "Own 3 cities.", 1, 3,
+                (m, s) => m.CountCities(s)),
             new MatchQuestDefinition(MatchQuestId.Trader, "Trader", "Complete 5 trades with other players.", 1, 5,
                 (m, s) => m.State.Seats[s].PlayerTrades),
 
@@ -152,9 +152,8 @@ namespace CatanRoguelike.Core.Match
             new MatchQuestDefinition(MatchQuestId.Highway, "Highway", "Own 6 roads or ships (need not be continuous).", 1, 6,
                 (m, s) => m.CountRoads(s) + m.CountShips(s)),
             new MatchQuestDefinition(MatchQuestId.OreEmpire, "Ore Empire",
-                "Own 3 settlements or cities on Ore, at least one of them a city.", 1, 4,
-                (m, s) => Math.Min(3, BuildingsBordering(m, s, ResourceType.Stone))
-                          + Math.Min(1, CitiesBordering(m, s, ResourceType.Stone)), (m, s) => Bordered(m, s, ResourceType.Stone) >= 1),
+                "Have 5 VP of settlements and cities bordering Ore (settlement 1, city 2).", 1, 5,
+                (m, s) => OreBuildingPoints(m, s), (m, s) => Bordered(m, s, ResourceType.Stone) >= 1),
             new MatchQuestDefinition(MatchQuestId.MerchantPrince, "Merchant Prince", "Complete 6 trades with other players.", 1, 6,
                 (m, s) => m.State.Seats[s].PlayerTrades),
             new MatchQuestDefinition(MatchQuestId.Sprawl, "Sprawl", "Own 6 settlements or cities and a continuous road of 4.", 1, 10,
@@ -166,13 +165,13 @@ namespace CatanRoguelike.Core.Match
             new MatchTraitDefinition(MatchTraitId.LuckyDice, "Lucky Dice",
                 "When anyone rolls 2 or 12, or you roll 3 or 11 on your turn, take 1 of the resource you hold least of (random among ties)."),
             new MatchTraitDefinition(MatchTraitId.HarbourPilot, "Harbour Pilot",
-                "When anyone rolls 2, 3, 11 or 12, each harbour you occupy gives 1 resource: that harbour's resource for a 2:1 harbour, a random resource for a 3:1 harbour."),
+                "When anyone rolls 2, 3, 11 or 12, each harbour you occupy gives 1 resource (2 with a city): that harbour's resource for 2:1, or random for 3:1."),
             new MatchTraitDefinition(MatchTraitId.ToughHide, "Tough Hide",
-                "Your robbed cities still give 1 resource. Every second 7 gives 1 of your least-held resources. With Sun Kingdom: the robber can't affect you at all."),
-            new MatchTraitDefinition(MatchTraitId.HeadStart, "Head Start", "Start with 1 of each resource."),
+                "Your robbed cities still give 1 resource. Every second 7 gives 1 of your least-held resources. With Sun Kingdom: immune to the robber, but discard half above 6 cards on a 7."),
+            new MatchTraitDefinition(MatchTraitId.HeadStart, "Head Start", "Gain 1 of each resource when chosen."),
             new MatchTraitDefinition(MatchTraitId.Granary, "Granary", "A 7 only makes you discard above 8 cards, and every 7 gives you 1 Grain."),
-            new MatchTraitDefinition(MatchTraitId.RoadCrew, "Road Crew", "After every 2 roads you pay for, your next road is free (max 3 free roads per game). Setup and other free roads don't count."),
-            new MatchTraitDefinition(MatchTraitId.Quartermaster, "Quartermaster", "Development cards cost you no Wool, and every Knight you play gives you 1 Grain."),
+            new MatchTraitDefinition(MatchTraitId.RoadCrew, "Road Crew", "Every 3rd road you build after setup is free (no limit). Setup roads don't count; fish and other free roads do."),
+            new MatchTraitDefinition(MatchTraitId.Quartermaster, "Quartermaster", "Development cards cost you no Wool, and the first time you gain Largest Army you take 1 Grain."),
             new MatchTraitDefinition(MatchTraitId.Prospector, "Prospector",
                 "When your own roll gives you nothing (a 7 counts), take 1 random resource from the bank. Once per round."),
         };
@@ -253,6 +252,31 @@ namespace CatanRoguelike.Core.Match
 
         public static int DistinctResources(MatchController m, int seat) =>
             BorderedTiles(m, seat).Select(t => t.Resource).Where(r => MatchController.AllResources.Contains(r)).Distinct().Count();
+
+        /// <summary>v159 Five Harvests: 1 if the seat controls at least one 3:1 harbour, else 0.</summary>
+        public static int OwnsGenericHarbour(MatchController m, int seat)
+        {
+            var owner = MatchSeats.ToPlayerId(seat);
+            return m.State.Ports.Any(p => p.IsGeneric && PortAccess.PlayerControlsPort(m.State.Board, owner, p)) ? 1 : 0;
+        }
+
+        /// <summary>v159 Ore Empire: VP value of buildings bordering at least one Ore hex (settlement 1, city 2).</summary>
+        public static int OreBuildingPoints(MatchController m, int seat)
+        {
+            var owner = MatchSeats.ToPlayerId(seat);
+            int vp = 0;
+            foreach (var kv in m.State.Board.VertexBuildings)
+            {
+                if (kv.Value.owner != owner)
+                    continue;
+                bool bordersOre = VertexGraph.GetHexesForVertex(kv.Key).Any(h =>
+                    m.State.Board.TryGetTile(h, out var t) && !t.IsDesert && t.Resource == ResourceType.Stone);
+                if (!bordersOre)
+                    continue;
+                vp += kv.Value.type == BuildingType.City ? 2 : 1;
+            }
+            return vp;
+        }
 
         /// <summary>
         /// v144 Five Harvests: the most distinct resources bordered by one group of the seat's settlements/cities that
@@ -387,7 +411,7 @@ namespace CatanRoguelike.Core.Match
         public static ResourceBundle DevCardCost(CivilizationId civ, MatchTraitId trait, int progress = 0)
         {
             var c = MatchController.DevCardCost;
-            if (civ == CivilizationId.Academy && progress < 2) c.Wheat = Math.Max(0, c.Wheat - 1);
+            if (civ == CivilizationId.Academy && (progress == 0 || progress == 2)) c.Wheat = Math.Max(0, c.Wheat - 1);
             if (trait == MatchTraitId.Quartermaster) c.Set(ResourceType.Sheep, 0);
             return c;
         }

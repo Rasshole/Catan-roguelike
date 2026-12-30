@@ -91,7 +91,7 @@ namespace CatanRoguelike.Tests.PlayMode
             }
 
             foreach (var id in new[] { CivilizationId.MerchantRepublic, CivilizationId.ForestFolk,
-                         CivilizationId.NorthernRaiders, CivilizationId.Brickwrights })
+                         CivilizationId.NorthernRaiders })
                 Assert.IsTrue(ColonistRoguelikeArt.HasCivilizationPortrait(id), id + " reuses a leader painting");
             MaybeWrite(hud, "COLONIST_CIV_SHOT");
 

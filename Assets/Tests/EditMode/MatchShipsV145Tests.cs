@@ -426,17 +426,17 @@ namespace CatanRoguelike.Tests
             Assert.AreEqual(1, m.CountRoads(0));
 
             seat.Trait = MatchTraitId.RoadCrew;
-            Assert.AreEqual(0, m.RoadCrewPiecesBuilt(0), "free road and ship from Road Building don't count");
-            Assert.IsFalse(m.IsNextRoadCrewPieceFree(0));
-            seat.Hand = new ResourceBundle { Wood = 2, Sheep = 1, Brick = 1 };
+            Assert.AreEqual(2, m.RoadCrewPiecesBuilt(0), "v159: free road and ship from Road Building count toward Road Crew");
+            Assert.IsTrue(m.IsNextRoadCrewPieceFree(0), "3rd post-setup piece is free");
+            seat.Hand = ResourceBundle.Zero;
             Assert.IsTrue(m.Apply(MatchCommand.Ship(0, E(path[1], path[2]))).Ok);
-            Assert.AreEqual(1, m.RoadCrewPiecesBuilt(0), "a paid ship counts");
+            Assert.AreEqual(3, m.RoadCrewPiecesBuilt(0), "the free Road Crew ship counts too");
+            seat.Hand = new ResourceBundle { Wood = 2, Brick = 1, Sheep = 1 };
             Assert.IsTrue(m.Apply(MatchCommand.AtEdge(MatchCommandType.BuildRoad, 0, m.ValidRoads(0).First())).Ok);
-            Assert.AreEqual(2, m.RoadCrewPiecesBuilt(0), "a paid road counts");
-            Assert.AreEqual(0, seat.Hand.Total);
-            Assert.AreEqual(0, m.ShipCostFor(0).Total, "the next ship is free");
+            Assert.AreEqual(4, m.RoadCrewPiecesBuilt(0), "4th post-setup piece (paid road)");
             Assert.IsTrue(m.Apply(MatchCommand.Ship(0, E(path[2], path[3]))).Ok);
-            Assert.AreEqual(MatchController.ShipCost, m.ShipCostFor(0), "the following ship costs Lumber + Wool");
+            Assert.AreEqual(5, m.RoadCrewPiecesBuilt(0), "5th post-setup piece (paid ship)");
+            Assert.AreEqual(0, m.ShipCostFor(0).Total, "6th post-setup piece is free");
         }
 
         [Test]

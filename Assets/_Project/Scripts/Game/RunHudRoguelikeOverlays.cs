@@ -393,7 +393,6 @@ namespace CatanRoguelike.Game
             CivilizationId.SteppeNomads => "Nomads",
             CivilizationId.HighlandClans => "Highlanders",
             CivilizationId.ShepherdKingdom => "Shepherds",
-            CivilizationId.Brickwrights => "Brickwrights",
             CivilizationId.Academy => "Academy",
             CivilizationId.NorthernRaiders => "Raiders",
             CivilizationId.SunKingdom => "Sun Kingdom",

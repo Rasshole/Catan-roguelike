@@ -190,6 +190,16 @@ namespace CatanRoguelike.Tests.PlayMode
                 Assert.AreEqual(3, names.Count, string.Join(", ", names));
                 Assert.AreEqual(fishermen, names.Contains("The Sea Folk"), string.Join(", ", names));
                 MaybeWrite(hud, fishermen ? "v153-civ-pick-fishermen-on.png" : "v153-civ-pick-fishermen-off.png");
+                if (fishermen)
+                {
+                    s.State.Seats[0].CivOffer.Clear();
+                    s.State.Seats[0].CivOffer.Add(CivilizationId.MerchantRepublic);
+                    s.State.Seats[0].CivOffer.Add(CivilizationId.ShepherdKingdom);
+                    s.State.Seats[0].CivOffer.Add(CivilizationId.Academy);
+                    hud.RefreshHotSeatNow();
+                    yield return Settle(hud);
+                    MaybeWrite(hud, "v159-leader-cards.png");
+                }
             }
         }
 
@@ -281,7 +291,6 @@ namespace CatanRoguelike.Tests.PlayMode
                 "mix of easier and harder quests");
             Assert.IsFalse(FindButton(root, "QuestConfirm").interactable);
             FindButton(root, "Quest_" + BestQuest(s, 2)).onClick.Invoke();
-            FindButton(root, "Trait_0").onClick.Invoke();
             yield return Settle(hud);
             root = hud.HotSeatRootForTests;
             Assert.IsTrue(FindButton(root, "QuestConfirm").interactable);
@@ -291,15 +300,29 @@ namespace CatanRoguelike.Tests.PlayMode
             Assert.AreEqual(offer[frejaQuest], state.Seats[2].Quest);
             yield return Settle(hud);
 
-            // Rasmus picks last.
+            // Rasmus picks last (quests only; traits are picked at Round 3).
             Assert.IsTrue(Drive(s, () => state.Phase == MatchPhase.QuestPick && state.ActingSeat == 0, 50));
             yield return Settle(hud);
             FindButton(hud.HotSeatRootForTests, "Quest_" + BestQuest(s, 0)).onClick.Invoke();
-            FindButton(hud.HotSeatRootForTests, "Trait_1").onClick.Invoke();
             yield return Settle(hud);
             FindButton(hud.HotSeatRootForTests, "QuestConfirm").onClick.Invoke();
             Assert.AreEqual(MatchPhase.Roll, state.Phase);
-            Assert.IsTrue(state.Seats.All(x => x.Quest != MatchQuestId.None && x.Trait != MatchTraitId.None));
+            Assert.IsTrue(state.Seats.All(x => x.Quest != MatchQuestId.None && x.Trait == MatchTraitId.None));
+
+            // v159: Round 3 trait pick — drive to Rasmus's trait pick and capture it.
+            Assert.IsTrue(Drive(s, () => state.Phase == MatchPhase.TraitPick && state.ActingSeat == 0));
+            yield return Settle(hud);
+            root = hud.HotSeatRootForTests;
+            Assert.IsNotNull(root.Find("TraitPick"), "round 3 trait pick modal");
+            Assert.IsFalse(FindButton(root, "TraitConfirm").interactable);
+            FindButton(root, "Trait_0").onClick.Invoke();
+            yield return Settle(hud);
+            Assert.IsTrue(FindButton(hud.HotSeatRootForTests, "TraitConfirm").interactable);
+            yield return new WaitForSecondsRealtime(1.6f);
+            yield return Settle(hud);
+            MaybeWrite(hud, "v159-trait-pick.png");
+            FindButton(hud.HotSeatRootForTests, "TraitConfirm").onClick.Invoke();
+            yield return Settle(hud);
 
             // v140: pass-and-play pieces are larger than single-player so they read on the 30-hex table (city 1.5x).
             var view = Object.FindFirstObjectByType<BoardView>();

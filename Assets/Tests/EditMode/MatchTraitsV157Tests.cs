@@ -35,33 +35,28 @@ namespace CatanRoguelike.Tests
             V157BuildRoad(m);
             Assert.AreEqual(1, m.RoadCrewPiecesBuilt(me.Index), "a discounted but paid road counts");
 
-            // Free roads don't advance a partial count.
+            // v159: Road Building and fish roads DO count toward Road Crew (only setup roads don't).
             me.DevCards.Add(MatchDevCard.RoadBuilding);
             Ok(m, MatchCommand.Simple(MatchCommandType.PlayRoadBuilding, me.Index));
             V157BuildRoad(m);
             V157BuildRoad(m);
             Assert.AreEqual(MatchPhase.Main, m.State.Phase);
-            Assert.AreEqual(1, m.RoadCrewPiecesBuilt(me.Index));
+            Assert.AreEqual(3, m.RoadCrewPiecesBuilt(me.Index));
 
             me.SetFishTokens(3, 2);
             Ok(m, MatchCommand.SpendFish(me.Index, MatchController.FishSpendRoad));
             V157BuildRoad(m);
             Assert.AreEqual(MatchPhase.Main, m.State.Phase);
-            Assert.AreEqual(1, m.RoadCrewPiecesBuilt(me.Index));
+            Assert.AreEqual(4, m.RoadCrewPiecesBuilt(me.Index));
 
             me.Hand = new ResourceBundle { Wood = 1, Brick = 1 };
             V157BuildRoad(m);
-            Assert.IsTrue(m.IsNextRoadCrewPieceFree(me.Index));
-
-            // Another free road neither consumes nor earns a Road Crew reward.
-            me.SetFishTokens(3, 2);
-            Ok(m, MatchCommand.SpendFish(me.Index, MatchController.FishSpendRoad));
-            V157BuildRoad(m);
-            Assert.IsTrue(m.IsNextRoadCrewPieceFree(me.Index), "the earned free road is still available");
+            Assert.AreEqual(5, m.RoadCrewPiecesBuilt(me.Index));
+            Assert.IsTrue(m.IsNextRoadCrewPieceFree(me.Index), "6th post-setup road is free");
             me.Hand = ResourceBundle.Zero;
             V157BuildRoad(m);
+            Assert.AreEqual(6, m.RoadCrewPiecesBuilt(me.Index));
             Assert.IsFalse(m.IsNextRoadCrewPieceFree(me.Index));
-            Assert.AreEqual(3, m.RoadCrewPiecesBuilt(me.Index));
         }
 
         [Test]
@@ -221,8 +216,8 @@ namespace CatanRoguelike.Tests
             Assert.IsFalse(q.IsComplete(m, me.Index));
             Roll(m, 8);
             Assert.AreEqual(3, me.Hand.Stone, "first production is paid in full");
-            m.State.Board.VertexBuildings[Corner(h, 4)] = (BuildingType.Settlement, me.Owner);
-            Assert.IsTrue(q.IsComplete(m, me.Index));
+            m.State.Board.VertexBuildings[Corner(h, 4)] = (BuildingType.City, me.Owner);
+            Assert.IsTrue(q.IsComplete(m, me.Index), "v159: 2 cities + 1 settlement = 5 VP on ore");
         }
 
         [TestCase(false)]

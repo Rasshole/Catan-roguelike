@@ -29,7 +29,6 @@ namespace CatanRoguelike.Core.Ai
                 CivilizationId.HighlandClans => ResourceType.Stone,
                 CivilizationId.ShepherdKingdom => ResourceType.Sheep,
                 CivilizationId.ForestFolk => ResourceType.Wood,
-                CivilizationId.Brickwrights => ResourceType.Brick,
                 CivilizationId.SteppeNomads => ResourceType.Brick,
                 _ => (ResourceType?)null
             };

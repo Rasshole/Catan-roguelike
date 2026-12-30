@@ -16,6 +16,10 @@ namespace CatanRoguelike.Core.Trade
             var blocked = state.EventBlockedPortVertex;
             if (PortAccess.HasSpecificPort(state.Board, player, give, state.Ports, blocked))
                 return SpecificPortRate;
+            if (CivilizationRules.MerchantHasTwoGenericPorts(state, player))
+                return SpecificPortRate;
+            if (give == ResourceType.Sheep && CivilizationRules.ShepherdFirstWoolAvailable(state, player))
+                return SpecificPortRate;
             if (PortAccess.HasGenericPort(state.Board, player, state.Ports, blocked))
                 return GenericPortRate;
             return CivilizationRules.BankRate(state, player, give, BankRate);
@@ -28,17 +32,21 @@ namespace CatanRoguelike.Core.Trade
         public static int GetPayAmount(GameState state, PlayerId player, ResourceType give, int receiveAmount)
         {
             int rate = GetGiveRateForResource(state, player, give);
-            if (receiveAmount <= 1 || !CivilizationRules.MerchantTradeAvailable(state, player))
+            bool firstBonus = CivilizationRules.MerchantTradeAvailable(state, player)
+                || (give == ResourceType.Sheep && CivilizationRules.ShepherdFirstWoolAvailable(state, player));
+            if (receiveAmount <= 1 || !firstBonus)
                 return rate * receiveAmount;
-            int saved = state.MerchantBankTradeDay;
+            int savedMerchant = state.MerchantBankTradeDay;
+            int savedShepherd = state.ShepherdWoolTradeDay;
             try
             {
-                CivilizationRules.RecordBankTrade(state, player);
+                CivilizationRules.RecordBankTrade(state, player, give);
                 return rate + GetGiveRateForResource(state, player, give) * (receiveAmount - 1);
             }
             finally
             {
-                state.MerchantBankTradeDay = saved;
+                state.MerchantBankTradeDay = savedMerchant;
+                state.ShepherdWoolTradeDay = savedShepherd;
             }
         }
 
@@ -68,7 +76,7 @@ namespace CatanRoguelike.Core.Trade
                 return false;
 
             int pay = GetPayAmount(state, player, give, receiveAmount);
-            CivilizationRules.RecordBankTrade(state, player);
+            CivilizationRules.RecordBankTrade(state, player, give);
 
             if (player == PlayerId.Human)
             {

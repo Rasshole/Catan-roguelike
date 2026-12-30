@@ -14,7 +14,7 @@ namespace CatanRoguelike.Tests
         {
             var board = MapPresets.CreateBoard();
             Assert.AreEqual(15, BuildingPieceLimits.GetRoadsRemaining(board, PlayerId.Human));
-            Assert.AreEqual(5, BuildingPieceLimits.GetSettlementsRemaining(board, PlayerId.Human));
+            Assert.AreEqual(6, BuildingPieceLimits.GetSettlementsRemaining(board, PlayerId.Human));
             Assert.AreEqual(4, BuildingPieceLimits.GetCitiesRemaining(board, PlayerId.Human));
         }
 
@@ -27,7 +27,7 @@ namespace CatanRoguelike.Tests
             board.Roads[new Edge(vertex, VertexGraph.Canonicalize(new Vertex(new HexCoord(0, 0), 1)))] = PlayerId.Human;
 
             Assert.AreEqual(14, BuildingPieceLimits.GetRoadsRemaining(board, PlayerId.Human));
-            Assert.AreEqual(4, BuildingPieceLimits.GetSettlementsRemaining(board, PlayerId.Human));
+            Assert.AreEqual(5, BuildingPieceLimits.GetSettlementsRemaining(board, PlayerId.Human));
             Assert.IsTrue(BuildingPieceLimits.CanPlaceCity(board, PlayerId.Human));
         }
     }

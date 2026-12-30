@@ -9,10 +9,9 @@ namespace CatanRoguelike.Core.Civilizations
         MerchantRepublic,
         SteppeNomads,
         HighlandClans,
-        ShepherdKingdom,
-        Brickwrights,
-        Academy,
-        NorthernRaiders,
-        SunKingdom
+        ShepherdKingdom = 6,
+        Academy = 8,
+        NorthernRaiders = 9,
+        SunKingdom = 10
     }
 }
