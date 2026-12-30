@@ -235,7 +235,7 @@ namespace CatanRoguelike.Tests
         }
 
         [Test]
-        public void LuckyDice_PaysOnlyOnYourOwnTwoThreeElevenOrTwelve()
+        public void LuckyDice_PaysForEveryoneOnTwoOrTwelve_AndOwnThreeOrEleven()
         {
             // Both the roller and another seat hold Lucky Dice; only the roller's own lucky number pays.
             var seenOwn = new HashSet<int>();
@@ -275,13 +275,13 @@ namespace CatanRoguelike.Tests
                 Assert.AreEqual(lucky, MatchController.LuckyDiceTriggers(roll));
                 Assert.AreEqual(b.State.Seats[me].Hand.Total + (lucky ? 1 : 0), a.State.Seats[me].Hand.Total,
                     $"own roll {roll}");
-                Assert.AreEqual(b.State.Seats[other].Hand.Total, a.State.Seats[other].Hand.Total,
-                    $"roll {roll} by another player never pays");
+                Assert.AreEqual(b.State.Seats[other].Hand.Total + (roll == 2 || roll == 12 ? 1 : 0),
+                    a.State.Seats[other].Hand.Total, $"roll {roll} by another player pays only on 2 or 12");
             }
 
             Assert.IsTrue(seenOwn.Contains(3), "an own 3 in the sample (pays)");
             Assert.IsTrue(seenOwn.Contains(11), "an own 11 in the sample (pays)");
-            Assert.IsTrue(otherTwo, "another player's 2 in the sample (doesn't pay the other holder)");
+            Assert.IsTrue(otherTwo, "another player's 2 in the sample (pays the other holder)");
             Assert.Greater(nearMiss, 0, "at least one 4/10 in the sample (never triggers)");
             for (int roll = 2; roll <= 12; roll++)
                 Assert.AreEqual(roll == 2 || roll == 3 || roll == 11 || roll == 12, MatchController.LuckyDiceTriggers(roll),
@@ -387,17 +387,17 @@ namespace CatanRoguelike.Tests
                 int me = match.State.CurrentSeat;
                 int hide = (me + 1) % 3;
                 match.State.Seats[hide].Trait = MatchTraitId.ToughHide;
-                match.State.Seats[hide].Hand = new ResourceBundle { Wood = 9 };
+                match.State.Seats[hide].Hand = new ResourceBundle { Wood = 6 };
                 match.State.SevensRolled = nth - 1;
                 Assert.IsTrue(match.Apply(MatchCommand.Simple(MatchCommandType.RollDice, me)).Ok);
                 Assert.AreEqual(7, match.State.LastRoll);
                 Assert.AreEqual(nth, match.State.SevensRolled);
-                Assert.IsFalse(match.State.PendingDiscards.ContainsKey(hide), "9 cards: under Tough Hide's limit");
-                Assert.AreEqual(9 + expected[nth - 1], match.State.Seats[hide].Hand.Total, $"7 number {nth}");
+                Assert.IsFalse(match.State.PendingDiscards.ContainsKey(hide), "6 cards: under the normal discard limit");
+                Assert.AreEqual(6 + expected[nth - 1], match.State.Seats[hide].Hand.Total, $"7 number {nth}");
 
                 var again = Plain(AfterSetup(3, 0, seed, party: true));
                 again.State.Seats[hide].Trait = MatchTraitId.ToughHide;
-                again.State.Seats[hide].Hand = new ResourceBundle { Wood = 9 };
+                again.State.Seats[hide].Hand = new ResourceBundle { Wood = 6 };
                 again.State.SevensRolled = nth - 1;
                 Assert.IsTrue(again.Apply(MatchCommand.Simple(MatchCommandType.RollDice, me)).Ok);
                 Assert.AreEqual(match.State.Seats[hide].Hand, again.State.Seats[hide].Hand, "deterministic pick");
@@ -408,16 +408,16 @@ namespace CatanRoguelike.Tests
         }
 
         [Test]
-        public void ToughHide_DiscardsOnlyFromElevenCards()
+        public void ToughHide_UsesNormalDiscardLimit()
         {
-            foreach (int cards in new[] { 10, 11 })
+            foreach (int cards in new[] { 7, 11 })
             {
                 var match = FirstRollSeven(out _);
                 int me = match.State.CurrentSeat;
                 int hide = (me + 1) % 3;
                 match.State.Seats[hide].Trait = MatchTraitId.ToughHide;
                 match.State.Seats[hide].Hand = new ResourceBundle { Wood = 6, Brick = cards - 6 };
-                Assert.AreEqual(10, match.DiscardLimitFor(hide));
+                Assert.AreEqual(7, match.DiscardLimitFor(hide));
                 Assert.AreEqual(cards == 11 ? 5 : 0, match.DiscardOwed(hide), $"{cards} cards");
                 Assert.IsTrue(match.Apply(MatchCommand.Simple(MatchCommandType.RollDice, me)).Ok);
                 Assert.AreEqual(7, match.State.LastRoll);
@@ -490,7 +490,7 @@ namespace CatanRoguelike.Tests
         }
 
         [Test]
-        public void HeadStart_NoDiscardBeforeFirstTurnEnds_NormalDiscardAfter()
+        public void HeadStart_DiscardsNormallyBeforeAndAfterFirstTurn()
         {
             FirstRollSeven(out int seed);
             foreach (bool done in new[] { false, true })
@@ -501,11 +501,10 @@ namespace CatanRoguelike.Tests
                 match.State.Seats[hs].Trait = MatchTraitId.HeadStart;
                 match.State.Seats[hs].HasTakenFirstTurn = done;
                 match.State.Seats[hs].Hand = new ResourceBundle { Wood = 5, Brick = 5 };
-                Assert.AreEqual(done ? 5 : 0, match.DiscardOwed(hs));
+                Assert.AreEqual(5, match.DiscardOwed(hs));
                 Assert.IsTrue(match.Apply(MatchCommand.Simple(MatchCommandType.RollDice, me)).Ok);
                 Assert.AreEqual(7, match.State.LastRoll);
-                Assert.AreEqual(done, match.State.PendingDiscards.ContainsKey(hs),
-                    done ? "discards normally after the first turn" : "protected before the first turn ends");
+                Assert.IsTrue(match.State.PendingDiscards.ContainsKey(hs), "Head Start no longer prevents a discard");
             }
 
             // The flag flips when that seat ends its first normal turn, and only for that seat.
@@ -519,7 +518,7 @@ namespace CatanRoguelike.Tests
         }
 
         [Test]
-        public void HeadStart_IsSkippedAsStealTarget_UntilFirstTurnEnds()
+        public void HeadStart_CanBeRobbed_BeforeFirstTurnEnds()
         {
             int checkedHexes = 0;
             for (int seed = 1; seed < 40 && checkedHexes == 0; seed++)
@@ -537,15 +536,10 @@ namespace CatanRoguelike.Tests
                     if (!match.RobberVictims(me, hex).Contains(hs))
                         continue;
                     target.HasTakenFirstTurn = false;
-                    Assert.IsFalse(match.RobberVictims(me, hex).Contains(hs), "robber can't pick a protected Head Start");
-                    Assert.IsTrue(match.IsHeadStartProtected(hs));
+                    Assert.IsTrue(match.RobberVictims(me, hex).Contains(hs), "robber can pick Head Start");
+                    Assert.IsFalse(match.IsHeadStartProtected(hs));
                     match.State.Phase = MatchPhase.MoveRobber;
-                    Assert.IsFalse(match.Apply(MatchCommand.Robber(me, hex, hs)).Ok, "explicit steal is rejected");
-                    var aiPick = MatchAi.ChooseCommand(match);
-                    if (aiPick.Type == MatchCommandType.MoveRobber)
-                        Assert.AreNotEqual(hs, aiPick.Victim, "AI skips the protected seat");
-                    target.HasTakenFirstTurn = true;
-                    Assert.IsTrue(match.Apply(MatchCommand.Robber(me, hex, hs)).Ok, "fair game after the first turn");
+                    Assert.IsTrue(match.Apply(MatchCommand.Robber(me, hex, hs)).Ok, "steal is allowed before the first turn");
                     Assert.AreEqual(3, target.Hand.Total);
                     checkedHexes++;
                     break;
@@ -564,7 +558,7 @@ namespace CatanRoguelike.Tests
         }
 
         [Test]
-        public void HarbourPilot_SettlementOnPort_OwesOnePick_ThatBlocksUntilChosen()
+        public void HarbourPilot_SettlementOnPort_GivesNoImmediateResource()
         {
             for (int seed = 1; seed < 60; seed++)
             {
@@ -598,14 +592,10 @@ namespace CatanRoguelike.Tests
                 Assert.IsTrue(match.IsPortVertex(spot.Value));
                 match.State.Seats[me].Hand = match.SettlementCostFor(me);
                 Assert.IsTrue(match.Apply(MatchCommand.AtVertex(MatchCommandType.BuildSettlement, me, spot.Value)).Ok);
-                Assert.AreEqual(1, match.State.Seats[me].HarbourPilotPicks);
-                Assert.AreEqual(me, match.State.HarbourPickSeat);
-                Assert.AreEqual(me, match.State.ActingSeat);
-                Assert.IsFalse(match.Apply(MatchCommand.Simple(MatchCommandType.EndTurn, me)).Ok, "the pick comes first");
-                Assert.IsTrue(match.Apply(MatchCommand.HarbourPick(me, ResourceType.Stone)).Ok);
-                Assert.AreEqual(1, match.State.Seats[me].Hand.Stone);
                 Assert.AreEqual(0, match.State.Seats[me].HarbourPilotPicks);
-                Assert.IsFalse(match.Apply(MatchCommand.HarbourPick(me, ResourceType.Stone)).Ok, "only one pick");
+                Assert.AreEqual(-1, match.State.HarbourPickSeat);
+                Assert.AreEqual(0, match.State.Seats[me].Hand.Total);
+                Assert.IsFalse(match.Apply(MatchCommand.HarbourPick(me, ResourceType.Stone)).Ok, "old Harbour Pilot pick is gone");
                 Assert.IsTrue(match.Apply(MatchCommand.Simple(MatchCommandType.EndTurn, me)).Ok);
                 return;
             }
@@ -614,7 +604,7 @@ namespace CatanRoguelike.Tests
         }
 
         [Test]
-        public void HarbourPilot_CityOnPort_OwesAPick_NonPortBuildsGiveNothing()
+        public void HarbourPilot_CityOnPort_AndNonPortBuilds_GiveNoImmediateResource()
         {
             int port = 0, inland = 0;
             for (int seed = 1; seed < 40 && (port == 0 || inland == 0); seed++)
@@ -630,7 +620,7 @@ namespace CatanRoguelike.Tests
                     var m = PilotAtMain(seed, out _);
                     m.State.Seats[me].Hand = m.CityCostFor(me);
                     Assert.IsTrue(m.Apply(MatchCommand.AtVertex(MatchCommandType.BuildCity, me, v)).Ok);
-                    Assert.AreEqual(onPort ? 1 : 0, m.State.Seats[me].HarbourPilotPicks, onPort ? "port city" : "inland city");
+                    Assert.AreEqual(0, m.State.Seats[me].HarbourPilotPicks, onPort ? "port city" : "inland city");
                     if (onPort)
                         port++;
                     else
@@ -646,7 +636,7 @@ namespace CatanRoguelike.Tests
                     match.State.Board.VertexBuildings[pv] = (BuildingType.Settlement, owner);
                     match.State.Seats[me].Hand = match.CityCostFor(me);
                     Assert.IsTrue(match.Apply(MatchCommand.AtVertex(MatchCommandType.BuildCity, me, pv)).Ok);
-                    Assert.AreEqual(1, match.State.Seats[me].HarbourPilotPicks, "forced port city");
+                    Assert.AreEqual(0, match.State.Seats[me].HarbourPilotPicks, "forced port city");
                     port++;
                 }
 
@@ -666,7 +656,7 @@ namespace CatanRoguelike.Tests
         }
 
         [Test]
-        public void HarbourPilot_SetupPortSettlements_CountWhenTheTraitIsPicked()
+        public void HarbourPilot_SetupPortSettlements_GiveNoPickWhenTheTraitIsPicked()
         {
             int found = 0;
             for (int seed = 1; seed < 80 && found < 2; seed++)
@@ -683,14 +673,12 @@ namespace CatanRoguelike.Tests
                         var before = me.Hand.Total;
                         Assert.IsTrue(match.Apply(MatchAi.ChooseCommand(match)).Ok);
                         Assert.AreEqual(MatchTraitId.HarbourPilot, me.Trait);
-                        Assert.AreEqual(ports, me.HarbourPilotPicks, $"seed {seed}: one pick per setup harbour settlement");
+                        Assert.AreEqual(0, me.HarbourPilotPicks, $"seed {seed}: harbour settlements give no pick");
                         if (ports > 0)
                         {
                             found++;
-                            Assert.AreEqual(seat, match.State.ActingSeat, "the picker resolves before the next seat");
-                            while (me.HarbourPilotPicks > 0)
-                                Assert.IsTrue(match.Apply(MatchAi.ChooseCommand(match)).Ok);
-                            Assert.AreEqual(before + ports + (seat == 0 && !match.State.IsPicking ? 1 : 0), me.Hand.Total);
+                            Assert.AreEqual(-1, match.State.HarbourPickSeat);
+                            Assert.AreEqual(before + (seat == 0 && !match.State.IsPicking ? 1 : 0), me.Hand.Total);
                         }
 
                         continue;
@@ -704,35 +692,19 @@ namespace CatanRoguelike.Tests
         }
 
         [Test]
-        public void HarbourPilot_AiPicksWhatItsNextBuildLacksMost_AndTimeoutAutoPicks()
+        public void HarbourPilot_AiValuesNewHarbours_AndOldPickCommandIsRejected()
         {
             var match = PilotAtMain(3, out int me);
-            match.State.Seats[me].HarbourPilotPicks = 1;
-            var goal = MatchAi.PrimaryGoal(match, me);
-            var hand = match.State.Seats[me].Hand;
-            int bestShort = MatchController.AllResources.Max(r => goal[r] - hand[r]);
-            var pick = MatchAi.HarbourPilotPick(match, me);
-            if (bestShort > 0)
-                Assert.AreEqual(bestShort, goal[pick] - hand[pick], "the largest shortfall");
-            else
-                Assert.AreEqual(MatchController.LeastHeld(hand), pick);
-            var cmd = MatchAi.ChooseCommand(match);
-            Assert.AreEqual(MatchCommandType.ChooseHarbourPilotResource, cmd.Type);
-            Assert.AreEqual(pick, cmd.Receive);
-
-            // Empty hand: the pick is the resource the next build needs most of.
-            match.State.Seats[me].Hand = default;
-            goal = MatchAi.PrimaryGoal(match, me);
-            pick = MatchAi.HarbourPilotPick(match, me);
-            Assert.AreEqual(MatchController.AllResources.Max(r => goal[r]), goal[pick]);
-
-            // Timer runs out with the pick owed: auto-picked, then the turn ends as usual.
-            int total = match.State.Seats[me].Hand.Total;
-            MatchRunner.ResolveTimeout(match);
-            Assert.AreEqual(0, match.State.Seats[me].HarbourPilotPicks);
-            Assert.AreEqual(total + 1, match.State.Seats[me].Hand.Total);
-            Assert.AreNotEqual(me, match.State.CurrentSeat, "turn ended after the auto-pick");
+            var owner = match.State.Seats[me].Owner;
+            var port = match.State.Ports.First(p => !PortAccess.PlayerControlsPort(match.State.Board, owner, p));
+            var v = VertexGraph.Canonicalize(PortAccess.ServedVertices(match.State.Board, port)[0]);
+            int withTrait = MatchAi.PlacementScore(match, v, me);
+            match.State.Seats[me].Trait = MatchTraitId.None;
+            int without = MatchAi.PlacementScore(match, v, me);
+            Assert.Greater(withTrait, without, "Harbour Pilot values a new harbour");
+            Assert.IsFalse(match.Apply(MatchCommand.HarbourPick(me, ResourceType.Wood)).Ok);
         }
+
         // ---------- v144 quests ----------
 
         private static MatchController QuestBoard(MatchQuestId quest, out int seat)

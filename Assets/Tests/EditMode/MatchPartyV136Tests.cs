@@ -209,9 +209,9 @@ namespace CatanRoguelike.Tests
             s.Trait = MatchTraitId.None;
             var plain = MatchController.AllResources.First(r => match.BankRatio(1, r) == 4);
             s.Trait = MatchTraitId.HarbourPilot;
-            Assert.AreEqual(2, match.BankRatio(1, plain), "v142 Harbour Pilot: the first bank trade each turn is 2:1");
+            Assert.AreEqual(4, match.BankRatio(1, plain), "v156 Harbour Pilot: no trade discount");
             s.BankTradesThisTurn = 1;
-            Assert.AreEqual(3, match.BankRatio(1, plain), "v142: later trades one cheaper than 4:1");
+            Assert.AreEqual(4, match.BankRatio(1, plain), "v156: later trades are not discounted either");
 
             s.Hand = new ResourceBundle { Wood = 8 };
             s.Trait = MatchTraitId.Granary;
@@ -219,7 +219,7 @@ namespace CatanRoguelike.Tests
             s.Trait = MatchTraitId.None;
             Assert.AreEqual(4, match.DiscardOwed(1));
             s.Trait = MatchTraitId.ToughHide;
-            Assert.AreEqual(0, match.DiscardOwed(1), "v144 Tough Hide: 8 cards are safe (limit 10)");
+            Assert.AreEqual(4, match.DiscardOwed(1), "v156 Tough Hide: normal discard limit");
             s.Hand = new ResourceBundle { Wood = 11 };
             Assert.AreEqual(5, match.DiscardOwed(1), "v144 Tough Hide: 11 cards discard half");
         }

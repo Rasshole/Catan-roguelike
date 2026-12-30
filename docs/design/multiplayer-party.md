@@ -1,5 +1,23 @@
 # Multiplayer party mode: 4–5 friends online (design plan, v133; decisions recorded a728fcc and v134)
 
+> **v156 trait update (supersedes older trait text below; party / pass & play / online matches):**
+>
+> - **Prospector:** unchanged trigger (your own roll gives you nothing; a 7 counts; at most once per round), but gives
+>   1 uniformly random resource.
+> - **Harbour Pilot:** the old trade discounts and the resource of choice for building on a harbour are removed.
+>   Whenever anyone rolls 2, 3, 11 or 12, you get 1 resource for each distinct harbour where you have a settlement or
+>   city: the harbour's resource for a 2:1 harbour, a random resource for a 3:1 harbour. Each harbour counts once.
+>   Matches, as before, have no limited resource bank.
+> - **Head Start:** start with 1 of each resource and lose your first production card. There is no protection from
+>   discards or stealing before your first turn.
+> - **Tough Hide:** normal discard rules apply. Each of your cities on a robbed tile still gives 1 resource when that
+>   number is rolled; settlements remain blocked, and Storm, Famine and Blight still block production. Every second 7
+>   of the match still gives 1 random resource.
+>   With Sun Kingdom, Sun Kingdom alone gives 1 resource for its first blocked city once per roll. Combined with Tough
+>   Hide, that city still gives only 1, and every other blocked city of that player also gives 1.
+> - **Lucky Dice:** anyone's roll of 2 or 12, and your own roll of 3 or 11, gives 1 of the resource you hold least of
+>   (random among ties).
+>
 > **v155 update (supersedes older balance text below):** every secret quest awards **1 VP**. The seven previously 2-VP
 > quests were eased and remain the harder tier, so offers still mix easier and harder quests. The default win condition
 > is **12 VP** (13 for the old-boot holder); the lobby can still choose another target.

@@ -116,7 +116,8 @@ namespace CatanRoguelike.Core.Match
             if (upgradable.Count > 0 && hand.CanAfford(match.CityCostFor(seat)))
                 return MatchCommand.AtVertex(MatchCommandType.BuildCity, seat,
                     Best(upgradable, v => VertexScore(state, v, seat)
-                                          + QuestStepWorth * QuestBuildGain(match, seat, v, BuildingType.City)));
+                                          + QuestStepWorth * QuestBuildGain(match, seat, v, BuildingType.City)
+                                          + ToughHideCityBonus(match, v, seat)));
 
             // v145 Seafarers: sail the open ship closer to a spot (free, once a turn).
             var sail = spots.Count == 0 ? ChooseShipMove(match, seat) : null;
@@ -391,6 +392,9 @@ namespace CatanRoguelike.Core.Match
                     }
 
                     var o = state.Seats[owner];
+                    // v156: Tough Hide (and Sun Kingdom) cities still yield 1 when robbed; the robber blocks only half.
+                    if (match.PartyRules && b.type == BuildingType.City && o.Trait == MatchTraitId.ToughHide)
+                        weight = pips + 1;
                     score += weight * (1 + o.PublicVictoryPoints) + (owner == leader ? 3 * weight : 0);
                     if (o.CardCount > 0)
                         score += 2;
@@ -452,6 +456,10 @@ namespace CatanRoguelike.Core.Match
                     score += 3;
                 else if (port.SpecificResource.HasValue)
                     score += 1 + System.Math.Min(6, produced.TryGetValue(port.SpecificResource.Value, out int made) ? made : 0);
+                // v156 Harbour Pilot: a new harbour pays on 6 of 36 rolls.
+                if (match.PartyRules && state.Seats[seat].Trait == MatchTraitId.HarbourPilot
+                    && !PortAccess.PlayerControlsPort(state.Board, owner, port))
+                    score += 6;
             }
 
             return score;
@@ -468,6 +476,18 @@ namespace CatanRoguelike.Core.Match
             if (!q.Plausible(match, seat))
                 chance *= 0.3;
             return q.Points * System.Math.Min(1.0, chance);
+        }
+
+        /// <summary>v156: a Tough Hide city still produces on a robbed tile, so upgrading there is worth a little more.</summary>
+        private static int ToughHideCityBonus(MatchController match, Vertex v, int seat)
+        {
+            if (!match.PartyRules || match.State.Seats[seat].Trait != MatchTraitId.ToughHide)
+                return 0;
+            int bonus = 0;
+            foreach (var hex in VertexGraph.GetHexesForVertex(v))
+                if (match.State.Board.TryGetTile(hex, out var tile) && tile.HasRobber && !tile.IsDesert)
+                    bonus += 3 * NumberTokenLibrary.GetPipWeight(tile.NumberToken ?? 0);
+            return bonus;
         }
 
         /// <summary>Production value of a vertex: pip weight sum + a bonus per distinct resource.</summary>

@@ -222,8 +222,6 @@ namespace CatanRoguelike.Core.Match
             State.TraitDeck.AddRange(seat.TraitOffer.Where(t => t != trait));
             seat.QuestOffer.Clear();
             seat.TraitOffer.Clear();
-            if (trait == MatchTraitId.HarbourPilot)
-                OweHarbourPilotPicksForExisting(seat.Index);
             if (trait == MatchTraitId.HeadStart)
             {
                 Give(seat, ResourceType.Wood, 1);
@@ -275,7 +273,7 @@ namespace CatanRoguelike.Core.Match
                 // v144: a 7 produces nothing, so the roller's own 7 counts as "your roll gave you nothing".
                 if (seat.Trait == MatchTraitId.Prospector && own && seat.ProspectorRound != State.Round)
                 {
-                    Give(seat, LeastHeld(seat.Hand), 1);
+                    Give(seat, RandomTraitResource(), 1);
                     seat.ProspectorRound = State.Round;
                 }
                 switch (seat.Civilization)
@@ -302,11 +300,13 @@ namespace CatanRoguelike.Core.Match
             foreach (var seat in State.Seats)
             {
                 bool own = seat.Index == State.CurrentSeat;
-                if (seat.Trait == MatchTraitId.LuckyDice && own && LuckyDiceTriggers(roll))
+                if (seat.Trait == MatchTraitId.LuckyDice && LuckyDiceTriggers(roll, own))
                     Give(seat, LeastHeldRandom(seat.Hand, State.PartyRng), 1);
+                if (seat.Trait == MatchTraitId.HarbourPilot && (roll == 2 || roll == 3 || roll == 11 || roll == 12))
+                    PayHarbourPilot(seat);
                 if (seat.Trait == MatchTraitId.Prospector && own && gained[seat.Index].Total == 0 && seat.ProspectorRound != State.Round)
                 {
-                    Give(seat, LeastHeld(seat.Hand), 1);
+                    Give(seat, RandomTraitResource(), 1);
                     seat.ProspectorRound = State.Round;
                 }
             }
@@ -315,8 +315,30 @@ namespace CatanRoguelike.Core.Match
         /// <summary>v144 Tough Hide: every second 7 of the match (the 2nd, 4th, ...), by anyone, pays 1 random resource.</summary>
         public static bool ToughHidePaysOn(int sevensRolled) => sevensRolled > 0 && sevensRolled % 2 == 0;
 
-        /// <summary>v144 Lucky Dice: the holder's own roll of 2, 3, 11 or 12 pays 1 least-held resource.</summary>
-        public static bool LuckyDiceTriggers(int roll) => roll == 2 || roll == 3 || roll == 11 || roll == 12;
+        /// <summary>v156 Lucky Dice: anyone's 2 or 12, plus the holder's own 3 or 11, pays 1 least-held resource.</summary>
+        public static bool LuckyDiceTriggers(int roll, bool ownTurn = true) =>
+            roll == 2 || roll == 12 || (ownTurn && (roll == 3 || roll == 11));
+
+        private ResourceType RandomTraitResource() => AllResources[State.PartyRng.Next(AllResources.Length)];
+
+        /// <summary>
+        /// v156 Harbour Pilot: one card per occupied harbour (not per building). Matches have no limited resource bank,
+        /// as with the other traits and normal production.
+        /// </summary>
+        private void PayHarbourPilot(MatchSeatState seat)
+        {
+            foreach (var port in State.Ports)
+            {
+                bool occupied = Shop.PortAccess.ServedVertices(State.Board, port).Any(v =>
+                    State.Board.VertexBuildings.TryGetValue(v, out var b) && b.owner == seat.Owner
+                    && (b.type == BuildingType.Settlement || b.type == BuildingType.City));
+                if (!occupied)
+                    continue;
+                var r = port.SpecificResource ?? RandomTraitResource();
+                Give(seat, r, 1);
+                AppendLog($"{seat.Name}'s Harbour Pilot brings 1 {EventText.ResourceName(r)}.");
+            }
+        }
 
         /// <summary>The resource held least; ties are broken uniformly with <paramref name="rng"/> (one draw only on a tie).</summary>
         public static ResourceType LeastHeldRandom(ResourceBundle hand, MatchRng rng)

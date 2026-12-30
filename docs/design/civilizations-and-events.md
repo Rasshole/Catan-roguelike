@@ -69,6 +69,13 @@ Limited-use progress is `LeaderProgress`, which is saved in single-player and ha
   normal rate.
 - Default victory target: **12 VP** in all modes; the old boot raises it to 13 for its holder. Selectable targets remain.
 
+### v156: Sun Kingdom and Tough Hide
+
+In party matches, Tough Hide lets each city on a robbed tile produce 1 resource when its number is rolled.
+Sun Kingdom alone still produces 1 resource from its first blocked city, once per roll. If a Sun Kingdom player also
+has Tough Hide, each blocked city produces 1 resource: the two effects overlap on the city saved by Sun Kingdom and
+do not add together. Single-player runs do not have these party traits.
+
 ### Where the hooks are wired
 
 - **Build costs:** `ModifierService.ApplyLeaderCostModifiers` ends in `CivilizationRules.ApplyCostModifiers`; matches use `MatchCivRules`.

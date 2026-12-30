@@ -329,9 +329,8 @@ namespace CatanRoguelike.Core.Match
         /// <summary>v142: Sun Kingdom hands this small can't be robbed.</summary>
         public const int SunKingdomSafeHand = 4;
 
-        /// <summary>v144 Head Start: until the holder's first normal turn ends, no discard on a 7 and no card can be stolen.</summary>
-        public bool IsHeadStartProtected(int seat) =>
-            PartyRules && State.Seats[seat].Trait == MatchTraitId.HeadStart && !State.Seats[seat].HasTakenFirstTurn;
+        /// <summary>v156: Head Start no longer protects against discards or stealing.</summary>
+        public bool IsHeadStartProtected(int seat) => false;
 
         public IEnumerable<int> RobberVictims(int seat, HexCoord hex)
         {
@@ -382,8 +381,6 @@ namespace CatanRoguelike.Core.Match
                     best = Math.Min(best, generic);
             }
 
-            if (s.Trait == MatchTraitId.HarbourPilot)
-                best = s.BankTradesThisTurn == 0 ? 2 : Math.Max(2, best - 1);
             return best;
         }
 
@@ -453,12 +450,8 @@ namespace CatanRoguelike.Core.Match
         public int DiscardLimitFor(int seat) => DiscardLimit + State.Seats[seat].Trait switch
         {
             MatchTraitId.Granary => 1,
-            MatchTraitId.ToughHide => ToughHideExtraLimit, // v144: discards only from 11 cards
             _ => 0,
         };
-
-        /// <summary>v144 Tough Hide: discard limit +3 (a 7 forces a discard only at 11+ cards).</summary>
-        public const int ToughHideExtraLimit = 3;
 
         /// <summary>v136: cards owed on a 7 (0 = none).</summary>
         public int DiscardOwed(int seat)
@@ -502,7 +495,6 @@ namespace CatanRoguelike.Core.Match
 
             State.Board.VertexBuildings[v] = (BuildingType.Settlement, State.Current.Owner);
             State.LastSetupSettlement = v;
-            OweHarbourPilotPick(State.CurrentSeat, v);
             bool secondRound = State.SetupStep >= State.Seats.Count;
             if (secondRound)
             {
@@ -624,7 +616,9 @@ namespace CatanRoguelike.Core.Match
                         continue;
                     int seat = MatchSeats.ToSeat(b.owner);
                     var civ = State.Seats[seat].Civilization;
-                    if (tile.HasRobber && (civ != CivilizationId.SunKingdom || b.type != BuildingType.City || sunSaved[seat]))
+                    bool tough = PartyRules && State.Seats[seat].Trait == MatchTraitId.ToughHide;
+                    bool sun = civ == CivilizationId.SunKingdom && !sunSaved[seat];
+                    if (tile.HasRobber && (b.type != BuildingType.City || (!tough && !sun)))
                         continue;
                     // v141 Blight: this hex produces nothing for the target on this roll.
                     if (State.ActiveBlight != null && State.ActiveBlight.Target == seat && State.ActiveBlight.Hex == tile.Coord)
@@ -632,6 +626,7 @@ namespace CatanRoguelike.Core.Match
                     if (tile.HasRobber)
                     {
                         // v152 Sun Kingdom: a blocked city still yields 1 resource, once per roll.
+                        // v156 Tough Hide: every blocked city yields 1. Combined, each city still yields only 1.
                         sunSaved[seat] = true;
                         gains[seat].Add(tile.Resource, 1);
                         firstGain[seat] ??= tile.Resource;
@@ -1077,7 +1072,6 @@ namespace CatanRoguelike.Core.Match
             State.Board.VertexBuildings[v] = (BuildingType.Settlement, State.Current.Owner);
             RecordLeaderBuild(State.Current, LeaderBuild.Settlement);
             AppendLog($"{State.Current.Name} built a settlement.");
-            OweHarbourPilotPick(c.Seat, v);
             AfterBuild();
             return MatchCommandResult.Accepted;
         }
@@ -1098,7 +1092,6 @@ namespace CatanRoguelike.Core.Match
             State.Board.VertexBuildings[v] = (BuildingType.City, State.Current.Owner);
             RecordLeaderBuild(State.Current, LeaderBuild.City);
             AppendLog($"{State.Current.Name} built a city.");
-            OweHarbourPilotPick(c.Seat, v);
             AfterBuild();
             return MatchCommandResult.Accepted;
         }
@@ -1267,36 +1260,8 @@ namespace CatanRoguelike.Core.Match
         /// <summary>v144: true when <paramref name="v"/> is a harbour pier corner.</summary>
         public bool IsPortVertex(Vertex v) => State.Ports.Any(p => PortAccess.Serves(State.Board, p, v));
 
-        /// <summary>v144 Harbour Pilot: a settlement or city on a harbour owes its holder one free resource pick.</summary>
-        private void OweHarbourPilotPick(int seat, Vertex v)
-        {
-            if (PartyRules && State.Seats[seat].Trait == MatchTraitId.HarbourPilot && IsPortVertex(v))
-                State.Seats[seat].HarbourPilotPicks++;
-        }
-
-        /// <summary>v144: Harbour Pilot picked after setup — each setup settlement already on a harbour counts.</summary>
-        private void OweHarbourPilotPicksForExisting(int seat)
-        {
-            var owner = State.Seats[seat].Owner;
-            foreach (var kv in State.Board.VertexBuildings)
-                if (kv.Value.owner == owner)
-                    OweHarbourPilotPick(seat, kv.Key);
-        }
-
-        private MatchCommandResult ChooseHarbourPilotResource(MatchCommand c)
-        {
-            var seat = State.Seats[c.Seat];
-            if (seat.HarbourPilotPicks <= 0)
-                return MatchCommandResult.Rejected("No Harbour Pilot pick owed.");
-            if (!AllResources.Contains(c.Receive))
-                return MatchCommandResult.Rejected("Pick a resource.");
-            var hand = seat.Hand;
-            hand.Add(c.Receive, 1);
-            seat.Hand = hand;
-            seat.HarbourPilotPicks--;
-            AppendLog($"{seat.Name}'s Harbour Pilot takes 1 {c.Receive}.");
-            return MatchCommandResult.Accepted;
-        }
+        private MatchCommandResult ChooseHarbourPilotResource(MatchCommand c) =>
+            MatchCommandResult.Rejected("Harbour Pilot no longer gives a resource of choice.");
 
         private void AfterBuild()
         {

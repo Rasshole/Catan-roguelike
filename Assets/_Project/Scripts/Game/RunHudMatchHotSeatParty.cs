@@ -330,14 +330,17 @@ namespace CatanRoguelike.Game
                 bool chosen = _hsTraitChoice == t.Id;
                 float x = (i - (traits.Count - 1) / 2f) * 520f;
                 var id = t.Id;
-                var b = HsButton(card, "Trait_" + i, "", new Vector2(0.5f, 1f), new Vector2(x, -548f),
-                    new Vector2(500f, 140f), true, chosen, () => _hsTraitChoice = id);
+                var b = HsButton(card, "Trait_" + i, "", new Vector2(0.5f, 1f), new Vector2(x, -560f),
+                    new Vector2(500f, 164f), true, chosen, () => _hsTraitChoice = id);
                 var rt = (RectTransform)b.transform;
                 var ink = chosen ? ColonistUiKit.Cream : ColonistUiKit.Ink;
                 HsText(rt, "Name", t.Name, 22, new Vector2(0.5f, 1f), new Vector2(0f, -34f), new Vector2(460f, 30f), ink,
                     FontStyle.Bold);
-                HsText(rt, "Desc", t.Description, 18, new Vector2(0.5f, 0.5f), new Vector2(0f, -18f),
-                    new Vector2(460f, 56f), ink);
+                var desc = HsText(rt, "Desc", t.Description, 18, new Vector2(0.5f, 0.5f), new Vector2(0f, -22f),
+                    new Vector2(460f, 96f), ink);
+                desc.resizeTextForBestFit = true;
+                desc.resizeTextMinSize = 15;
+                desc.resizeTextMaxSize = 18;
             }
 
             bool ready = _hsQuestChoice != MatchQuestId.None && _hsTraitChoice != MatchTraitId.None;

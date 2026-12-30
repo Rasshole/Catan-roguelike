@@ -324,7 +324,7 @@ namespace CatanRoguelike.Tests
 
             me.Trait = MatchTraitId.HarbourPilot;
             me.BankTradesThisTurn = 0;
-            Assert.AreEqual(2, m.BankRatio(seat, ResourceType.Brick));
+            Assert.AreEqual(3, m.BankRatio(seat, ResourceType.Brick), "v156: Harbour Pilot no longer changes trade rates");
         }
 
         [Test]

@@ -289,10 +289,10 @@ namespace CatanRoguelike.Tests
             CollectionAssert.AreEqual(new[] { 1 }, m.PirateVictims(0, sea).ToList());
             StringAssert.Contains("Choose", m.Apply(MatchCommand.Pirate(0, sea, -1)).Error);
 
-            // Head Start protection covers the pirate too.
+            // v156: Head Start no longer protects against the pirate.
             m.State.Seats[1].Trait = MatchTraitId.HeadStart;
             m.State.Seats[1].HasTakenFirstTurn = false;
-            Assert.IsEmpty(m.PirateVictims(0, sea), "Head Start: the pirate can't steal either");
+            CollectionAssert.AreEqual(new[] { 1 }, m.PirateVictims(0, sea).ToList(), "Head Start: the pirate can steal");
             m.State.Seats[1].Trait = MatchTraitId.None;
 
             Assert.IsTrue(m.Apply(MatchCommand.Pirate(0, sea, 1)).Ok);
