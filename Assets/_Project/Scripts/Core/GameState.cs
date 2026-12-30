@@ -134,6 +134,8 @@ namespace CatanRoguelike.Core
 
         // Daily leader flags
         public bool PioneerFreeRoadAvailable { get; set; }
+        /// <summary>v152: progress of the chosen leader's ability (roads, settlements, nights or raids).</summary>
+        public int LeaderProgress { get; set; }
         public int FreeRoadCharges { get; set; }
         public bool FirstCityBuiltThisRun { get; set; }
 
@@ -230,6 +232,7 @@ namespace CatanRoguelike.Core
             LastLevelUpDay = -1;
 
             PioneerFreeRoadAvailable = false;
+            LeaderProgress = 0;
             FreeRoadCharges = 0;
             FirstCityBuiltThisRun = false;
             MonasteryUsed = false;

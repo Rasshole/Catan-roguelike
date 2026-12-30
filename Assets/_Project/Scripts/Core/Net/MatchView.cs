@@ -441,6 +441,7 @@ namespace CatanRoguelike.Core.Net
                 QuestDone = mine || gameOver ? s.QuestDone : false,
                 PlayerTrades = s.PlayerTrades,
                 BankTradesThisTurn = s.BankTradesThisTurn,
+                LeaderProgress = (mine || civsRevealed) ? s.LeaderProgress : 0,
                 ProspectorRound = mine ? s.ProspectorRound : -1,
                 HasTakenFirstTurn = s.HasTakenFirstTurn,
                 HeadStartCardSkipped = mine && s.HeadStartCardSkipped,
@@ -553,6 +554,7 @@ namespace CatanRoguelike.Core.Net
         public bool QuestDone { get; set; }
         public int PlayerTrades { get; set; }
         public int BankTradesThisTurn { get; set; }
+        public int LeaderProgress { get; set; }
         public int ProspectorRound { get; set; } = -1;
         public bool HasTakenFirstTurn { get; set; }
         public bool HeadStartCardSkipped { get; set; }

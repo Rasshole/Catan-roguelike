@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using CatanRoguelike.Core;
 using CatanRoguelike.Core.Match;
 using UnityEngine;
@@ -256,27 +257,117 @@ namespace CatanRoguelike.Game
             SetRect(t.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(96f, 28f));
         }
 
-        /// <summary>v151: the owner sees their face-down 1/2/3 tiles; other seats never get this row.</summary>
+        private static readonly Dictionary<int, Sprite> _fishCoinSprites = new();
+
+        /// <summary>v151/v152: the owner sees their face-down 1/2/3 tiles; other seats never get this row.
+        /// v152: round painted-style coins stay inside the hand; the title moves left to make room for up to 7.</summary>
         private void BuildHotSeatFishTiles(RectTransform panel, MatchSeatState me)
         {
             var tokens = me.FishTokens;
             if (tokens == null || tokens.Count == 0)
                 return;
             int n = tokens.Count;
+            const float right = 120f; // distance from the panel's right edge, clear of the fish-sum chip
+            float width = panel.rect.width;
+            var boot = panel.Find(FishBootBadgeName) as RectTransform;
+            float left = 34f;
+            if (boot != null)
+            {
+                if (n <= 2)
+                    left = 140f; // keep the old boot badge at its usual place on the left
+                else
+                    // Attach the boot as a small tab beside the hand header, over open water above the Trade button.
+                    SetRect(boot, new Vector2(1f, 1f), new Vector2(46f, -29f), new Vector2(96f, 28f));
+            }
+
+            const float titleWidth = 190f;
+            float available = width - right - left - titleWidth - 8f;
+            float size = n <= 3 ? 42f : 38f;
+            float step = n <= 1 ? size : Mathf.Min(size + 2f, (available - size) / (n - 1));
+            float rowWidth = size + (n - 1) * step;
+
+            var title = panel.Find("Title");
+            if (title != null)
+            {
+                var label = title.GetComponent<Text>();
+                float tw = width - right - rowWidth - 8f - left;
+                SetRect((RectTransform)title, new Vector2(0f, 1f), new Vector2(left + tw / 2f, -28f), new Vector2(tw, 36f));
+                if (label != null)
+                {
+                    label.alignment = TextAnchor.MiddleLeft;
+                    label.resizeTextForBestFit = true;
+                    label.resizeTextMinSize = 11;
+                    label.resizeTextMaxSize = 16;
+                }
+            }
+
             for (int i = 0; i < n; i++)
             {
                 int value = tokens[i];
-                var tile = CreateImage(panel, FishTileNamePrefix + i, null);
-                tile.color = new Color(0.22f, 0.42f, 0.62f, 0.95f);
+                var tile = CreateImage(panel, FishTileNamePrefix + i, FishCoinSprite(value));
+                tile.color = Color.white;
                 tile.raycastTarget = false;
-                // Sit in the title band, just left of the fish-sum chip, so they do not cover the resource counts.
-                float x = -128f - (n - 1 - i) * 30f;
-                SetRect(tile.rectTransform, new Vector2(1f, 1f), new Vector2(x, -28f), new Vector2(28f, 32f));
-                var t = RunHudUiFactory.CreateText(tile.rectTransform, "Value", value.ToString(), 20,
+                float x = -right - size / 2f - (n - 1 - i) * step;
+                SetRect(tile.rectTransform, new Vector2(1f, 1f), new Vector2(x, -29f), new Vector2(size, size));
+                var t = RunHudUiFactory.CreateText(tile.rectTransform, "Value", value.ToString(), 17,
                     TextAnchor.MiddleCenter, ColonistUiKit.Cream, FontStyle.Bold);
                 t.raycastTarget = false;
-                SetRect(t.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(34f, 44f));
+                t.verticalOverflow = VerticalWrapMode.Overflow;
+                SetRect(t.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -size * 0.20f), new Vector2(30f, 22f));
+                ColonistUiKit.AddTextShadow(t, 1f);
             }
+        }
+
+        /// <summary>Gold-rimmed sea-blue coin with a cream fish; higher values are deeper colours.</summary>
+        private static Sprite FishCoinSprite(int value)
+        {
+            int v = Mathf.Clamp(value, 1, 3);
+            if (_fishCoinSprites.TryGetValue(v, out var cached) && cached != null)
+                return cached;
+            const int n = 128;
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            Color dark = v == 1 ? new Color(0.08f, 0.39f, 0.43f) : v == 2 ? new Color(0.08f, 0.29f, 0.52f)
+                : new Color(0.25f, 0.20f, 0.49f);
+            Color light = Color.Lerp(dark, new Color(0.55f, 0.82f, 0.88f), 0.35f);
+            var px = new Color32[n * n];
+            float aa = 2f / n;
+            for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+            {
+                float u = (x + 0.5f) / n * 2f - 1f;
+                float w = (y + 0.5f) / n * 2f - 1f;
+                float d = Mathf.Sqrt(u * u + w * w);
+                Color c;
+                if (d > 0.90f)
+                    c = new Color(0.36f, 0.23f, 0.10f);
+                else if (d > 0.76f)
+                    c = Color.Lerp(new Color(0.70f, 0.49f, 0.18f), new Color(1f, 0.87f, 0.52f), (w + 1f) * 0.5f);
+                else if (d > 0.71f)
+                    c = new Color(0.43f, 0.29f, 0.12f);
+                else
+                    c = Color.Lerp(dark, light, Mathf.Clamp01((w + 1f) * 0.42f));
+
+                // Fish in the upper half: elliptical body and a triangular tail.
+                float fx = (u + 0.08f) / 0.40f, fy = (w - 0.27f) / 0.22f;
+                bool body = fx * fx + fy * fy <= 1f;
+                float tailX = u - 0.25f;
+                bool tail = tailX >= 0f && tailX <= 0.30f && Mathf.Abs(w - 0.27f) <= 0.03f + tailX * 0.72f;
+                if (body || tail)
+                {
+                    c = ColonistUiKit.Cream;
+                    float ex = u + 0.29f, ey = w - 0.32f;
+                    if (ex * ex + ey * ey < 0.0038f)
+                        c = dark;
+                }
+                c.a = Mathf.Clamp01((0.98f - d) / aa + 0.5f);
+                px[y * n + x] = c;
+            }
+            tex.SetPixels32(px);
+            tex.Apply();
+            var sprite = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100f);
+            sprite.name = "FishCoin" + v;
+            _fishCoinSprites[v] = sprite;
+            return sprite;
         }
 
         /// <summary>At 7 tokens you may discard one and replace it, then you stop drawing.</summary>

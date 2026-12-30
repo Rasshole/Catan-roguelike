@@ -24,8 +24,7 @@ namespace CatanRoguelike.Tests
         public void MerchantRepublic_NowHasADrawback()
         {
             var def = CivilizationLibrary.Get(CivilizationId.MerchantRepublic);
-            Assert.IsTrue(def.HasDrawback);
-            Assert.That(def.Drawback, Does.Contain("7"));
+            Assert.IsFalse(def.HasDrawback, "v152: small leader abilities have no drawbacks");
         }
 
         [Test]
@@ -34,12 +33,9 @@ namespace CatanRoguelike.Tests
             var state = CreateState(CivilizationId.MerchantRepublic);
             state.PlayerInventory = new ResourceBundle { Wheat = 2 };
             string log = CivilizationRules.OnSevenRolled(state, new Random(1));
-            Assert.AreEqual(1, state.PlayerInventory.Wheat);
-            Assert.That(log, Does.Contain("tariff"));
-
-            var broke = CreateState(CivilizationId.MerchantRepublic);
-            Assert.That(CivilizationRules.OnSevenRolled(broke, new Random(1)), Does.Contain("empty"));
-            Assert.AreEqual(0, broke.PlayerInventory.Total);
+            Assert.AreEqual(2, state.PlayerInventory.Wheat, "v152: no pirate tariff");
+            Assert.IsNull(log);
+            Assert.AreEqual(3, CivilizationRules.BankRate(state, PlayerId.Human, ResourceType.Wheat, 4));
         }
 
         [Test]
@@ -50,8 +46,8 @@ namespace CatanRoguelike.Tests
             var tile = TokenTile(plain);
             int pip = NumberTokenLibrary.GetPipWeight(tile.NumberToken.Value);
             Assert.AreEqual(2f * pip, AiAwareness.RobberHexScore(plain, tile, 2, 0), 0.001f);
-            Assert.AreEqual(2f, AiAwareness.RobberHexScore(sun, tile, 2, 0), 0.001f);
-            Assert.IsFalse(AiAwareness.RobberBlocksHuman(sun));
+            Assert.AreEqual(2f * pip, AiAwareness.RobberHexScore(sun, tile, 2, 0), 0.001f);
+            Assert.IsTrue(AiAwareness.RobberBlocksHuman(sun));
             Assert.IsTrue(AiAwareness.RobberBlocksHuman(plain));
         }
 

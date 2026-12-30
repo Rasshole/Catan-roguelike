@@ -58,9 +58,33 @@ namespace CatanRoguelike.Game
             var rgb = NumberTokenVisualStyle.GetLabel(2, true);
             _tokenLabel.color = new Color(rgb.R, rgb.G, rgb.B);
             _tokenLabel.characterSize = NumberTokenVisualStyle.GetLabelCharacterSize(8) * 0.62f * LakeLabelScale;
+            PlaceLakeToken(data.HasRobber);
             _tokenLabel.lineSpacing = 0.8f;
             ApplyTokenLabelFontMaterial();
             ClearPipDots();
+        }
+
+        private void PlaceLakeToken(bool robbed)
+        {
+            float x = robbed ? -0.25f / Mathf.Max(0.001f, transform.lossyScale.x) : 0f;
+            float scale = robbed ? 1.05f : LakeChipScale;
+            _tokenChip.transform.localScale = new Vector3(scale, 1f, scale);
+            var chip = _tokenChip.transform.localPosition;
+            _tokenChip.transform.localPosition = new Vector3(x, chip.y, chip.z);
+            if (_tokenLabel != null)
+            {
+                var label = _tokenLabel.transform.localPosition;
+                _tokenLabel.transform.localPosition = new Vector3(x, label.y, label.z);
+                float ratio = scale / LakeChipScale;
+                _tokenLabel.characterSize = NumberTokenVisualStyle.GetLabelCharacterSize(8) * 0.62f * LakeLabelScale * ratio;
+            }
+            if (_popActive)
+            {
+                _chipBaseScale = _tokenChip.transform.localScale;
+                _chipBasePos = _tokenChip.transform.localPosition;
+                if (_tokenLabel != null)
+                    _labelBasePos = _tokenLabel.transform.localPosition;
+            }
         }
 
         /// <summary>v147: paint the hex as a real lake (water, reeds, lily pads, fish) instead of the sand desert.</summary>

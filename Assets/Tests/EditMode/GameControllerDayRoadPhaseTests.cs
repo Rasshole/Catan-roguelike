@@ -26,6 +26,12 @@ namespace CatanRoguelike.Tests
 
             Assert.AreEqual(GamePhase.DayPlayerActions, game.State.Phase);
 
+            // v152: the Pioneer no longer gets a free first road each day.
+            var supplies = game.State.PlayerInventory;
+            supplies.Wood += 1;
+            supplies.Brick += 1;
+            game.State.PlayerInventory = supplies;
+
             bool placed = false;
             foreach (var edge in game.Placement.GetValidRoadSpots(game.State.Board, PlayerId.Human, setupPhase: false))
             {

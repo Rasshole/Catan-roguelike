@@ -750,7 +750,9 @@ namespace CatanRoguelike.Game
                 }
 
                 b.interactable = enabled;
-                if (!enabled)
+                if (green)
+                    ColonistDisabledButton.Attach(b);
+                else if (!enabled)
                 {
                     b.GetComponent<Image>().color = new Color(0.82f, 0.78f, 0.72f, 0.7f);
                     if (text != null)

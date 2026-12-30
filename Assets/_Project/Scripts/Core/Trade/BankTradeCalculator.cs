@@ -18,7 +18,7 @@ namespace CatanRoguelike.Core.Trade
                 return SpecificPortRate;
             if (PortAccess.HasGenericPort(state.Board, player, state.Ports, blocked))
                 return GenericPortRate;
-            return CivilizationRules.BaseBankRate(state, player, BankRate);
+            return CivilizationRules.BankRate(state, player, give, BankRate);
         }
 
         public static bool CanTrade(

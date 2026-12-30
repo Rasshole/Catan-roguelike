@@ -53,7 +53,7 @@ namespace CatanRoguelike.Tests
             Assert.IsTrue(LeaderTraits.HasArchetypePassive(State(CivilizationId.MerchantRepublic), LeaderId.Merchant));
             Assert.IsTrue(LeaderTraits.HasArchetypePassive(State(CivilizationId.NorthernRaiders), LeaderId.Warlord));
             Assert.AreEqual(1, ModifierService.GetKnightStealAmount(State(CivilizationId.HighlandClans), PlayerId.Human));
-            Assert.AreEqual(2, ModifierService.GetKnightStealAmount(State(CivilizationId.NorthernRaiders), PlayerId.Human));
+            Assert.AreEqual(1, ModifierService.GetKnightStealAmount(State(CivilizationId.NorthernRaiders), PlayerId.Human));
 
             // Legacy (no civ chosen): the leader archetype passive applies as before.
             var legacy = new GameState(MapPresets.CreateBoard()) { Leader = LeaderId.Merchant };
@@ -64,43 +64,31 @@ namespace CatanRoguelike.Tests
         public void MorningTraits_GiveFishWoolAndScarcest()
         {
             var sea = State(CivilizationId.SeaFolk);
-            int fish = sea.PlayerFish;
+            sea.FishermenOfCatanEnabled = true;
+            sea.FishBagRemaining = new System.Collections.Generic.List<int> { 2, 1 };
             Assert.IsNotNull(LeaderTraits.OnMorning(sea));
-            Assert.AreEqual(fish + 1, sea.PlayerFish);
+            CollectionAssert.AreEqual(new[] { 2 }, sea.PlayerFishTokens);
 
-            var steppe = State(CivilizationId.SteppeNomads);
-            int wool = steppe.PlayerInventory[ResourceType.Sheep];
-            LeaderTraits.OnMorning(steppe);
-            Assert.AreEqual(wool + 1, steppe.PlayerInventory[ResourceType.Sheep]);
-
-            var academy = State(CivilizationId.Academy);
-            var inv = ResourceBundle.Zero;
-            foreach (var r in ResourceTypes.Productive)
-                inv.Add(r, 3);
-            inv.Set(ResourceType.Brick, 1);
-            academy.PlayerInventory = inv;
-            LeaderTraits.OnMorning(academy);
-            Assert.AreEqual(2, academy.PlayerInventory[ResourceType.Brick]);
-
-            Assert.IsNull(LeaderTraits.OnMorning(State(CivilizationId.MerchantRepublic)));
+            foreach (var civ in CivilizationLibrary.Pool.Where(c => c.Id != CivilizationId.SeaFolk))
+            {
+                var state = State(civ.Id);
+                Assert.IsNull(LeaderTraits.OnMorning(state), civ.Name);
+                Assert.AreEqual(0, state.PlayerInventory.Total, civ.Name);
+                Assert.AreEqual(0, state.PlayerFishTokens.Count, civ.Name);
+            }
         }
 
         [Test]
         public void SevenAndDiceTraits()
         {
-            var clans = State(CivilizationId.HighlandClans);
-            int ore = clans.PlayerInventory[ResourceType.Stone];
-            LeaderTraits.OnSevenRolled(clans);
-            Assert.AreEqual(ore + 1, clans.PlayerInventory[ResourceType.Stone]);
-
-            var sun = State(CivilizationId.SunKingdom);
-            int wheat = sun.PlayerInventory[ResourceType.Wheat];
-            LeaderTraits.OnSevenRolled(sun);
-            Assert.AreEqual(wheat + 1, sun.PlayerInventory[ResourceType.Wheat]);
-
-            var shep = State(CivilizationId.ShepherdKingdom);
-            Assert.AreEqual(2, LeaderTraits.DiceBonus(shep, PlayerId.Human, new[] { 2, 7, 12 })[ResourceType.Wheat]);
-            Assert.AreEqual(0, LeaderTraits.DiceBonus(shep, PlayerId.Ai, new[] { 2 })[ResourceType.Wheat]);
+            foreach (var civ in CivilizationLibrary.Pool)
+            {
+                var state = State(civ.Id);
+                Assert.IsNull(LeaderTraits.OnSevenRolled(state), civ.Name);
+                Assert.AreEqual(0, state.PlayerInventory.Total, civ.Name);
+                Assert.AreEqual(0, LeaderTraits.DiceBonus(state, PlayerId.Human, new[] { 2, 7, 12 }).Total, civ.Name);
+                Assert.AreEqual(0, LeaderTraits.DiceBonus(state, PlayerId.Ai, new[] { 2 }).Total, civ.Name);
+            }
         }
     }
 }

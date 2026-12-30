@@ -93,7 +93,7 @@ namespace CatanRoguelike.Core.Shop
             int afterEvent = deal.GiveAmount - state.EventShopBonus;
             bool eventActive = state.EventShopBonus > 0 && afterEvent < deal.GiveAmount;
 
-            bool merchantActive = player == PlayerId.Human && LeaderTraits.HasArchetypePassive(state, LeaderId.Merchant);
+            bool merchantActive = false; // v152: the Merchant now trades Grain 3:1 with the bank
             int afterMerchant = merchantActive ? Math.Max(2, afterEvent - 1) : afterEvent;
 
             bool perkActive = player == PlayerId.Human

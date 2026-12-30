@@ -38,16 +38,14 @@ namespace CatanRoguelike.Core.Civilizations
             {
                 [CivilizationId.MerchantRepublic] = Archetype(LeaderId.Merchant),
                 [CivilizationId.ForestFolk] = Archetype(LeaderId.Pioneer),
-                [CivilizationId.Brickwrights] = Archetype(LeaderId.Architect),
+                [CivilizationId.Brickwrights] = new("The Architect", LeaderAbilities.Describe(CivilizationId.Brickwrights, true), true),
                 [CivilizationId.NorthernRaiders] = Archetype(LeaderId.Warlord),
-                [CivilizationId.SeaFolk] = new("The Tidecaller", "Each morning, gain 1 Fish.", false),
-                [CivilizationId.SteppeNomads] = new("The Horse Lord", "Each morning, gain 1 Wool.", false),
-                [CivilizationId.HighlandClans] = new("The Clan Muster", "Whenever a 7 is rolled, gain 1 Ore.", false),
-                [CivilizationId.ShepherdKingdom] = new("The Good Harvest",
-                    "Whenever a 2 or 12 is rolled, gain 1 Wheat.", false),
-                [CivilizationId.Academy] = new("The Scholar",
-                    "Each morning, gain 1 of the resource you hold least of.", false),
-                [CivilizationId.SunKingdom] = new("The Sun Tithe", "Whenever a 7 is rolled, gain 1 Wheat.", false),
+                [CivilizationId.SeaFolk] = new("The Tidecaller", LeaderAbilities.Describe(CivilizationId.SeaFolk, true), false),
+                [CivilizationId.SteppeNomads] = new("The Horse Lord", LeaderAbilities.Describe(CivilizationId.SteppeNomads, true), false),
+                [CivilizationId.HighlandClans] = new("The Clan Muster", LeaderAbilities.Describe(CivilizationId.HighlandClans, true), false),
+                [CivilizationId.ShepherdKingdom] = new("The Good Harvest", LeaderAbilities.Describe(CivilizationId.ShepherdKingdom, true), false),
+                [CivilizationId.Academy] = new("The Scholar", LeaderAbilities.Describe(CivilizationId.Academy, true), false),
+                [CivilizationId.SunKingdom] = new("The Sun Tithe", LeaderAbilities.Describe(CivilizationId.SunKingdom, true), false),
             };
 
         public static Trait Get(CivilizationId id) =>
@@ -68,67 +66,25 @@ namespace CatanRoguelike.Core.Civilizations
         /// <summary>Morning gains, applied once per day before production. Returns a log line or null.</summary>
         public static string OnMorning(GameState state)
         {
-            if (state == null)
+            if (state == null || state.Civilization != CivilizationId.SeaFolk
+                || !CatanRoguelike.Core.Yield.FishermenRules.IsEnabled(state))
                 return null;
-            switch (state.Civilization)
-            {
-                case CivilizationId.SeaFolk:
-                    state.PlayerFish += 1;
-                    return "Tide-Queen Maren: +1 Fish.";
-                case CivilizationId.SteppeNomads:
-                {
-                    var inv = state.PlayerInventory;
-                    inv.Add(ResourceType.Sheep, 1);
-                    state.PlayerInventory = inv;
-                    return "Khan Temur: +1 Wool.";
-                }
-                case CivilizationId.Academy:
-                {
-                    var inv = state.PlayerInventory;
-                    var scarcest = ScarcestResource(inv);
-                    inv.Add(scarcest, 1);
-                    state.PlayerInventory = inv;
-                    return $"Rector Sophia: +1 {Events.EventText.ResourceName(scarcest)}.";
-                }
-                default:
-                    return null;
-            }
+            CatanRoguelike.Core.Yield.FishTokenBag.EnsureInitialized(state, state.FishermenRunSeed);
+            int drawn = CatanRoguelike.Core.Yield.FishTokenBag.TryGiveToken(state, PlayerId.Human,
+                state.FishermenRunSeed, allowReplace: false);
+            if (drawn < 0)
+                return null;
+            if (drawn == 0)
+                return "Tide-Queen Maren fished up the old boot.";
+            return $"Tide-Queen Maren: drew a {drawn}-fish token.";
         }
 
-        /// <summary>7-roll leader gains. Returns a log line or null.</summary>
-        public static string OnSevenRolled(GameState state)
-        {
-            if (state == null)
-                return null;
-            ResourceType? gain = state.Civilization switch
-            {
-                CivilizationId.HighlandClans => ResourceType.Stone,
-                CivilizationId.SunKingdom => ResourceType.Wheat,
-                _ => null
-            };
-            if (gain == null)
-                return null;
-            var inv = state.PlayerInventory;
-            inv.Add(gain.Value, 1);
-            state.PlayerInventory = inv;
-            string who = state.Civilization == CivilizationId.HighlandClans ? "Chieftain Brann" : "Sun King Amaru";
-            return $"{who}: +1 {Events.EventText.ResourceName(gain.Value)}.";
-        }
+        /// <summary>v152: leader bonuses no longer stack on 7s.</summary>
+        public static string OnSevenRolled(GameState state) => null;
 
-        /// <summary>Dice-sum leader gains (Shepherd Kingdom on 2 and 12).</summary>
-        public static ResourceBundle DiceBonus(GameState state, PlayerId player, IReadOnlyList<int> diceRolls)
-        {
-            var bonus = ResourceBundle.Zero;
-            if (!CivilizationRules.Is(state, player, CivilizationId.ShepherdKingdom) || diceRolls == null)
-                return bonus;
-            foreach (int roll in diceRolls)
-            {
-                if (roll == 2 || roll == 12)
-                    bonus.Add(ResourceType.Wheat, 1);
-            }
-
-            return bonus;
-        }
+        /// <summary>v152: leader bonuses no longer stack on dice rolls.</summary>
+        public static ResourceBundle DiceBonus(GameState state, PlayerId player, IReadOnlyList<int> diceRolls) =>
+            ResourceBundle.Zero;
 
         /// <summary>Lowest-held productive resource; ties go to the first in <see cref="ResourceTypes.Productive"/>.</summary>
         public static ResourceType ScarcestResource(ResourceBundle inv)

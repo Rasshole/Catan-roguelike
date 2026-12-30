@@ -156,8 +156,29 @@ namespace CatanRoguelike.Tests.PlayMode
             Assert.IsNotNull(root.Find($"SeatStrip/Seat_0/{RunHudController.FishBootBadgeName}"), "old boot");
             MaybeWrite(hud, "v151-fish-tiles.png");
 
+            // v152 visual states: a full fish hand and a disabled primary End turn button.
+            me.SetFishTokens(1, 2, 3, 1, 3, 2, 3);
+            hud.RefreshHotSeatNow();
+            yield return Settle(hud, 4);
+            var endTurn = hud.HotSeatRootForTests.GetComponentsInChildren<Button>(true)
+                .FirstOrDefault(b => b.name.StartsWith("Action_") && b.GetComponentInChildren<Text>() != null
+                                     && b.GetComponentInChildren<Text>().text == "End turn");
+            Assert.IsNotNull(endTurn);
+            var greenSprite = endTurn.GetComponent<Image>().sprite;
+            endTurn.interactable = false;
+            endTurn.GetComponent<ColonistDisabledButton>().Sync();
+            StringAssert.EndsWith("/Disabled", endTurn.GetComponent<Image>().sprite.name);
+            yield return Settle(hud, 2);
+            MaybeWrite(hud, "v152-full-fish-disabled-end.png");
+            endTurn.interactable = true;
+            endTurn.GetComponent<ColonistDisabledButton>().Sync();
+            Assert.AreEqual(greenSprite, endTurn.GetComponent<Image>().sprite, "re-enabled End turn is green again");
+            me.SetFishTokens(3, 3);
+            hud.RefreshHotSeatNow();
+            yield return Settle(hud, 4);
+
             int wood = me.Hand.Wood;
-            Named(root, RunHudController.FishChipName).onClick.Invoke();
+            Named(hud.HotSeatRootForTests, RunHudController.FishChipName).onClick.Invoke();
             yield return Settle(hud, 3);
             Named(hud.HotSeatRootForTests, "FishSpend_4").onClick.Invoke();
             yield return Settle(hud, 3);

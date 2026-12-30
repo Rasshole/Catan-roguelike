@@ -133,6 +133,7 @@ namespace CatanRoguelike.Core.Save
                 LevelUpsTaken = state.LevelUpsTaken,
                 LastLevelUpDay = state.LastLevelUpDay,
                 PioneerFreeRoadAvailable = state.PioneerFreeRoadAvailable,
+                LeaderProgress = state.LeaderProgress,
                 FreeRoadCharges = state.FreeRoadCharges,
                 FirstCityBuiltThisRun = state.FirstCityBuiltThisRun,
                 MonasteryUsed = state.MonasteryUsed,
@@ -228,6 +229,7 @@ namespace CatanRoguelike.Core.Save
             state.LevelUpsTaken = data.LevelUpsTaken;
             state.LastLevelUpDay = data.LastLevelUpDay;
             state.PioneerFreeRoadAvailable = data.PioneerFreeRoadAvailable;
+            state.LeaderProgress = data.LeaderProgress;
             state.FreeRoadCharges = data.FreeRoadCharges;
             state.FirstCityBuiltThisRun = data.FirstCityBuiltThisRun;
             state.MonasteryUsed = data.MonasteryUsed;

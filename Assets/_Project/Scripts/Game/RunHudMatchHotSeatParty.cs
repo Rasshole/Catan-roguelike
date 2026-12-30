@@ -163,25 +163,64 @@ namespace CatanRoguelike.Game
                 var rt = panel.rectTransform;
                 var ink = ColonistUiKit.TextOn(UiKitPiece.FrameMedium);
 
+                // v152: framed portrait, crest and one clearly separated ability panel.
+                var halo = CreateDisc(rt, "PortraitRing", new Color(0.62f, 0.45f, 0.20f, 0.85f), 184f);
+                halo.raycastTarget = false;
+                SetRect(halo.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -108f), new Vector2(184f, 184f));
                 var portrait = CreateImage(rt, "Portrait", ColonistRoguelikeArt.GetCivilizationPortrait(civ));
-                SetRect(portrait.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -112f), new Vector2(170f, 170f));
-                HsText(rt, "Name", def.Name, 26, new Vector2(0.5f, 1f), new Vector2(0f, -222f), new Vector2(340f, 34f),
+                SetRect(portrait.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -108f), new Vector2(176f, 176f));
+                var emblem = ColonistRoguelikeArt.GetCivilizationEmblem(civ);
+                if (emblem != null)
+                {
+                    var crest = CreateImage(rt, "Crest", emblem);
+                    crest.raycastTarget = false;
+                    SetRect(crest.rectTransform, new Vector2(0.5f, 1f), new Vector2(78f, -164f), new Vector2(60f, 60f));
+                }
+                HsText(rt, "Name", def.Name, 27, new Vector2(0.5f, 1f), new Vector2(0f, -222f), new Vector2(340f, 34f),
                     ink, FontStyle.Bold);
-                HsText(rt, "Leader", $"led by {def.LeaderName}", 17, new Vector2(0.5f, 1f), new Vector2(0f, -252f),
+                HsText(rt, "Leader", $"led by {def.LeaderName}", 17, new Vector2(0.5f, 1f), new Vector2(0f, -251f),
                     new Vector2(340f, 24f), ColonistUiKit.InkMuted, FontStyle.Italic);
-                var passive = HsText(rt, "Passive", "✦ " + MatchCivRules.Passive(civ), 18, new Vector2(0.5f, 1f),
-                    new Vector2(0f, -318f), new Vector2(320f, 92f), ink);
+
+                LeaderAbilityPanel(rt, new Vector2(0f, -357f), new Vector2(320f, 170f),
+                    LeaderAbilities.Kind(civ));
+                var passive = HsText(rt, "Passive", MatchCivRules.Passive(civ), 21, new Vector2(0.5f, 1f),
+                    new Vector2(0f, -370f), new Vector2(290f, 120f), ColonistUiKit.InkGood, FontStyle.Bold);
                 passive.horizontalOverflow = HorizontalWrapMode.Wrap;
+                passive.resizeTextForBestFit = true;
+                passive.resizeTextMinSize = 16;
+                passive.resizeTextMaxSize = 21;
                 string drawback = MatchCivRules.Drawback(civ);
-                HsText(rt, "Drawback", string.IsNullOrEmpty(drawback) ? "No drawback" : "▲ " + drawback, 16,
-                    new Vector2(0.5f, 1f), new Vector2(0f, -400f), new Vector2(320f, 60f),
+                HsText(rt, "Drawback", string.IsNullOrEmpty(drawback) ? def.Tagline : "▲ " + drawback, 16,
+                    new Vector2(0.5f, 1f), new Vector2(0f, -457f), new Vector2(320f, 24f),
                     string.IsNullOrEmpty(drawback) ? ColonistUiKit.InkMuted : new Color(0.62f, 0.16f, 0.1f, 1f),
                     FontStyle.Italic);
+                panel.gameObject.AddComponent<ButtonJuice>();
                 int seatIndex = seat.Index;
                 var c = civ;
                 HsButton(rt, "PickCiv_" + i, "Lead the " + (def.Name.StartsWith("The ") ? def.Name.Substring(4) : def.Name), new Vector2(0.5f, 0f), new Vector2(0f, 52f),
                     new Vector2(310f, 56f), true, true, () => _hotSeat.Apply(MatchCommand.PickCiv(seatIndex, c)), 19);
             }
+        }
+
+        /// <summary>v152: inset parchment panel with a dark wooden header for a leader's single ability.</summary>
+        private RectTransform LeaderAbilityPanel(RectTransform parent, Vector2 pos, Vector2 size, string kind)
+        {
+            var box = CreateImage(parent, "AbilityPanel", null);
+            box.preserveAspect = false;
+            box.raycastTarget = false;
+            if (!ColonistUiKit.Apply(box, UiKitPiece.Chip, 1f, new Color(1f, 0.97f, 0.86f, 1f)))
+                box.color = new Color(1f, 0.95f, 0.80f, 0.8f);
+            SetRect(box.rectTransform, new Vector2(0.5f, 1f), pos, size);
+            var head = CreateImage(box.rectTransform, "AbilityHeader", null);
+            head.preserveAspect = false;
+            head.raycastTarget = false;
+            if (!ColonistUiKit.Apply(head, UiKitPiece.ButtonWood, 0.8f))
+                head.color = new Color(0.36f, 0.24f, 0.14f, 1f);
+            SetRect(head.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -22f), new Vector2(size.x - 16f, 32f));
+            var label = HsText(head.rectTransform, "Label", "LEADER ABILITY  ·  " + kind, 14, new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(size.x - 28f, 28f), ColonistUiKit.Cream, FontStyle.Bold);
+            label.raycastTarget = false;
+            return box.rectTransform;
         }
 
         // ---------- seat strip leader ----------

@@ -7,80 +7,37 @@ using CatanRoguelike.Core.Yield;
 namespace CatanRoguelike.Core.Civilizations
 {
     /// <summary>
-    /// Every civilization rule hook (human player only; the AI has no civilization). Each method is a
-    /// pure function of the state so the rules are unit-testable without the controller.
+    /// v152: one small civilization ability per leader (human player only; the AI has no civilization).
+    /// Legacy runs that picked one of the four archetypes use the matching small ability.
     /// </summary>
     public static class CivilizationRules
     {
         public const int MerchantBankRate = 3;
-        public const int RaiderBankRate = 5;
-        public const int ShepherdStartWool = 2;
+
+        public static CivilizationId Effective(GameState state)
+        {
+            if (state == null) return CivilizationId.None;
+            return state.Civilization != CivilizationId.None ? state.Civilization : LeaderAbilities.ForLegacy(state.Leader);
+        }
 
         public static bool Is(GameState state, PlayerId player, CivilizationId id) =>
             state != null && player == PlayerId.Human && state.Civilization == id;
 
-        /// <summary>Per-hit yield change on a producing hex of <paramref name="resource"/>.</summary>
-        public static int HexYieldDeltaPerHit(GameState state, PlayerId player, ResourceType resource)
-        {
-            if (player != PlayerId.Human || state == null)
-                return 0;
-            switch (state.Civilization)
-            {
-                case CivilizationId.HighlandClans:
-                    if (resource == ResourceType.Stone) return 1;
-                    if (resource == ResourceType.Sheep) return -1;
-                    return 0;
-                case CivilizationId.ShepherdKingdom:
-                    return resource == ResourceType.Sheep ? 1 : 0;
-                default:
-                    return 0;
-            }
-        }
+        private static bool Has(GameState state, PlayerId player, CivilizationId id) =>
+            state != null && player == PlayerId.Human && Effective(state) == id;
 
-        /// <summary>Production that comes from the dice sums themselves (Forest Folk on 2 and 12).</summary>
-        public static ResourceBundle DiceBonus(GameState state, PlayerId player, IReadOnlyList<int> diceRolls)
-        {
-            var bonus = ResourceBundle.Zero;
-            if (!Is(state, player, CivilizationId.ForestFolk) || diceRolls == null)
-                return bonus;
+        // v152: the old per-hit and dice production bonuses are gone.
+        public static int HexYieldDeltaPerHit(GameState state, PlayerId player, ResourceType resource) => 0;
 
-            int forests = CountBorderedHexes(state, player, ResourceType.Wood);
-            foreach (int roll in diceRolls)
-            {
-                if (roll == 2 || roll == 12)
-                    bonus.Add(ResourceType.Wood, Math.Max(1, forests));
-            }
-
-            return bonus;
-        }
+        public static ResourceBundle DiceBonus(GameState state, PlayerId player, IReadOnlyList<int> diceRolls) =>
+            ResourceBundle.Zero;
 
         /// <summary>Applies the 7-roll civilization effects; returns a log line (or null).</summary>
         public static string OnSevenRolled(GameState state, Random random)
         {
             if (state == null)
                 return null;
-            if (state.Civilization == CivilizationId.Brickwrights)
-            {
-                var inv = state.PlayerInventory;
-                inv.Add(ResourceType.Brick, 1);
-                state.PlayerInventory = inv;
-                return "Brickwrights: +1 Brick from the kilns.";
-            }
-
-            if (state.Civilization == CivilizationId.MerchantRepublic)
-            {
-                // v132 drawback: a pirate tariff on the shipping lanes.
-                var me = state.PlayerInventory;
-                var owned = ResourceTypes.Productive.Where(r => me[r] > 0).ToList();
-                if (owned.Count == 0)
-                    return "Pirate tariff: your warehouses were empty.";
-                var pick = owned[random != null ? random.Next(owned.Count) : 0];
-                me.Set(pick, me[pick] - 1);
-                state.PlayerInventory = me;
-                return $"Pirate tariff: lost 1 {Events.EventText.ResourceName(pick)}.";
-            }
-
-            if (state.Civilization == CivilizationId.NorthernRaiders)
+            if (Has(state, PlayerId.Human, CivilizationId.NorthernRaiders) && state.LeaderProgress < 2)
             {
                 var ai = state.AiInventory;
                 var owned = ResourceTypes.Productive.Where(r => ai[r] > 0).ToList();
@@ -92,6 +49,7 @@ namespace CatanRoguelike.Core.Civilizations
                 var me = state.PlayerInventory;
                 me.Add(pick, 1);
                 state.PlayerInventory = me;
+                state.LeaderProgress++;
                 return $"Raiders plundered 1 {Events.EventText.ResourceName(pick)}.";
             }
 
@@ -103,64 +61,58 @@ namespace CatanRoguelike.Core.Civilizations
         {
             if (player != PlayerId.Human || state == null)
                 return cost;
-            switch (state.Civilization)
-            {
-                case CivilizationId.SteppeNomads:
-                    if (isSettlement) cost.Brick = 0;
-                    if (isCity) cost.Stone += 1;
-                    break;
-                case CivilizationId.ShepherdKingdom:
-                    if (isCity) cost.Wheat += 1;
-                    break;
-                case CivilizationId.Brickwrights:
-                    if (isRoad) cost.Wood = 0;
-                    break;
-                case CivilizationId.Academy:
-                    if (isSettlement) cost.Wheat += 1;
-                    break;
-            }
-
+            var civ = Effective(state);
+            if (isRoad) cost = LeaderAbilities.Road(civ, state.LeaderProgress, cost);
+            if (isSettlement) cost = LeaderAbilities.Settlement(civ, state.LeaderProgress, cost);
+            if (isCity && civ == CivilizationId.HighlandClans && !state.FirstCityBuiltThisRun
+                && state.Board.CountBuildings(player, BuildingType.City) == 0)
+                cost.Stone = Math.Max(0, cost.Stone - 1);
             return cost;
         }
 
+        /// <summary>Advances this leader's counter after a successful post-setup build.</summary>
+        public static void RecordBuild(GameState state, PlayerId player, bool isSettlement, bool isRoad)
+        {
+            if (player != PlayerId.Human || state == null) return;
+            var civ = Effective(state);
+            if ((isRoad && (civ == CivilizationId.ForestFolk || civ == CivilizationId.Brickwrights))
+                || (isSettlement && civ == CivilizationId.SteppeNomads))
+                state.LeaderProgress++;
+        }
+
         /// <summary>The no-port bank rate for the player (4:1 unless the civilization changes it).</summary>
-        public static int BaseBankRate(GameState state, PlayerId player, int defaultRate)
+        public static int BaseBankRate(GameState state, PlayerId player, int defaultRate) => defaultRate;
+
+        public static int BankRate(GameState state, PlayerId player, ResourceType give, int defaultRate)
         {
-            if (player != PlayerId.Human || state == null)
+            if (state == null || player != PlayerId.Human)
                 return defaultRate;
-            return state.Civilization switch
-            {
-                CivilizationId.MerchantRepublic => Math.Min(defaultRate, MerchantBankRate),
-                CivilizationId.NorthernRaiders => Math.Max(defaultRate, RaiderBankRate),
-                _ => defaultRate
-            };
+            var trade = LeaderAbilities.TradeResource(Effective(state), FishermenRules.IsEnabled(state));
+            return trade.HasValue && trade.Value == give ? Math.Min(defaultRate, MerchantBankRate) : defaultRate;
         }
 
-        public static int ExtraNightDraws(GameState state) =>
-            state != null && state.Civilization == CivilizationId.Academy ? 1 : 0;
-
-        public static int FishCost(GameState state, PlayerId player, FishermenSpendAction action)
+        /// <summary>Academy: one extra card every third night. Called once per night.</summary>
+        public static int ExtraNightDraws(GameState state)
         {
-            int cost = FishermenRules.GetFishCost(action);
-            return Is(state, player, CivilizationId.SeaFolk) ? Math.Max(1, cost - 1) : cost;
+            if (state == null || state.Civilization != CivilizationId.Academy)
+                return 0;
+            state.LeaderProgress++;
+            return state.LeaderProgress % 3 == 0 ? 1 : 0;
         }
 
-        /// <summary>Sea Folk: +1 fish on every production in which their grounds caught anything.</summary>
-        public static int FishCatchBonus(GameState state, PlayerId player, int caught) =>
-            caught > 0 && Is(state, player, CivilizationId.SeaFolk) ? 1 : 0;
+        public static int FishCost(GameState state, PlayerId player, FishermenSpendAction action) =>
+            FishermenRules.GetFishCost(action);
 
-        public static bool IgnoresRobber(GameState state, PlayerId player) =>
-            Is(state, player, CivilizationId.SunKingdom);
+        public static int FishCatchBonus(GameState state, PlayerId player, int caught) => 0;
 
-        /// <summary>One-time bonus when the civilization is chosen.</summary>
+        /// <summary>No leader ignores the robber completely any more.</summary>
+        public static bool IgnoresRobber(GameState state, PlayerId player) => false;
+
+        /// <summary>v152: no civilization starts with extra resources.</summary>
         public static void ApplyStartBonus(GameState state)
         {
-            if (state.Civilization == CivilizationId.ShepherdKingdom)
-            {
-                var inv = state.PlayerInventory;
-                inv.Add(ResourceType.Sheep, ShepherdStartWool);
-                state.PlayerInventory = inv;
-            }
+            if (state != null)
+                state.LeaderProgress = 0;
         }
 
         internal static int CountBorderedHexes(GameState state, PlayerId player, ResourceType resource)

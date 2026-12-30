@@ -125,6 +125,8 @@ namespace CatanRoguelike.Core.Match
 
         // ---- v136 party rules ----
         public CivilizationId Civilization { get; set; }
+        /// <summary>v152: progress of this seat's leader ability (builds, cards or raids).</summary>
+        public int LeaderProgress { get; set; }
         public List<CivilizationId> CivOffer { get; set; } = new();
         public List<MatchQuestId> QuestOffer { get; set; } = new();
         public List<MatchTraitId> TraitOffer { get; set; } = new();
@@ -364,7 +366,7 @@ namespace CatanRoguelike.Core.Match
                     .Append(':').Append(string.Join(",", EventDeck.Select(c => (int)c)))
                     .Append(':').Append(SevensRolled).Append('|');
                 foreach (var s in Seats)
-                    sb.Append($"Q{s.Index}:{(int)s.Civilization},{(int)s.Quest},{(int)s.Trait},{(s.QuestDone ? 1 : 0)},"
+                    sb.Append($"Q{s.Index}:{(int)s.Civilization},L{s.LeaderProgress},{(int)s.Quest},{(int)s.Trait},{(s.QuestDone ? 1 : 0)},"
                               + $"{s.PlayerTrades},{s.BankTradesThisTurn},{s.ProspectorRound},{(s.HasTakenFirstTurn ? 1 : 0)},{(s.HeadStartCardSkipped ? 1 : 0)},{s.HarbourPilotPicks},"
                               + $"{string.Join(".", s.CivOffer.Select(c => (int)c))}/{string.Join(".", s.QuestOffer.Select(c => (int)c))}/"
                               + $"{string.Join(".", s.TraitOffer.Select(c => (int)c))};");

@@ -183,6 +183,7 @@ namespace CatanRoguelike.Core
 
             State.Board.VertexBuildings[vertex] = (BuildingType.Settlement, player);
             _lastPlacedSettlement = vertex;
+            if (!setup) CivilizationRules.RecordBuild(State, player, isSettlement: true, isRoad: false);
 
             if (grantSetupBonus)
             {
@@ -214,8 +215,7 @@ namespace CatanRoguelike.Core
                 return false;
 
             bool freeRoad = !setup && player == PlayerId.Human && (
-                State.PendingCard == CardId.RoadBuilder && State.FreeRoadCharges > 0
-                || LeaderTraits.HasArchetypePassive(State, LeaderId.Pioneer) && State.PioneerFreeRoadAvailable);
+                State.PendingCard == CardId.RoadBuilder && State.FreeRoadCharges > 0);
 
             ResourceBundle paidCost = ResourceBundle.Zero;
             if (!setup && !freeRoad)
@@ -228,6 +228,7 @@ namespace CatanRoguelike.Core
             }
 
             State.Board.Roads[edge] = player;
+            if (!setup) CivilizationRules.RecordBuild(State, player, isSettlement: false, isRoad: true);
 
             if (freeRoad)
             {
@@ -526,7 +527,7 @@ namespace CatanRoguelike.Core
 
         public void BeginNight()
         {
-            State.PioneerFreeRoadAvailable = LeaderTraits.HasArchetypePassive(State, LeaderId.Pioneer);
+            State.PioneerFreeRoadAvailable = false;
             State.Phase = GamePhase.NightRoll;
 
             int act = ActProgression.GetAct(State.Board.DayNumber);
@@ -948,10 +949,8 @@ namespace CatanRoguelike.Core
         {
             if (player != PlayerId.Human) return baseCost;
 
-            // Master Builder: 25% off (0.75). Architect passive adds 10 pts → 35% off (0.65).
+            // Master Builder: 25% off (0.75).
             float discount = State.PendingCard == CardId.MasterBuilder ? 0.75f : 1f;
-            if (LeaderTraits.HasArchetypePassive(State, LeaderId.Architect) && State.PendingCard == CardId.MasterBuilder)
-                discount = 0.65f;
 
             if (discount >= 1f) return baseCost;
 

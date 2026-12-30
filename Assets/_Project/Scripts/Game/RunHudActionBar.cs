@@ -136,6 +136,8 @@ namespace CatanRoguelike.Game
                 label.fontSize = ColonistPresentation.IsActive ? 22 : 18;
                 label.fontStyle = ColonistPresentation.IsActive ? FontStyle.Bold : FontStyle.Normal;
             }
+            if (ColonistPresentation.IsActive)
+                ColonistDisabledButton.Attach(_endTurnPinned);
             _endTurnPinned.onClick.AddListener(() =>
             {
                 if (_controller != null)

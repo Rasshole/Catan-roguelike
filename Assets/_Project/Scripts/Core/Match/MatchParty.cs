@@ -353,73 +353,33 @@ namespace CatanRoguelike.Core.Match
         }
     }
 
-    /// <summary>
-    /// v136: the ten civilizations as pass-and-play rules. Most mirror the single-player passive; Sea Folk and the
-    /// Academy are adapted (no fish / night cycle in a match) — the pick card shows <see cref="Passive"/>.
-    /// </summary>
+    /// <summary>v152: the ten civilizations as pass-and-play rules; one small ability each (see <see cref="LeaderAbilities"/>).</summary>
     public static class MatchCivRules
     {
-        public static string Passive(CivilizationId civ) => civ switch
-        {
-            CivilizationId.SeaFolk => "Start with 1 Lumber and 1 Brick. Bank trades are 3:1, and every harbour you own trades any resource at 2:1.",
-            CivilizationId.ForestFolk => "On a 2 or 12, take 1 Lumber per forest you border (at least 1).",
-            CivilizationId.MerchantRepublic => "Bank trades are 3:1 without a harbour, and your first bank trade each turn is 2:1.",
-            CivilizationId.SteppeNomads => "Settlements cost no Brick.",
-            CivilizationId.HighlandClans => "Mountains give +1 Ore per hit.",
-            CivilizationId.ShepherdKingdom => "Start with 2 Wool. Pastures give +1 Wool per hit.",
-            CivilizationId.Brickwrights => "Roads cost no Lumber.",
-            CivilizationId.Academy => "Development cards cost no Grain.",
-            CivilizationId.NorthernRaiders => "On every 7 you roll — or any 7 that finds a rival holding 7 or more cards — steal 1 card from the richest opponent.",
-            CivilizationId.SunKingdom => "The robber never blocks your production, and nobody can rob you while you hold 4 or fewer cards.",
-            _ => ""
-        };
+        public static string Passive(CivilizationId civ) => LeaderAbilities.Describe(civ);
 
-        public static string Drawback(CivilizationId civ) => civ switch
-        {
-            CivilizationId.SteppeNomads => "Development cards cost 1 extra Ore.",
-            CivilizationId.Academy => "Settlements cost 1 extra Grain.",
-            CivilizationId.Brickwrights => "Development cards cost 1 extra Grain.",
-            _ => ""
-        };
+        public static string Drawback(CivilizationId civ) => "";
 
-        public static ResourceBundle RoadCost(CivilizationId civ, MatchTraitId trait)
-        {
-            var c = MatchController.RoadCost;
-            if (civ == CivilizationId.Brickwrights) c.Set(ResourceType.Wood, 0);
-            return c;
-        }
+        public static ResourceBundle RoadCost(CivilizationId civ, MatchTraitId trait, int progress = 0) =>
+            LeaderAbilities.Road(civ, progress, MatchController.RoadCost);
 
-        public static ResourceBundle SettlementCost(CivilizationId civ, MatchTraitId trait)
-        {
-            var c = MatchController.SettlementCost;
-            if (civ == CivilizationId.SteppeNomads) c.Set(ResourceType.Brick, 0);
-            if (civ == CivilizationId.Academy) c.Add(ResourceType.Wheat, 1);
-            return c;
-        }
+        public static ResourceBundle SettlementCost(CivilizationId civ, MatchTraitId trait, int progress = 0) =>
+            LeaderAbilities.Settlement(civ, progress, MatchController.SettlementCost);
 
         public static ResourceBundle CityCost(CivilizationId civ, MatchTraitId trait)
         {
-            var c = MatchController.CityCost;
-            return c;
+            return MatchController.CityCost;
         }
 
-        public static ResourceBundle DevCardCost(CivilizationId civ, MatchTraitId trait)
+        public static ResourceBundle DevCardCost(CivilizationId civ, MatchTraitId trait, int progress = 0)
         {
             var c = MatchController.DevCardCost;
-            if (civ == CivilizationId.Academy) c.Set(ResourceType.Wheat, 0);
-            if (civ == CivilizationId.SteppeNomads) c.Add(ResourceType.Stone, 1);
-            if (civ == CivilizationId.Brickwrights) c.Add(ResourceType.Wheat, 1);
+            if (civ == CivilizationId.Academy && progress < 2) c.Wheat = Math.Max(0, c.Wheat - 1);
             if (trait == MatchTraitId.Quartermaster) c.Set(ResourceType.Sheep, 0);
             return c;
         }
 
         /// <summary>Cards one building collects from one hit on a <paramref name="resource"/> hex.</summary>
-        public static int HitAmount(CivilizationId civ, ResourceType resource, int baseAmount)
-        {
-            int amount = baseAmount;
-            if (civ == CivilizationId.HighlandClans && resource == ResourceType.Stone) amount++;
-            if (civ == CivilizationId.ShepherdKingdom && resource == ResourceType.Sheep) amount++;
-            return Math.Max(0, amount);
-        }
+        public static int HitAmount(CivilizationId civ, ResourceType resource, int baseAmount) => Math.Max(0, baseAmount);
     }
 }

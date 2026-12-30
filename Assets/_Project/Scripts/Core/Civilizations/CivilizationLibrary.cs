@@ -33,7 +33,7 @@ namespace CatanRoguelike.Core.Civilizations
 
         public bool HasDrawback => !string.IsNullOrEmpty(Drawback);
         /// <summary>v135: this civ's own leader passive (unique per civ, see <see cref="LeaderTraits"/>).</summary>
-        public string LeaderAbility => LeaderTraits.Get(Id)?.Description ?? LeaderLibrary.Get(Leader).PassiveDescription;
+        public string LeaderAbility => Passive;
         /// <summary>v135: title of the leader passive (e.g. "The Tidecaller").</summary>
         public string LeaderTitle => LeaderTraits.Get(Id)?.Title ?? LeaderLibrary.Get(Leader).Name;
 
@@ -58,43 +58,43 @@ namespace CatanRoguelike.Core.Civilizations
         public static readonly IReadOnlyList<CivilizationDefinition> Pool = new[]
         {
             new CivilizationDefinition(CivilizationId.SeaFolk, "The Sea Folk", "Children of the tide",
-                "+1 fish whenever your fishing grounds catch. Fish-shop actions cost 1 fish less.",
+                LeaderAbilities.Describe(CivilizationId.SeaFolk, singlePlayer: true),
                 "", "SeaFolk",
                 LeaderId.Merchant, "Tide-Queen Maren", ""),
             new CivilizationDefinition(CivilizationId.ForestFolk, "The Forest Folk", "Keepers of the old wood",
-                "When a 2 or 12 is rolled, gain 1 Lumber per forest you border (at least 1).",
+                LeaderAbilities.Describe(CivilizationId.ForestFolk, singlePlayer: true),
                 "", "ForestFolk",
                 LeaderId.Pioneer, "Warden Elm", "Pioneer"),
             new CivilizationDefinition(CivilizationId.MerchantRepublic, "Merchant Republic", "Every coin finds a purse",
-                "Bank trades are 3:1 everywhere (2:1 ports still apply).",
-                "Whenever a 7 is rolled, lose 1 random resource (pirate tariff).", "MerchantRepublic",
+                LeaderAbilities.Describe(CivilizationId.MerchantRepublic, singlePlayer: true),
+                "", "MerchantRepublic",
                 LeaderId.Merchant, "Doge Valerio", "Merchant"),
             new CivilizationDefinition(CivilizationId.SteppeNomads, "Steppe Nomads", "Home is where the herd rests",
-                "Settlements cost no Brick.",
-                "Cities cost 1 more Ore.", "SteppeNomads",
+                LeaderAbilities.Describe(CivilizationId.SteppeNomads, singlePlayer: true),
+                "", "SteppeNomads",
                 LeaderId.Pioneer, "Khan Temur", ""),
             new CivilizationDefinition(CivilizationId.HighlandClans, "Highland Clans", "Born under the peaks",
-                "Mountains yield +1 Ore per hit.",
-                "Pastures yield 1 less Wool per hit.", "HighlandClans",
+                LeaderAbilities.Describe(CivilizationId.HighlandClans, singlePlayer: true),
+                "", "HighlandClans",
                 LeaderId.Warlord, "Chieftain Brann", ""),
             new CivilizationDefinition(CivilizationId.ShepherdKingdom, "Shepherd Kingdom", "Wool is wealth",
-                "Start with 2 extra Wool. Pastures yield +1 Wool per hit.",
-                "Cities cost 1 more Wheat.", "ShepherdKingdom",
+                LeaderAbilities.Describe(CivilizationId.ShepherdKingdom, singlePlayer: true),
+                "", "ShepherdKingdom",
                 LeaderId.Pioneer, "Queen Elsbeth", ""),
             new CivilizationDefinition(CivilizationId.Brickwrights, "The Brickwrights", "Kiln-fire and mortar",
-                "Roads cost no Lumber. Whenever a 7 is rolled, gain 1 Brick.",
+                LeaderAbilities.Describe(CivilizationId.Brickwrights, singlePlayer: true),
                 "", "Brickwrights",
                 LeaderId.Architect, "Master Mason Orrin", "Architect"),
             new CivilizationDefinition(CivilizationId.Academy, "The Academy", "Knowledge is power",
-                "Draw 1 extra card every night.",
-                "Settlements cost 1 more Wheat.", "Academy",
+                LeaderAbilities.Describe(CivilizationId.Academy, singlePlayer: true),
+                "", "Academy",
                 LeaderId.Architect, "Rector Sophia", ""),
             new CivilizationDefinition(CivilizationId.NorthernRaiders, "Northern Raiders", "The longships are coming",
-                "Whenever a 7 is rolled, steal 1 random resource from your opponent.",
-                "Bank trades without a port are 5:1.", "NorthernRaiders",
+                LeaderAbilities.Describe(CivilizationId.NorthernRaiders, singlePlayer: true),
+                "", "NorthernRaiders",
                 LeaderId.Warlord, "Jarl Hakon", "Warlord"),
             new CivilizationDefinition(CivilizationId.SunKingdom, "Sun Kingdom", "Blessed by the noon sun",
-                "The robber never blocks your production.",
+                LeaderAbilities.Describe(CivilizationId.SunKingdom, singlePlayer: true),
                 "", "SunKingdom",
                 LeaderId.Merchant, "Sun King Amaru", "")
         };

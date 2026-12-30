@@ -502,3 +502,9 @@ Still open:
 - **Alliances (DECIDED: parked):** a 2-day pact with escrowed collateral: no robber against each other, and 1:1 trades between the pair.
 - **Betrayal (DECIDED: parked):** breaking a pact early forfeits the collateral but grants a one-off bonus, announced publicly.
 - These build on the v1 primitives (escrow from bounties, attribution from sabotage), so they are cheap to add once v1 has been playtested.
+
+## v152: smaller civilization leader abilities (current)
+
+The current civilization leader abilities are listed in [civilizations-and-events.md](civilizations-and-events.md).
+They replace the stronger civilization passives, drawbacks and stacked single-player leader traits described in earlier sections.
+Party traits and secret quests are unchanged.

@@ -31,11 +31,16 @@ namespace CatanRoguelike.Tests
         [Test]
         public void Loopback_IslandsMap_CoversShipsAndStaysPrivate()
         {
-            var (log, hash) = ReferenceLog(4, 1451, MapSize.Islands);
+            int seed = 1451;
+            var (log, hash) = ReferenceLog(4, seed, MapSize.Islands);
+            // v152: leader balance changed game flow; find a nearby deterministic Islands game with ships.
+            while (!log.Any(c => c.Type == MatchCommandType.BuildShip || c.Type == MatchCommandType.MoveShip
+                                 || c.Type == MatchCommandType.MovePirate) && seed < 1461)
+                (log, hash) = ReferenceLog(4, ++seed, MapSize.Islands);
             Assert.IsTrue(log.Any(c => c.Type == MatchCommandType.BuildShip || c.Type == MatchCommandType.MoveShip
                                        || c.Type == MatchCommandType.MovePirate),
-                "the Islands reference game should involve ships or the pirate (seed 1451)");
-            PlayOverLoopback(4, 1451, MapSize.Islands, log, hash);
+                $"the Islands reference game should involve ships or the pirate (seed {seed})");
+            PlayOverLoopback(4, seed, MapSize.Islands, log, hash);
         }
 
         [Test]

@@ -85,8 +85,8 @@ namespace CatanRoguelike.Tests
             var deal = new ShopDeal(ResourceType.Wood, ShopGenerator.BaseTradeRate, ResourceType.Brick, 1);
             var breakdown = ShopDealPricing.Analyze(state, PlayerId.Human, deal);
 
-            Assert.AreEqual(3, breakdown.EffectiveGive);
-            Assert.AreEqual(ShopPriceReasonKind.Leader, breakdown.Reason);
+            Assert.AreEqual(4, breakdown.EffectiveGive, "v152: The Merchant trades Grain 3:1 with the bank instead");
+            Assert.AreEqual(ShopPriceReasonKind.Base, breakdown.Reason);
         }
 
         [Test]

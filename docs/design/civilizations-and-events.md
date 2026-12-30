@@ -35,26 +35,33 @@ The chosen civilization appears in the "You" player panel as its emblem plus a s
 
 ### The civilizations
 
-| Civilization | Passive | Drawback | Hook |
-|---|---|---|---|
-| **The Sea Folk** | +1 fish whenever your fishing grounds catch anything. Every fish-shop action costs 1 fish less (minimum 1). | none | `FishCatchBonus`, `FishCost` |
-| **The Forest Folk** | When a 2 or 12 is rolled, gain 1 Lumber per forest you border (at least 1). | none | `DiceBonus` |
-| **Merchant Republic** | Bank trades are 3:1 everywhere. 2:1 ports still apply. | Whenever a 7 is rolled, lose 1 random resource (pirate tariff, added in v132). | `BaseBankRate`, `OnSevenRolled` |
-| **Steppe Nomads** | Settlements cost no Brick. | Cities cost 1 more Ore. | `ApplyCostModifiers` |
-| **Highland Clans** | Mountains yield +1 Ore per hit. | Pastures yield 1 less Wool per hit (floored at 0). | `HexYieldDeltaPerHit` |
-| **Shepherd Kingdom** | Start with 2 extra Wool. Pastures yield +1 Wool per hit. | Cities cost 1 more Wheat. | `ApplyStartBonus`, `HexYieldDeltaPerHit`, `ApplyCostModifiers` |
-| **The Brickwrights** | Roads cost no Lumber. Whenever a 7 is rolled, gain 1 Brick. | none | `ApplyCostModifiers`, `OnSevenRolled` |
-| **The Academy** | Draw 1 extra card every night. | Settlements cost 1 more Wheat. | `ExtraNightDraws`, `ApplyCostModifiers` |
-| **Northern Raiders** | Whenever a 7 is rolled, steal 1 random resource from the opponent. | Bank trades without a port are 5:1. | `OnSevenRolled`, `BaseBankRate` |
-| **Sun Kingdom** | The robber never blocks your production. | none | `IgnoresRobber` (through `ModifierService.IsRobberBlocking`) |
+v152: each civilization leader has exactly one small ability, in single-player (`GameController`) and in
+pass-and-play / online (`Core/Match`). There are no stacked second passives and no drawbacks.
+The text lives in `Assets/_Project/Scripts/Core/Civilizations/LeaderAbilities.cs`. Separate party traits and secret
+quests are unchanged.
 
+| Civilization | Single-player | Pass-and-play / online |
+|---|---|---|
+| **The Sea Folk** | Each morning, draw 1 random fish token (max 7 held). No Fishermen: bank trades Lumber at 3:1. | The same, at the start of each turn. |
+| **The Forest Folk** | Every second road built after setup costs 1 less Lumber. | Same. |
+| **Merchant Republic** | Trade Grain with the bank at 3:1 without a harbour. | Same. |
+| **Steppe Nomads** | The first two settlements after setup cost 1 less Brick. | Same. |
+| **Highland Clans** | The first city costs 1 less Ore. | Same. |
+| **Shepherd Kingdom** | Trade Wool with the bank at 3:1 without a harbour. | Same. |
+| **The Brickwrights** | Every second road built after setup costs 1 less Brick. | Same. |
+| **The Academy** | Every third night, draw 1 extra card. | The first two purchased development cards cost 1 less Grain. |
+| **Northern Raiders** | Twice per game, when a 7 is rolled, steal 1 random resource from the opponent. | Twice per game, when you roll a 7, steal from the opponent with the most resource cards. |
+| **Sun Kingdom** | If the robber blocks your city on a matching roll, gain 1 of that resource, once per morning at most. | The same, once per roll at most. |
+
+Legacy single-player runs without a civilization use the matching ability: Merchant → Merchant Republic,
+Pioneer → Forest Folk, Warlord → Northern Raiders, Architect → Highland Clans.
+Limited-use progress is `LeaderProgress`, which is saved in single-player and hashed and sent in online views.
 ### Where the hooks are wired
 
-- **Build costs:** `ModifierService.ApplyLeaderCostModifiers` ends in `CivilizationRules.ApplyCostModifiers`.
-- **Bank rate:** `BankTradeCalculator.GetGiveRateForResource` uses the civilization base rate when you have no port.
-- **Production:** `ProductionCalculator` applies the per-hit deltas.
-- **Night, sevens and fishing:** `GameController` handles the dice bonus, the 7-roll effects, the extra night draws and the fish catch bonus.
-- **Fish shop:** `FishermenFishActions` and the fish panel use `CivilizationRules.FishCost`, so the displayed costs follow the civilization.
+- **Build costs:** `ModifierService.ApplyLeaderCostModifiers` ends in `CivilizationRules.ApplyCostModifiers`; matches use `MatchCivRules`.
+- **Bank rate:** `BankTradeCalculator.GetGiveRateForResource` uses `CivilizationRules.BankRate` when you have no port.
+- **Production and the robber:** every civilization is blocked by the robber; `ProductionCalculator` adds the Sun Kingdom's limited city yield.
+- **Morning, night and sevens:** `GameController` calls `LeaderTraits.OnMorning`, `CivilizationRules.ExtraNightDraws` and `CivilizationRules.OnSevenRolled`.
 
 ## Events
 

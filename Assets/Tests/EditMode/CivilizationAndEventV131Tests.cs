@@ -172,7 +172,7 @@ namespace CatanRoguelike.Tests
         {
             var state = CreateState(CivilizationId.ShepherdKingdom);
             CivilizationRules.ApplyStartBonus(state);
-            Assert.AreEqual(CivilizationRules.ShepherdStartWool, state.PlayerInventory.Sheep);
+            Assert.AreEqual(0, state.PlayerInventory.Total, "v152: no starting Wool");
 
             var other = CreateState(CivilizationId.SeaFolk);
             CivilizationRules.ApplyStartBonus(other);
@@ -188,10 +188,10 @@ namespace CatanRoguelike.Tests
         [Test]
         public void Nomads_SettlementsNoBrick_CitiesOneMoreOre()
         {
-            Assert.AreEqual(0, Cost(CivilizationId.SteppeNomads, BalanceConfig.SettlementCost, true, false, false).Brick);
-            Assert.AreEqual(BalanceConfig.SettlementCost.Wood,
-                Cost(CivilizationId.SteppeNomads, BalanceConfig.SettlementCost, true, false, false).Wood);
-            Assert.AreEqual(BalanceConfig.CityCost.Stone + 1,
+            var first = Cost(CivilizationId.SteppeNomads, BalanceConfig.SettlementCost, true, false, false);
+            Assert.AreEqual(BalanceConfig.SettlementCost.Brick - 1, first.Brick);
+            Assert.AreEqual(BalanceConfig.SettlementCost.Wood, first.Wood);
+            Assert.AreEqual(BalanceConfig.CityCost.Stone,
                 Cost(CivilizationId.SteppeNomads, BalanceConfig.CityCost, false, true, false).Stone);
         }
 
@@ -199,16 +199,16 @@ namespace CatanRoguelike.Tests
         public void Brickwrights_RoadsNoLumber()
         {
             var cost = Cost(CivilizationId.Brickwrights, BalanceConfig.RoadCost, false, false, true);
-            Assert.AreEqual(0, cost.Wood);
+            Assert.AreEqual(BalanceConfig.RoadCost.Wood, cost.Wood);
             Assert.AreEqual(BalanceConfig.RoadCost.Brick, cost.Brick);
         }
 
         [Test]
         public void Shepherd_CitiesOneMoreWheat_Academy_SettlementsOneMoreWheat()
         {
-            Assert.AreEqual(BalanceConfig.CityCost.Wheat + 1,
+            Assert.AreEqual(BalanceConfig.CityCost.Wheat,
                 Cost(CivilizationId.ShepherdKingdom, BalanceConfig.CityCost, false, true, false).Wheat);
-            Assert.AreEqual(BalanceConfig.SettlementCost.Wheat + 1,
+            Assert.AreEqual(BalanceConfig.SettlementCost.Wheat,
                 Cost(CivilizationId.Academy, BalanceConfig.SettlementCost, true, false, false).Wheat);
         }
 
@@ -223,9 +223,11 @@ namespace CatanRoguelike.Tests
         public void CostModifiers_FlowThroughModifierService()
         {
             var state = CreateState(CivilizationId.Brickwrights);
+            state.LeaderProgress = 1;
             var cost = ModifierService.ApplyLeaderCostModifiers(state, PlayerId.Human, BalanceConfig.RoadCost,
                 isSettlement: false, isCity: false, isRoad: true);
-            Assert.AreEqual(0, cost.Wood);
+            Assert.AreEqual(BalanceConfig.RoadCost.Brick - 1, cost.Brick);
+            Assert.AreEqual(BalanceConfig.RoadCost.Wood, cost.Wood);
         }
 
         // ---------------- trade ----------------
@@ -234,16 +236,16 @@ namespace CatanRoguelike.Tests
         public void Merchant_BankRateIsThree_RaidersFive_DefaultFour()
         {
             var resource = ResourceType.Wheat;
-            int Rate(CivilizationId civ)
+            int Rate(CivilizationId civ, ResourceType r)
             {
                 var state = CreateState(civ);
                 state.Ports.Clear();
-                return BankTradeCalculator.GetGiveRateForResource(state, PlayerId.Human, resource);
+                return BankTradeCalculator.GetGiveRateForResource(state, PlayerId.Human, r);
             }
 
-            Assert.AreEqual(BankTradeCalculator.BankRate, Rate(CivilizationId.None));
-            Assert.AreEqual(CivilizationRules.MerchantBankRate, Rate(CivilizationId.MerchantRepublic));
-            Assert.AreEqual(CivilizationRules.RaiderBankRate, Rate(CivilizationId.NorthernRaiders));
+            Assert.AreEqual(3, Rate(CivilizationId.MerchantRepublic, resource));
+            Assert.AreEqual(BankTradeCalculator.BankRate, Rate(CivilizationId.MerchantRepublic, ResourceType.Wood));
+            Assert.AreEqual(BankTradeCalculator.BankRate, Rate(CivilizationId.NorthernRaiders, resource));
         }
 
         [Test]
@@ -268,9 +270,8 @@ namespace CatanRoguelike.Tests
             int baseOre = ProduceOn(baseline, stone).Stone;
             int civOre = ProduceOn(highland, stone).Stone;
             Assert.Greater(baseOre, 0);
-            Assert.AreEqual(baseOre + 2, civOre, "+1 ore per settlement hit (two settlements)");
-
-            Assert.AreEqual(-1, CivilizationRules.HexYieldDeltaPerHit(highland, PlayerId.Human, ResourceType.Sheep));
+            Assert.AreEqual(baseOre, civOre, "v152: no extra ore per hit");
+            Assert.AreEqual(0, CivilizationRules.HexYieldDeltaPerHit(highland, PlayerId.Human, ResourceType.Sheep));
             Assert.AreEqual(0, CivilizationRules.HexYieldDeltaPerHit(highland, PlayerId.Ai, ResourceType.Stone));
         }
 
@@ -283,23 +284,15 @@ namespace CatanRoguelike.Tests
             PlaceTwoSettlementsOnHex(baseline.Board, pasture, PlayerId.Human);
             PlaceTwoSettlementsOnHex(shepherd.Board, pasture, PlayerId.Human);
 
-            Assert.AreEqual(ProduceOn(baseline, pasture).Sheep + 2, ProduceOn(shepherd, pasture).Sheep);
+            Assert.AreEqual(ProduceOn(baseline, pasture).Sheep, ProduceOn(shepherd, pasture).Sheep);
         }
 
         [Test]
         public void ForestFolk_GainsLumberOnTwoAndTwelve()
         {
             var state = CreateState(CivilizationId.ForestFolk);
-            Assert.AreEqual(0, CivilizationRules.DiceBonus(state, PlayerId.Human, new List<int> { 8 }).Wood);
-            Assert.AreEqual(1, CivilizationRules.DiceBonus(state, PlayerId.Human, new List<int> { 2 }).Wood,
-                "At least 1 lumber even with no forest bordered");
-
-            var forest = FindTile(state, ResourceType.Wood);
-            PlaceTwoSettlementsOnHex(state.Board, forest, PlayerId.Human);
-            int forests = CivilizationRules.DiceBonus(state, PlayerId.Human, new List<int> { 12 }).Wood;
-            Assert.GreaterOrEqual(forests, 1);
-            Assert.AreEqual(forests * 2, CivilizationRules.DiceBonus(state, PlayerId.Human, new List<int> { 2, 12 }).Wood);
-            Assert.AreEqual(0, CivilizationRules.DiceBonus(CreateState(), PlayerId.Human, new List<int> { 2 }).Wood);
+            PlaceTwoSettlementsOnHex(state.Board, FindTile(state, ResourceType.Wood), PlayerId.Human);
+            Assert.AreEqual(0, CivilizationRules.DiceBonus(state, PlayerId.Human, new List<int> { 2, 8, 12 }).Total);
             Assert.AreEqual(0, CivilizationRules.DiceBonus(state, PlayerId.Ai, new List<int> { 2 }).Wood);
         }
 
@@ -309,7 +302,7 @@ namespace CatanRoguelike.Tests
             var state = CreateState(CivilizationId.SunKingdom);
             var hex = FindTile(state, ResourceType.Brick);
             state.Board.PlaceRobber(hex);
-            Assert.IsFalse(ModifierService.IsRobberBlocking(state, hex, PlayerId.Human));
+            Assert.IsTrue(ModifierService.IsRobberBlocking(state, hex, PlayerId.Human));
 
             var plain = CreateState();
             plain.Board.PlaceRobber(hex);
@@ -323,22 +316,24 @@ namespace CatanRoguelike.Tests
         {
             var state = CreateState(CivilizationId.Brickwrights);
             string log = CivilizationRules.OnSevenRolled(state, new Random(1));
-            Assert.AreEqual(1, state.PlayerInventory.Brick);
-            Assert.That(log, Does.Contain("Brick"));
+            Assert.AreEqual(0, state.PlayerInventory.Brick);
+            Assert.IsNull(log);
         }
 
         [Test]
         public void Raiders_StealOneFromOpponentOnSeven()
         {
             var state = CreateState(CivilizationId.NorthernRaiders);
-            state.AiInventory = new ResourceBundle { Wheat = 2 };
-            CivilizationRules.OnSevenRolled(state, new Random(1));
-            Assert.AreEqual(1, state.AiInventory.Wheat);
-            Assert.AreEqual(1, state.PlayerInventory.Wheat);
+            state.AiInventory = new ResourceBundle { Wheat = 4 };
+            for (int i = 0; i < 4; i++)
+                CivilizationRules.OnSevenRolled(state, new Random(1));
+            Assert.AreEqual(2, state.AiInventory.Wheat, "only two raids per game");
+            Assert.AreEqual(2, state.PlayerInventory.Wheat);
 
             var broke = CreateState(CivilizationId.NorthernRaiders);
             Assert.That(CivilizationRules.OnSevenRolled(broke, new Random(1)), Does.Contain("nothing"));
             Assert.AreEqual(0, broke.PlayerInventory.Total);
+            Assert.AreEqual(0, broke.LeaderProgress, "an empty-handed attempt does not use a raid");
         }
 
         [Test]
@@ -355,7 +350,9 @@ namespace CatanRoguelike.Tests
         [Test]
         public void Academy_DrawsOneExtraCardPerNight()
         {
-            Assert.AreEqual(1, CivilizationRules.ExtraNightDraws(CreateState(CivilizationId.Academy)));
+            var academy = CreateState(CivilizationId.Academy);
+            CollectionAssert.AreEqual(new[] { 0, 0, 1, 0, 0, 1 },
+                Enumerable.Range(0, 6).Select(_ => CivilizationRules.ExtraNightDraws(academy)).ToArray());
             Assert.AreEqual(0, CivilizationRules.ExtraNightDraws(CreateState(CivilizationId.SeaFolk)));
         }
 
@@ -366,11 +363,11 @@ namespace CatanRoguelike.Tests
             foreach (FishermenSpendAction action in Enum.GetValues(typeof(FishermenSpendAction)))
             {
                 int baseCost = FishermenRules.GetFishCost(action);
-                Assert.AreEqual(Math.Max(1, baseCost - 1), CivilizationRules.FishCost(sea, PlayerId.Human, action));
+                Assert.AreEqual(baseCost, CivilizationRules.FishCost(sea, PlayerId.Human, action));
                 Assert.AreEqual(baseCost, CivilizationRules.FishCost(sea, PlayerId.Ai, action));
             }
 
-            Assert.AreEqual(1, CivilizationRules.FishCatchBonus(sea, PlayerId.Human, 2));
+            Assert.AreEqual(0, CivilizationRules.FishCatchBonus(sea, PlayerId.Human, 2));
             Assert.AreEqual(0, CivilizationRules.FishCatchBonus(sea, PlayerId.Human, 0));
             Assert.AreEqual(0, CivilizationRules.FishCatchBonus(CreateState(), PlayerId.Human, 2));
         }

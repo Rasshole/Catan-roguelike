@@ -190,17 +190,18 @@ namespace CatanRoguelike.Tests
             var s = match.State.Seats[1];
             s.Civilization = CivilizationId.SteppeNomads;
             Assert.AreEqual(0, match.SettlementCostFor(1).Brick);
-            Assert.AreEqual(2, match.DevCardCostFor(1).Stone, "v142: Steppe development cards cost 1 extra Ore");
+            Assert.AreEqual(MatchController.DevCardCost.Stone, match.DevCardCostFor(1).Stone, "v152: no Steppe drawback");
             s.Civilization = CivilizationId.Academy;
-            Assert.AreEqual(0, match.DevCardCostFor(1).Wheat);
-            Assert.AreEqual(2, match.SettlementCostFor(1).Wheat, "Academy settlements cost 1 extra Grain");
+            Assert.AreEqual(0, match.DevCardCostFor(1).Wheat, "first Academy card costs 1 less Grain");
+            Assert.AreEqual(MatchController.SettlementCost.Wheat, match.SettlementCostFor(1).Wheat, "v152: no Academy drawback");
             s.Civilization = CivilizationId.Brickwrights;
             s.Trait = MatchTraitId.RoadCrew;
-            Assert.AreEqual(0, match.RoadCostFor(1).Wood, "Brickwrights: roads cost no Lumber");
+            s.LeaderProgress = 1;
+            Assert.AreEqual((match.CountRoads(1) + 1) % 3 == 0 ? 0 : 1, match.RoadCostFor(1).Wood);
             Assert.AreEqual((match.CountRoads(1) + 1) % 3 == 0 ? 0 : 1, match.RoadCostFor(1).Total,
-                "v144 Road Crew: every third road is free");
+                "v144 Road Crew: every third road is free; v152 Brickwrights save 1 Brick on every second road");
             Assert.AreEqual(2, match.CityCostFor(1).Wheat, "v142: Brickwrights cities cost the normal 2 Grain");
-            Assert.AreEqual(2, match.DevCardCostFor(1).Wheat, "v142: Brickwrights development cards cost 1 extra Grain");
+            Assert.AreEqual(MatchController.DevCardCost.Wheat, match.DevCardCostFor(1).Wheat, "v152: no Brickwrights drawback");
 
             s.Civilization = CivilizationId.SunKingdom;
             s.Trait = MatchTraitId.None;

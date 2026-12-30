@@ -341,11 +341,9 @@ namespace CatanRoguelike.Core.Match
             return victims;
         }
 
-        /// <summary>Robber and pirate: a seat with cards, not Head Start-protected, not a small Sun Kingdom hand (v142).</summary>
+        /// <summary>Robber and pirate: a seat with cards, not Head Start-protected.</summary>
         private bool CanBeRobbed(int s) =>
-            State.Seats[s].CardCount > 0 && !IsHeadStartProtected(s)
-            && !(PartyRules && State.Seats[s].Civilization == CivilizationId.SunKingdom
-                 && State.Seats[s].CardCount <= SunKingdomSafeHand);
+            State.Seats[s].CardCount > 0 && !IsHeadStartProtected(s);
 
         /// <summary>v135: bank rate for giving <paramref name="give"/>: 2 with that resource's harbour, 3 with a generic one, else 4.</summary>
         public int BankRatio(int seat, ResourceType give)
@@ -353,11 +351,11 @@ namespace CatanRoguelike.Core.Match
             var owner = MatchSeats.ToPlayerId(seat);
             var s = State.Seats[seat];
             int best = BankTradeRatio;
-            // v136 party rules: civ base rate, Market Day, Sea Folk harbours, Harbour Pilot.
-            if (s.Civilization == CivilizationId.MerchantRepublic) best = s.BankTradesThisTurn == 0 ? 2 : 3;
-            if (s.Civilization == CivilizationId.SeaFolk) best = 3;
+            // v152: one leader-specific resource trades at 3:1; Market Day and harbours; Harbour Pilot.
+            var leaderTrade = LeaderAbilities.TradeResource(s.Civilization, State.Config.Fishermen);
+            if (leaderTrade.HasValue && leaderTrade.Value == give) best = Math.Min(best, 3);
             if (State.ActiveEvent == EventId.MarketDay) best = Math.Min(best, 3);
-            int generic = s.Civilization == CivilizationId.SeaFolk ? 2 : 3;
+            const int generic = 3;
             // v142 Harbour Tariff decree: the harbours are closed today.
             bool closed = State.ActiveDecree == MatchDecreeId.PortsThreeToOne;
             foreach (var port in State.Ports)
@@ -366,7 +364,7 @@ namespace CatanRoguelike.Core.Match
                     break;
                 if (!PortAccess.PlayerControlsPort(State.Board, owner, port))
                     continue;
-                if (port.SpecificResource == give || (port.SpecificResource != null && s.Civilization == CivilizationId.SeaFolk))
+                if (port.SpecificResource == give)
                     best = Math.Min(best, 2);
                 if (port.IsGeneric)
                     best = Math.Min(best, generic);
@@ -380,7 +378,7 @@ namespace CatanRoguelike.Core.Match
         // v136: per-seat build costs (civilization + trait modifiers; the classic costs when party rules are off).
         public ResourceBundle RoadCostFor(int seat)
         {
-            var c = MatchCivRules.RoadCost(State.Seats[seat].Civilization, State.Seats[seat].Trait);
+            var c = MatchCivRules.RoadCost(State.Seats[seat].Civilization, State.Seats[seat].Trait, State.Seats[seat].LeaderProgress);
             if (IsNextRoadCrewPieceFree(seat))
                 c = default;
             return c;
@@ -397,11 +395,42 @@ namespace CatanRoguelike.Core.Match
             State.Seats[seat].Trait == MatchTraitId.RoadCrew
             && (RoadCrewPiecesBuilt(seat) + 1) % RoadCrewFreeEvery == 0;
         public ResourceBundle SettlementCostFor(int seat) =>
-            MatchCivRules.SettlementCost(State.Seats[seat].Civilization, State.Seats[seat].Trait);
-        public ResourceBundle CityCostFor(int seat) =>
-            MatchCivRules.CityCost(State.Seats[seat].Civilization, State.Seats[seat].Trait);
+            MatchCivRules.SettlementCost(State.Seats[seat].Civilization, State.Seats[seat].Trait, State.Seats[seat].LeaderProgress);
+        public ResourceBundle CityCostFor(int seat)
+        {
+            var s = State.Seats[seat];
+            var c = MatchCivRules.CityCost(s.Civilization, s.Trait);
+            if (s.Civilization == CivilizationId.HighlandClans && s.LeaderProgress == 0 && CountCities(seat) == 0)
+                c.Stone = System.Math.Max(0, c.Stone - 1);
+            return c;
+        }
         public ResourceBundle DevCardCostFor(int seat) =>
-            MatchCivRules.DevCardCost(State.Seats[seat].Civilization, State.Seats[seat].Trait);
+            MatchCivRules.DevCardCost(State.Seats[seat].Civilization, State.Seats[seat].Trait, State.Seats[seat].LeaderProgress);
+
+        private enum LeaderBuild { Road, Settlement, City, DevCard }
+
+        private void RecordLeaderBuild(MatchSeatState s, LeaderBuild kind)
+        {
+            var c = s.Civilization;
+            if ((kind == LeaderBuild.Road && (c == CivilizationId.ForestFolk || c == CivilizationId.Brickwrights))
+                || (kind == LeaderBuild.Settlement && c == CivilizationId.SteppeNomads)
+                || (kind == LeaderBuild.City && c == CivilizationId.HighlandClans)
+                || (kind == LeaderBuild.DevCard && c == CivilizationId.Academy))
+                s.LeaderProgress++;
+        }
+
+        /// <summary>v152 Sea Folk: one random fish token at the start of each turn.</summary>
+        private void StartLeaderTurn()
+        {
+            var s = State.Current;
+            if (s.Civilization != CivilizationId.SeaFolk || !State.Config.Fishermen)
+                return;
+            if (s.FishTokenCount >= CatanRoguelike.Core.Yield.FishermenTokens.MaxHeld)
+                return;
+            int drawn = DrawFishToken(s.Index);
+            if (drawn > 0)
+                AppendLog($"{s.Name} (Sea Folk) draws a fish token.");
+        }
 
         /// <summary>v136: hand size above which a 7 forces a discard (Granary raises it).</summary>
         public int DiscardLimitFor(int seat) => DiscardLimit + State.Seats[seat].Trait switch
@@ -497,6 +526,7 @@ namespace CatanRoguelike.Core.Match
                 State.TurnNumber = 1;
                 State.Phase = MatchPhase.Roll;
                 AppendLog($"Setup complete. {State.Current.Name} rolls first.");
+                StartLeaderTurn();
             }
             else
             {
@@ -559,6 +589,7 @@ namespace CatanRoguelike.Core.Match
         {
             var gains = new ResourceBundle[State.Seats.Count];
             var firstGain = new ResourceType?[State.Seats.Count];
+            var sunSaved = new bool[State.Seats.Count];
             foreach (var tile in State.Board.Tiles.Values)
             {
                 if (tile.IsDesert || tile.NumberToken != roll)
@@ -577,11 +608,19 @@ namespace CatanRoguelike.Core.Match
                         continue;
                     int seat = MatchSeats.ToSeat(b.owner);
                     var civ = State.Seats[seat].Civilization;
-                    if (tile.HasRobber && civ != CivilizationId.SunKingdom)
+                    if (tile.HasRobber && (civ != CivilizationId.SunKingdom || b.type != BuildingType.City || sunSaved[seat]))
                         continue;
                     // v141 Blight: this hex produces nothing for the target on this roll.
                     if (State.ActiveBlight != null && State.ActiveBlight.Target == seat && State.ActiveBlight.Hex == tile.Coord)
                         continue;
+                    if (tile.HasRobber)
+                    {
+                        // v152 Sun Kingdom: a blocked city still yields 1 resource, once per roll.
+                        sunSaved[seat] = true;
+                        gains[seat].Add(tile.Resource, 1);
+                        firstGain[seat] ??= tile.Resource;
+                        continue;
+                    }
                     int amount = MatchCivRules.HitAmount(civ, tile.Resource, b.type == BuildingType.City ? 2 : 1) * factor;
                     gains[seat].Add(tile.Resource, amount);
                     firstGain[seat] ??= tile.Resource;
@@ -721,6 +760,7 @@ namespace CatanRoguelike.Core.Match
             if (!free && !TryPay(RoadCostFor(c.Seat)))
                 return MatchCommandResult.Rejected("Can't afford a road.");
             State.Board.Roads[e] = State.Current.Owner;
+            RecordLeaderBuild(State.Current, LeaderBuild.Road);
             if (free)
             {
                 State.FreeRoadsLeft--;
@@ -754,6 +794,7 @@ namespace CatanRoguelike.Core.Match
             var card = State.DevDeck[State.DevDeck.Count - 1];
             State.DevDeck.RemoveAt(State.DevDeck.Count - 1);
             State.Current.NewDevCards.Add(card);
+            RecordLeaderBuild(State.Current, LeaderBuild.DevCard);
             AppendLog($"{State.Current.Name} bought a development card.");
             AfterBuild();
             return MatchCommandResult.Accepted;
@@ -1018,6 +1059,7 @@ namespace CatanRoguelike.Core.Match
             if (!TryPay(SettlementCostFor(c.Seat)))
                 return MatchCommandResult.Rejected("Can't afford a settlement.");
             State.Board.VertexBuildings[v] = (BuildingType.Settlement, State.Current.Owner);
+            RecordLeaderBuild(State.Current, LeaderBuild.Settlement);
             AppendLog($"{State.Current.Name} built a settlement.");
             OweHarbourPilotPick(c.Seat, v);
             AfterBuild();
@@ -1038,6 +1080,7 @@ namespace CatanRoguelike.Core.Match
             if (!TryPay(CityCostFor(c.Seat)))
                 return MatchCommandResult.Rejected("Can't afford a city.");
             State.Board.VertexBuildings[v] = (BuildingType.City, State.Current.Owner);
+            RecordLeaderBuild(State.Current, LeaderBuild.City);
             AppendLog($"{State.Current.Name} built a city.");
             OweHarbourPilotPick(c.Seat, v);
             AfterBuild();
@@ -1185,6 +1228,7 @@ namespace CatanRoguelike.Core.Match
                 }
             }
 
+            StartLeaderTurn();
             return MatchCommandResult.Accepted;
         }
 

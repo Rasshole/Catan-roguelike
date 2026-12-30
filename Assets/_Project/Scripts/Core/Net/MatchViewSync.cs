@@ -179,6 +179,7 @@ namespace CatanRoguelike.Core.Net
                 dst.QuestDone = src.QuestDone;
                 dst.PlayerTrades = src.PlayerTrades;
                 dst.BankTradesThisTurn = src.BankTradesThisTurn;
+                dst.LeaderProgress = src.LeaderProgress;
                 dst.ProspectorRound = src.ProspectorRound;
                 dst.HasTakenFirstTurn = src.HasTakenFirstTurn;
                 dst.HeadStartCardSkipped = src.HeadStartCardSkipped;

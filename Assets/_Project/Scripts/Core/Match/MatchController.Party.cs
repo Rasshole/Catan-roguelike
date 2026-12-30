@@ -71,13 +71,6 @@ namespace CatanRoguelike.Core.Match
             seat.Civilization = civ;
             State.CivDeck.AddRange(seat.CivOffer.Where(o => o != civ));
             seat.CivOffer.Clear();
-            if (civ == CivilizationId.ShepherdKingdom)
-                Give(seat, ResourceType.Sheep, 2);
-            if (civ == CivilizationId.SeaFolk)
-            {
-                Give(seat, ResourceType.Wood, 1);
-                Give(seat, ResourceType.Brick, 1);
-            }
 
             State.PickStep++;
             if (State.PickStep >= State.PickOrder.Count)
@@ -187,6 +180,7 @@ namespace CatanRoguelike.Core.Match
                 var bonus = LeastHeld(first.Hand);
                 Give(first, bonus, 1);
                 AppendLog($"{first.Name} takes 1 {bonus} for going first.");
+                StartLeaderTurn();
             }
             else
             {
@@ -224,9 +218,10 @@ namespace CatanRoguelike.Core.Match
                     {
                         var target = State.Seats.Where(o => o.Index != seat.Index && o.CardCount > 0 && !IsHeadStartProtected(o.Index))
                             .OrderByDescending(o => o.CardCount).ThenBy(o => o.Index).FirstOrDefault();
-                        if (target != null && (own || target.CardCount >= DiscardLimit))
+                        if (target != null && own && seat.LeaderProgress < 2)
                         {
                             TakeRandom(target, seat);
+                            seat.LeaderProgress++;
                             AppendLog($"{seat.Name} raids {target.Name}.");
                         }
 
@@ -240,8 +235,6 @@ namespace CatanRoguelike.Core.Match
         {
             foreach (var seat in State.Seats)
             {
-                if (seat.Civilization == CivilizationId.ForestFolk && (roll == 2 || roll == 12))
-                    Give(seat, ResourceType.Wood, System.Math.Max(1, MatchPartyLibrary.Bordered(this, seat.Index, ResourceType.Wood)));
                 bool own = seat.Index == State.CurrentSeat;
                 if (seat.Trait == MatchTraitId.LuckyDice && own && LuckyDiceTriggers(roll))
                     Give(seat, LeastHeldRandom(seat.Hand, State.PartyRng), 1);

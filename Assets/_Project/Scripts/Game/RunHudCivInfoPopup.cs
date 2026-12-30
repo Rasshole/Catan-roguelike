@@ -212,8 +212,6 @@ namespace CatanRoguelike.Game
                 Passive = def.Passive,
                 Drawback = def.Drawback
             };
-            content.Sections.Add(("Leader", "LEADER  ·  " + def.LeaderTitle.ToUpperInvariant(), def.LeaderAbility,
-                ColonistUiKit.Ink));
 
             var root = new GameObject("CivInfoLayer").AddComponent<RectTransform>();
             root.SetParent(_canvas.transform, false);
@@ -315,12 +313,25 @@ namespace CatanRoguelike.Game
             }
 
             Rule("Rule0");
-            y += CivInfoText(card, "Passive", "✦ " + c.Passive, 18, ColonistUiKit.InkGood, FontStyle.Bold, pad, y, bw)
-                .rectTransform.sizeDelta.y + 4f;
-            bool hasDrawback = !string.IsNullOrEmpty(c.Drawback);
-            y += CivInfoText(card, "Drawback", hasDrawback ? "▲ " + c.Drawback : "No drawback", 16,
-                hasDrawback ? ColonistUiKit.InkBad : ColonistUiKit.InkMuted, FontStyle.Italic, pad, y, bw)
-                .rectTransform.sizeDelta.y + 8f;
+            var abilityBox = CreateImage(card, "AbilityPanel", null);
+            abilityBox.preserveAspect = false;
+            abilityBox.raycastTarget = false;
+            if (!ColonistUiKit.Apply(abilityBox, UiKitPiece.Chip, 1f, new Color(1f, 0.97f, 0.86f, 1f)))
+                abilityBox.color = new Color(1f, 0.95f, 0.80f, 0.8f);
+            float abilityTop = y;
+            y += 8f;
+            y += CivInfoText(card, "AbilityHead", "LEADER ABILITY", 13, ColonistUiKit.InkGold, FontStyle.Bold,
+                pad + 12f, y, bw - 24f).rectTransform.sizeDelta.y + 2f;
+            y += CivInfoText(card, "Passive", c.Passive, 19, ColonistUiKit.InkGood, FontStyle.Bold, pad + 12f, y, bw - 24f)
+                .rectTransform.sizeDelta.y + 10f;
+            abilityBox.rectTransform.anchorMin = abilityBox.rectTransform.anchorMax = new Vector2(0f, 1f);
+            abilityBox.rectTransform.pivot = new Vector2(0f, 1f);
+            abilityBox.rectTransform.anchoredPosition = new Vector2(pad, -abilityTop);
+            abilityBox.rectTransform.sizeDelta = new Vector2(bw, y - abilityTop);
+            y += 8f;
+            if (!string.IsNullOrEmpty(c.Drawback))
+                y += CivInfoText(card, "Drawback", "▲ " + c.Drawback, 16, ColonistUiKit.InkBad, FontStyle.Italic, pad, y, bw)
+                    .rectTransform.sizeDelta.y + 8f;
 
             foreach (var (n, head, body, color) in c.Sections)
             {

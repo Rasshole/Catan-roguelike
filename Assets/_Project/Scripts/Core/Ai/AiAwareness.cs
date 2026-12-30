@@ -21,6 +21,8 @@ namespace CatanRoguelike.Core.Ai
                 CivilizationId.ShepherdKingdom => ResourceType.Sheep,
                 CivilizationId.ForestFolk => ResourceType.Wood,
                 CivilizationId.Brickwrights => ResourceType.Brick,
+                CivilizationId.MerchantRepublic => ResourceType.Wheat,
+                CivilizationId.SteppeNomads => ResourceType.Brick,
                 _ => (ResourceType?)null
             };
         }
@@ -49,7 +51,7 @@ namespace CatanRoguelike.Core.Ai
             if (!tile.IsDesert)
             {
                 if (CivFavouredResource(state) == tile.Resource)
-                    score *= 1.5f;
+                    score *= 1.1f;
                 if (state.EventBonusResource == tile.Resource)
                     score *= 1.5f;
                 if (state.EventBlockedResource == tile.Resource)

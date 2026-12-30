@@ -161,27 +161,22 @@ namespace CatanRoguelike.Game
                 InkMuted, FontStyle.Italic);
             SetRect(tagline.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -338f), new Vector2(size.x - 70f, 22f));
 
-            var rule = CreateImage(card, "Rule", null);
-            rule.color = new Color(0.55f, 0.40f, 0.22f, 0.55f);
-            SetRect(rule.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -358f), new Vector2(size.x - 120f, 2f));
-
-            var passive = RunHudUiFactory.CreateText(card, "Passive", def.Passive, 18, TextAnchor.UpperCenter,
+            var defPanel = LeaderAbilityPanel(card, new Vector2(0f, -462f), new Vector2(size.x - 72f, 180f),
+                LeaderAbilities.Kind(id));
+            var passive = RunHudUiFactory.CreateText(defPanel, "Passive", def.Passive, 23, TextAnchor.MiddleCenter,
                 InkGood, FontStyle.Bold);
-            SetRect(passive.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -408f), new Vector2(size.x - 80f, 82f));
+            SetRect(passive.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -108f), new Vector2(size.x - 112f, 128f));
+            passive.resizeTextForBestFit = true;
+            passive.resizeTextMinSize = 16;
+            passive.resizeTextMaxSize = 23;
 
-            var abilityLabel = RunHudUiFactory.CreateText(card, "LeaderLabel",
-                "LEADER  ·  " + def.LeaderTitle.ToUpperInvariant(), 13, TextAnchor.MiddleCenter,
-                new Color(0.55f, 0.38f, 0.12f, 1f), FontStyle.Bold);
-            SetRect(abilityLabel.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -462f), new Vector2(size.x - 80f, 20f));
-
-            var ability = RunHudUiFactory.CreateText(card, "LeaderAbility", def.LeaderAbility, 16,
-                TextAnchor.UpperCenter, InkBrown, FontStyle.Normal);
-            SetRect(ability.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -497f), new Vector2(size.x - 80f, 46f));
-
-            var drawback = RunHudUiFactory.CreateText(card, "Drawback",
-                def.HasDrawback ? "Drawback: " + def.Drawback : "No drawback.", 16, TextAnchor.UpperCenter,
-                def.HasDrawback ? InkBad : InkMuted, def.HasDrawback ? FontStyle.Normal : FontStyle.Italic);
-            SetRect(drawback.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -566f), new Vector2(size.x - 80f, 52f));
+            if (def.HasDrawback)
+            {
+                var drawback = RunHudUiFactory.CreateText(card, "Drawback", "Drawback: " + def.Drawback, 16,
+                    TextAnchor.UpperCenter, InkBad, FontStyle.Normal);
+                SetRect(drawback.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -612f), new Vector2(size.x - 80f, 32f));
+            }
+            card.gameObject.AddComponent<ButtonJuice>();
         }
 
         // ---------- event card ----------

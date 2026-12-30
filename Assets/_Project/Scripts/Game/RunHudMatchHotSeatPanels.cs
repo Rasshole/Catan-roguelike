@@ -81,6 +81,8 @@ namespace CatanRoguelike.Game
             }
 
             b.interactable = enabled;
+            if (green)
+                ColonistDisabledButton.Attach(b);
             b.onClick.AddListener(() =>
             {
                 click();

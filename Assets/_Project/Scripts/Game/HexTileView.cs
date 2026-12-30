@@ -447,6 +447,8 @@ namespace CatanRoguelike.Game
             if (_robberMarker != null)
             {
                 _robberMarker.SetActive(visible);
+                if (IsLakeToken && _tokenChip != null)
+                    PlaceLakeToken(visible);
                 if (visible)
                 {
                     var robberOffset = GetRobberLocalOffset();
@@ -460,6 +462,9 @@ namespace CatanRoguelike.Game
         {
             if (Data == null)
                 return RobberLocalOffset;
+            // v152: on the Fishermen lake the robber stands to the right; the large lake token moves left.
+            if (IsLakeToken)
+                return new Vector3(0.55f / Mathf.Max(0.001f, transform.lossyScale.x), 0f, 0f);
             // Legacy art pushes the robber off the pond; the painted desert (no pond) keeps it centred.
             if (Data.IsDesert && Data.IsFishTile && ColonistPresentation.IsActive
                 && !ColonistBlenderHexTerrainArt.Enabled)
