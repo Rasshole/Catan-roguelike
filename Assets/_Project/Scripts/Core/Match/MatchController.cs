@@ -326,9 +326,6 @@ namespace CatanRoguelike.Core.Match
                 .Select(kv => kv.Key);
         }
 
-        /// <summary>v142: Sun Kingdom hands this small can't be robbed.</summary>
-        public const int SunKingdomSafeHand = 4;
-
         /// <summary>v156: Head Start no longer protects against discards or stealing.</summary>
         public bool IsHeadStartProtected(int seat) => false;
 
@@ -349,9 +346,17 @@ namespace CatanRoguelike.Core.Match
             return victims;
         }
 
-        /// <summary>Robber and pirate: a seat with cards, not Head Start-protected.</summary>
+        /// <summary>v157 Sun Kingdom: the robber, pirate, fish steals and Northern Raiders can't take cards from this seat.</summary>
+        public bool IsStealProtected(int seat) => State.Seats[seat].Civilization == CivilizationId.SunKingdom;
+
+        /// <summary>v157 combo: Sun Kingdom with Tough Hide ignores the robber completely.</summary>
+        public bool IsRobberImmune(int seat) =>
+            PartyRules && State.Seats[seat].Civilization == CivilizationId.SunKingdom
+            && State.Seats[seat].Trait == MatchTraitId.ToughHide;
+
+        /// <summary>Robber and pirate: a seat with cards that is not protected from stealing.</summary>
         private bool CanBeRobbed(int s) =>
-            State.Seats[s].CardCount > 0 && !IsHeadStartProtected(s);
+            State.Seats[s].CardCount > 0 && !IsStealProtected(s);
 
         /// <summary>v135: bank rate for giving <paramref name="give"/>: 2 with that resource's harbour, 3 with a generic one, else 4.</summary>
         public int BankRatio(int seat, ResourceType give)
@@ -411,16 +416,27 @@ namespace CatanRoguelike.Core.Match
             return c;
         }
 
-        /// <summary>v144 Road Crew: every third road you build is free (setup roads count).</summary>
+        /// <summary>v157 Road Crew: every two paid roads or ships give one free road or ship, at most three per game.</summary>
         public const int RoadCrewFreeEvery = 3;
+        public const int RoadCrewMaxFree = 3;
 
-        /// <summary>v144/v145: pieces that advance the Road Crew counter — roads and ships share one "every third" counter.</summary>
-        public int RoadCrewPiecesBuilt(int seat) => CountRoads(seat) + CountShips(seat);
+        /// <summary>Paid pieces plus Road Crew's own free pieces. Setup and other free pieces don't count.</summary>
+        public int RoadCrewPiecesBuilt(int seat) => State.Seats[seat].RoadCrewProgress;
 
-        /// <summary>v144 Road Crew: true when the next road or ship this seat builds is free.</summary>
+        /// <summary>v157 Road Crew: true when the next road or ship this seat builds is free.</summary>
         public bool IsNextRoadCrewPieceFree(int seat) =>
             State.Seats[seat].Trait == MatchTraitId.RoadCrew
+            && RoadCrewPiecesBuilt(seat) < RoadCrewFreeEvery * RoadCrewMaxFree
             && (RoadCrewPiecesBuilt(seat) + 1) % RoadCrewFreeEvery == 0;
+
+        private void RecordRoadCrewPiece(int seat, bool freeFromOtherEffect, ResourceBundle cost)
+        {
+            var s = State.Seats[seat];
+            if (freeFromOtherEffect || s.Trait != MatchTraitId.RoadCrew || s.RoadCrewProgress >= RoadCrewFreeEvery * RoadCrewMaxFree)
+                return;
+            if (cost.Total > 0 || IsNextRoadCrewPieceFree(seat))
+                s.RoadCrewProgress++;
+        }
         public ResourceBundle SettlementCostFor(int seat) =>
             MatchCivRules.SettlementCost(State.Seats[seat].Civilization, State.Seats[seat].Trait, State.Seats[seat].LeaderProgress);
         public ResourceBundle CityCostFor(int seat)
@@ -596,8 +612,6 @@ namespace CatanRoguelike.Core.Match
         private ResourceBundle[] Produce(int roll)
         {
             var gains = new ResourceBundle[State.Seats.Count];
-            var firstGain = new ResourceType?[State.Seats.Count];
-            var sunSaved = new bool[State.Seats.Count];
             foreach (var tile in State.Board.Tiles.Values)
             {
                 if (tile.IsDesert || tile.NumberToken != roll)
@@ -617,37 +631,21 @@ namespace CatanRoguelike.Core.Match
                     int seat = MatchSeats.ToSeat(b.owner);
                     var civ = State.Seats[seat].Civilization;
                     bool tough = PartyRules && State.Seats[seat].Trait == MatchTraitId.ToughHide;
-                    bool sun = civ == CivilizationId.SunKingdom && !sunSaved[seat];
-                    if (tile.HasRobber && (b.type != BuildingType.City || (!tough && !sun)))
+                    bool blocked = tile.HasRobber && !IsRobberImmune(seat);
+                    if (blocked && (b.type != BuildingType.City || !tough))
                         continue;
                     // v141 Blight: this hex produces nothing for the target on this roll.
                     if (State.ActiveBlight != null && State.ActiveBlight.Target == seat && State.ActiveBlight.Hex == tile.Coord)
                         continue;
-                    if (tile.HasRobber)
+                    if (blocked)
                     {
-                        // v152 Sun Kingdom: a blocked city still yields 1 resource, once per roll.
-                        // v156 Tough Hide: every blocked city yields 1. Combined, each city still yields only 1.
-                        sunSaved[seat] = true;
+                        // Tough Hide: every blocked city yields 1. Sun Kingdom + Tough Hide produce normally above.
                         gains[seat].Add(tile.Resource, 1);
-                        firstGain[seat] ??= tile.Resource;
                         continue;
                     }
                     int amount = MatchCivRules.HitAmount(civ, tile.Resource, b.type == BuildingType.City ? 2 : 1) * factor;
                     gains[seat].Add(tile.Resource, amount);
-                    firstGain[seat] ??= tile.Resource;
                 }
-            }
-
-            // v144 Head Start drawback: the very first production card this seat would get is withheld (once a game).
-            for (int i = 0; i < gains.Length; i++)
-            {
-                var s = State.Seats[i];
-                if (!PartyRules || s.Trait != MatchTraitId.HeadStart || s.HeadStartCardSkipped || gains[i].Total == 0
-                    || firstGain[i] is not ResourceType skipped)
-                    continue;
-                gains[i].Add(skipped, -1);
-                s.HeadStartCardSkipped = true;
-                AppendLog($"{s.Name}'s Head Start skips 1 {skipped} (first production).");
             }
 
             if (State.Config.Fishermen)
@@ -732,6 +730,8 @@ namespace CatanRoguelike.Core.Match
         private void StealOne(int seat, int victimSeat, string via)
         {
             var victim = State.Seats[victimSeat];
+            if (IsStealProtected(victimSeat))
+                return;
             var vHand = victim.Hand;
             int pick = State.Rng.Next(vHand.Total);
             foreach (var r in AllResources)
@@ -768,8 +768,10 @@ namespace CatanRoguelike.Core.Match
                 return MatchCommandResult.Rejected("No roads left.");
             if (!_placement.CanPlaceRoad(State.Board, e, State.Current.Owner))
                 return MatchCommandResult.Rejected("Invalid road.");
-            if (!free && !TryPay(RoadCostFor(c.Seat)))
+            var cost = free ? default : RoadCostFor(c.Seat);
+            if (!free && !TryPay(cost))
                 return MatchCommandResult.Rejected("Can't afford a road.");
+            RecordRoadCrewPiece(c.Seat, free, cost);
             State.Board.Roads[e] = State.Current.Owner;
             RecordLeaderBuild(State.Current, LeaderBuild.Road);
             if (free)

@@ -283,6 +283,9 @@ namespace CatanRoguelike.Tests
             m.State.Seats[1].Hand = new ResourceBundle { Wheat = 1 };
             m.State.Seats[1].HasTakenFirstTurn = true;
 
+            m.State.Seats[1].Civilization = CatanRoguelike.Core.Civilizations.CivilizationId.SunKingdom;
+            Assert.IsEmpty(m.PirateVictims(0, sea), "the pirate can't steal from Sun Kingdom");
+            m.State.Seats[1].Civilization = CatanRoguelike.Core.Civilizations.CivilizationId.None;
             m.State.Phase = MatchPhase.MoveRobber;
             m.State.ResumePhase = MatchPhase.Main;
             StringAssert.Contains("sea hex", m.Apply(MatchCommand.Pirate(0, MapPresets.IslandsDesert, -1)).Error);
@@ -416,11 +419,17 @@ namespace CatanRoguelike.Tests
             Assert.AreEqual(1, m.CountRoads(0));
 
             seat.Trait = MatchTraitId.RoadCrew;
-            Assert.AreEqual(2, m.RoadCrewPiecesBuilt(0), "a road and a ship");
-            Assert.IsTrue(m.IsNextRoadCrewPieceFree(0));
-            Assert.AreEqual(0, m.ShipCostFor(0).Total, "the third piece — a ship — is free");
+            Assert.AreEqual(0, m.RoadCrewPiecesBuilt(0), "free road and ship from Road Building don't count");
+            Assert.IsFalse(m.IsNextRoadCrewPieceFree(0));
+            seat.Hand = new ResourceBundle { Wood = 2, Sheep = 1, Brick = 1 };
             Assert.IsTrue(m.Apply(MatchCommand.Ship(0, E(path[1], path[2]))).Ok);
-            Assert.AreEqual(MatchController.ShipCost, m.ShipCostFor(0), "the fourth costs Lumber + Wool");
+            Assert.AreEqual(1, m.RoadCrewPiecesBuilt(0), "a paid ship counts");
+            Assert.IsTrue(m.Apply(MatchCommand.AtEdge(MatchCommandType.BuildRoad, 0, m.ValidRoads(0).First())).Ok);
+            Assert.AreEqual(2, m.RoadCrewPiecesBuilt(0), "a paid road counts");
+            Assert.AreEqual(0, seat.Hand.Total);
+            Assert.AreEqual(0, m.ShipCostFor(0).Total, "the next ship is free");
+            Assert.IsTrue(m.Apply(MatchCommand.Ship(0, E(path[2], path[3]))).Ok);
+            Assert.AreEqual(MatchController.ShipCost, m.ShipCostFor(0), "the following ship costs Lumber + Wool");
         }
 
         [Test]

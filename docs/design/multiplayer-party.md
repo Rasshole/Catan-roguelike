@@ -1,5 +1,19 @@
 # Multiplayer party mode: 4–5 friends online (design plan, v133; decisions recorded a728fcc and v134)
 
+> **v157 update (supersedes older text below):**
+>
+> - **Road Crew:** only roads or ships you pay for count. Setup pieces and free pieces from Road Building, fish or other
+>   effects don't count. After every two paid pieces, the next road or ship is free, at most three free pieces per game.
+> - **Tough Hide:** every second 7 gives 1 of the resource you hold least of (random among ties). Each city on a robbed
+>   tile still gives 1 resource.
+> - **Head Start:** start with 1 of each resource. The first production card is no longer lost.
+> - **Ore Empire:** own 3 settlements or cities on Ore, at least one of them a city. Still 1 VP.
+> - **Sun Kingdom:** the robber, pirate, fish steals and Northern Raiders can't steal from you. This replaces the old
+>   blocked-city yield; Sun Kingdom's buildings are blocked by the robber normally.
+> - **Sun Kingdom + Tough Hide:** fully immune to the robber. The robber blocks none of that player's settlements or
+>   cities (including lake fishing), and nobody can steal from that player by the means above. Storm, Famine and Blight
+>   still apply.
+>
 > **v156 trait update (supersedes older trait text below; party / pass & play / online matches):**
 >
 > - **Prospector:** unchanged trigger (your own roll gives you nothing; a 7 counts; at most once per round), but gives

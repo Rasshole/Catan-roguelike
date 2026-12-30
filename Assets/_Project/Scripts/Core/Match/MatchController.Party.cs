@@ -266,7 +266,7 @@ namespace CatanRoguelike.Core.Match
                     Give(seat, ResourceType.Wheat, 1);
                 if (seat.Trait == MatchTraitId.ToughHide && ToughHidePaysOn(State.SevensRolled))
                 {
-                    var r = AllResources[State.PartyRng.Next(AllResources.Length)];
+                    var r = LeastHeldRandom(seat.Hand, State.PartyRng);
                     Give(seat, r, 1);
                     AppendLog($"{seat.Name}'s Tough Hide finds 1 {r}.");
                 }
@@ -280,7 +280,7 @@ namespace CatanRoguelike.Core.Match
                 {
                     case CivilizationId.NorthernRaiders:
                     {
-                        var target = State.Seats.Where(o => o.Index != seat.Index && o.CardCount > 0 && !IsHeadStartProtected(o.Index))
+                        var target = State.Seats.Where(o => o.Index != seat.Index && o.CardCount > 0 && !IsStealProtected(o.Index))
                             .OrderByDescending(o => o.CardCount).ThenBy(o => o.Index).FirstOrDefault();
                         if (target != null && own && seat.LeaderProgress < 2)
                         {
@@ -312,7 +312,7 @@ namespace CatanRoguelike.Core.Match
             }
         }
 
-        /// <summary>v144 Tough Hide: every second 7 of the match (the 2nd, 4th, ...), by anyone, pays 1 random resource.</summary>
+        /// <summary>v144 Tough Hide: every second 7 of the match (the 2nd, 4th, ...), by anyone, pays 1 least-held resource.</summary>
         public static bool ToughHidePaysOn(int sevensRolled) => sevensRolled > 0 && sevensRolled % 2 == 0;
 
         /// <summary>v156 Lucky Dice: anyone's 2 or 12, plus the holder's own 3 or 11, pays 1 least-held resource.</summary>

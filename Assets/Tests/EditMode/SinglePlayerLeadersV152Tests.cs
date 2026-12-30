@@ -261,18 +261,26 @@ namespace CatanRoguelike.Tests
         }
 
         [Test]
-        public void SunKingdom_SavesOneResourceFromABlockedCity_SettlementsStayBlocked()
+        public void SunKingdom_RobberBlocksProduction_ButCannotSteal()
         {
             var s = Game(CivilizationId.SunKingdom).State;
             var h = Tile(s, ResourceType.Brick);
             Assert.AreEqual(0, Produce(s, h, BuildingType.Settlement, robbed: true).Total);
             Assert.IsTrue(ModifierService.IsRobberBlocking(s, h, PlayerId.Human));
             var gained = Produce(s, h, BuildingType.City, robbed: true, second: BuildingType.City);
-            Assert.AreEqual(1, gained.Brick);
-            Assert.AreEqual(1, gained.Total);
+            Assert.AreEqual(0, gained.Total);
             AssertNoFreeGains(s);
-        }
 
+            s.PlayerInventory = new ResourceBundle { Wheat = 2 };
+            s.AiInventory = new ResourceBundle();
+            CollectionAssert.IsEmpty(RobberSteal.GetVictimsOnHex(s, h, PlayerId.Ai));
+            Assert.AreEqual(0, RobberSteal.StealFromHex(s, h, PlayerId.Ai, new Random(1), 2));
+            Assert.AreEqual(2, s.PlayerInventory.Total);
+
+            s.Civilization = CivilizationId.None;
+            Assert.AreEqual(1, RobberSteal.StealFromHex(s, h, PlayerId.Ai, new Random(1)));
+            Assert.AreEqual(1, s.PlayerInventory.Total);
+        }
         [Test]
         public void LegacyLeaders_UseOnlyTheirMatchingSmallAbility()
         {

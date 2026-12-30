@@ -145,6 +145,8 @@ namespace CatanRoguelike.Core.Match
         public bool HeadStartCardSkipped { get; set; }
         /// <summary>v144 Harbour Pilot: resource picks still owed (one per port settlement / port city).</summary>
         public int HarbourPilotPicks { get; set; }
+        /// <summary>v157: paid roads/ships and the free pieces Road Crew gave, up to its limit.</summary>
+        public int RoadCrewProgress { get; set; }
 
         public int QuestVictoryPoints => QuestDone ? MatchPartyLibrary.Quest(Quest)?.Points ?? 0 : 0;
 
@@ -367,7 +369,7 @@ namespace CatanRoguelike.Core.Match
                     .Append(':').Append(SevensRolled).Append('|');
                 foreach (var s in Seats)
                     sb.Append($"Q{s.Index}:{(int)s.Civilization},L{s.LeaderProgress},{(int)s.Quest},{(int)s.Trait},{(s.QuestDone ? 1 : 0)},"
-                              + $"{s.PlayerTrades},{s.BankTradesThisTurn},{s.ProspectorRound},{(s.HasTakenFirstTurn ? 1 : 0)},{(s.HeadStartCardSkipped ? 1 : 0)},{s.HarbourPilotPicks},"
+                              + $"{s.PlayerTrades},{s.BankTradesThisTurn},{s.ProspectorRound},{(s.HasTakenFirstTurn ? 1 : 0)},{(s.HeadStartCardSkipped ? 1 : 0)},{s.HarbourPilotPicks},R{s.RoadCrewProgress},"
                               + $"{string.Join(".", s.CivOffer.Select(c => (int)c))}/{string.Join(".", s.QuestOffer.Select(c => (int)c))}/"
                               + $"{string.Join(".", s.TraitOffer.Select(c => (int)c))};");
                 AppendShenanigans(sb);

@@ -23,8 +23,8 @@ namespace CatanRoguelike.Core.Civilizations
                 ? "Twice per game: when a 7 is rolled, steal 1 random resource from your opponent."
                 : "Twice per game: when you roll a 7, steal 1 random resource from the opponent with the most resource cards.",
             CivilizationId.SunKingdom => singlePlayer
-                ? "If the robber blocks your city on a matching roll, gain 1 of that resource (once per morning at most)."
-                : "If the robber blocks your city on a matching roll, gain 1 of that resource (once per roll at most).",
+                ? "The robber can't steal from you."
+                : "The robber can't steal from you. With Tough Hide: fully immune to the robber.",
             _ => ""
         };
 

@@ -163,23 +163,31 @@ namespace CatanRoguelike.Tests
         }
 
         [Test]
-        public void RoadCrew_EveryThirdRoad_IsFree_SetupRoadsCount()
+        public void RoadCrew_EveryThirdRoad_IsFree_OnlyPaidRoadsCount_MaxThree()
         {
             var match = ToFirstRoll(4, 51);
             var s = match.State.Seats[1];
-            s.Civilization = CivilizationId.SunKingdom;
+            match.State.CurrentSeat = 1;
+            match.State.Phase = MatchPhase.Main;
+            s.Civilization = CivilizationId.None;
+            s.Quest = MatchQuestId.None;
             s.Trait = MatchTraitId.RoadCrew;
-            Assert.AreEqual(2, match.CountRoads(1), "two setup roads already count");
-            var owner = MatchSeats.ToPlayerId(1);
-            for (int road = 3; road <= 10; road++)
+            Assert.AreEqual(2, match.CountRoads(1));
+            Assert.AreEqual(0, match.RoadCrewPiecesBuilt(1), "setup roads don't count");
+            int freeCount = 0;
+            for (int road = 1; road <= 12; road++)
             {
-                bool free = road % 3 == 0;
+                bool free = road == 3 || road == 6 || road == 9;
                 Assert.AreEqual(free, match.IsNextRoadCrewPieceFree(1), $"road {road}");
                 Assert.AreEqual(free ? 0 : MatchController.RoadCost.Total, match.RoadCostFor(1).Total,
                     $"road {road} should {(free ? "be free" : "cost the normal price")}");
-                match.State.Board.Roads[match.ValidRoads(1).First()] = owner;
-                Assert.AreEqual(road, match.CountRoads(1));
+                s.Hand = new ResourceBundle { Wood = 2, Brick = 2 };
+                var r = match.Apply(MatchCommand.AtEdge(MatchCommandType.BuildRoad, 1, match.ValidRoads(1).First()));
+                Assert.IsTrue(r.Ok, r.Error);
+                Assert.AreEqual(free ? 4 : 4 - MatchController.RoadCost.Total, s.Hand.Total);
+                if (free) freeCount++;
             }
+            Assert.AreEqual(3, freeCount);
 
             s.Trait = MatchTraitId.LuckyDice;
             Assert.AreEqual(MatchController.RoadCost.Total, match.RoadCostFor(1).Total, "no Road Crew, no free road");
@@ -199,8 +207,8 @@ namespace CatanRoguelike.Tests
             s.Civilization = CivilizationId.Brickwrights;
             s.Trait = MatchTraitId.RoadCrew;
             s.LeaderProgress = 1;
-            Assert.AreEqual((match.CountRoads(1) + 1) % 3 == 0 ? 0 : 1, match.RoadCostFor(1).Wood);
-            Assert.AreEqual((match.CountRoads(1) + 1) % 3 == 0 ? 0 : 1, match.RoadCostFor(1).Total,
+            Assert.AreEqual(1, match.RoadCostFor(1).Wood);
+            Assert.AreEqual(1, match.RoadCostFor(1).Total,
                 "v144 Road Crew: every third road is free; v152 Brickwrights save 1 Brick on every second road");
             Assert.AreEqual(2, match.CityCostFor(1).Wheat, "v142: Brickwrights cities cost the normal 2 Grain");
             Assert.AreEqual(MatchController.DevCardCost.Wheat, match.DevCardCostFor(1).Wheat, "v152: no Brickwrights drawback");

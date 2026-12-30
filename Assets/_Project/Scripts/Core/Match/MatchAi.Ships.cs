@@ -156,7 +156,9 @@ namespace CatanRoguelike.Core.Match
         /// <summary>Road Building on a sea map: the better of the best road and the best ship.</summary>
         private static MatchCommand ChooseFreePiece(MatchController match, int seat)
         {
-            var roads = match.ValidRoads(seat).ToList();
+            var roads = match.CountRoads(seat) < BuildingPieceLimits.MaxRoads
+                ? match.ValidRoads(seat).ToList()
+                : new List<Edge>();
             var ship = BestShip(match, seat, out int shipScore);
             if (roads.Count > 0)
             {
@@ -199,7 +201,7 @@ namespace CatanRoguelike.Core.Match
                     if (s == seat)
                         score -= 50;
                     else
-                        score += 4 + (s == leader ? 6 : 0) + (state.Seats[s].CardCount > 0 ? 2 : 0)
+                        score += 4 + (s == leader ? 6 : 0) + (state.Seats[s].CardCount > 0 && !match.IsStealProtected(s) ? 2 : 0)
                                  + (s == leader && ShipRules.IsOpenShip(state.Board, e, o) ? PirateBlocksLeader : 0);
                 }
 

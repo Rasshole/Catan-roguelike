@@ -376,7 +376,7 @@ namespace CatanRoguelike.Tests
         }
 
         [Test]
-        public void ToughHide_EverySecondSeven_GivesOneRandomResource()
+        public void ToughHide_EverySecondSeven_GivesOneLeastHeldResource()
         {
             FirstRollSeven(out int seed);
             // The 2nd and 4th 7 (rolled by anyone — here another seat) pay; the 1st and 3rd don't.
@@ -447,7 +447,7 @@ namespace CatanRoguelike.Tests
         }
 
         [Test]
-        public void HeadStart_LosesOnlyTheVeryFirstProductionCard()
+        public void HeadStart_KeepsAllProductionCards()
         {
             int checkedGames = 0;
             for (int seed = 1; seed < 200 && checkedGames < 2; seed++)
@@ -470,13 +470,13 @@ namespace CatanRoguelike.Tests
                     if (gainB > 0)
                     {
                         productions++;
-                        Assert.AreEqual(skipped ? gainB : gainB - 1, gainA,
-                            skipped ? "later productions are paid in full" : "the first production card is withheld");
+                        Assert.AreEqual(gainB, gainA,
+                            "every production is paid in full");
                         skipped = true;
-                        Assert.IsTrue(a.State.Seats[hs].HeadStartCardSkipped);
+                        Assert.IsFalse(a.State.Seats[hs].HeadStartCardSkipped);
                     }
                     else
-                        Assert.AreEqual(skipped, a.State.Seats[hs].HeadStartCardSkipped);
+                        Assert.IsFalse(a.State.Seats[hs].HeadStartCardSkipped);
 
                     Assert.IsTrue(a.Apply(MatchCommand.Simple(MatchCommandType.EndTurn, cur)).Ok);
                     Assert.IsTrue(b.Apply(MatchCommand.Simple(MatchCommandType.EndTurn, cur)).Ok);
@@ -812,7 +812,7 @@ namespace CatanRoguelike.Tests
         }
 
         [Test]
-        public void OreEmpire_NeedsTwoBuildingsOnOre_OneOfThemACity()
+        public void OreEmpire_NeedsThreeBuildingsOnOre_OneOfThemACity()
         {
             var m = QuestBoard(MatchQuestId.OreEmpire, out int me);
             var a = Place(m, me, BuildingType.City, ResourceType.Stone);
@@ -820,9 +820,12 @@ namespace CatanRoguelike.Tests
             Assert.AreEqual(1, MatchPartyLibrary.BuildingsBordering(m, me, ResourceType.Stone));
             Assert.IsFalse(Done(m, me), "1 building on ore is not enough");
             var c = Place(m, me, BuildingType.Settlement, ResourceType.Stone);
-            Assert.IsTrue(Done(m, me), "2 on ore, one a city");
+            Assert.IsFalse(Done(m, me), "2 on ore, one a city, is no longer enough");
+            var d = Place(m, me, BuildingType.Settlement, ResourceType.Stone);
+            Assert.IsTrue(Done(m, me), "3 on ore, one a city");
+            Assert.AreEqual(1, MatchPartyLibrary.Quest(MatchQuestId.OreEmpire).Points);
             m.State.Board.VertexBuildings[a] = (BuildingType.Settlement, m.State.Seats[me].Owner);
-            Assert.IsFalse(Done(m, me), "2 settlements on ore without a city on ore");
+            Assert.IsFalse(Done(m, me), "3 settlements on ore without a city on ore");
             Assert.Greater(MatchAi.QuestBuildGain(m, me, c, BuildingType.City), 0, "the AI values the ore city");
             m.State.Board.VertexBuildings[c] = (BuildingType.City, m.State.Seats[me].Owner);
             Assert.IsTrue(Done(m, me));

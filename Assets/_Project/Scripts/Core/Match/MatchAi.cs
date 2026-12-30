@@ -278,6 +278,7 @@ namespace CatanRoguelike.Core.Match
             }
 
             if (state.Board.RobberTile is HexCoord robber && TouchesSeat(state, robber, seat)
+                && !match.IsRobberImmune(seat)
                 && match.CanSpendFish(seat, MatchController.FishSpendRobberOff))
                 return MatchCommand.SpendFish(seat, MatchController.FishSpendRobberOff);
             return null;
@@ -293,7 +294,7 @@ namespace CatanRoguelike.Core.Match
                 return MatchCommand.SpendFish(seat, MatchController.FishSpendDevCard);
             if (state.Seats[seat].Fish == MatchController.FishSpendSteal && match.CanSpendFish(seat, MatchController.FishSpendSteal))
             {
-                var victim = state.Seats.Where(o => o.Index != seat && o.CardCount >= 5)
+                var victim = state.Seats.Where(o => o.Index != seat && o.CardCount >= 5 && !match.IsStealProtected(o.Index))
                     .OrderByDescending(o => o.PublicVictoryPoints).ThenByDescending(o => o.CardCount).ThenBy(o => o.Index)
                     .FirstOrDefault();
                 if (victim != null)
@@ -392,14 +393,17 @@ namespace CatanRoguelike.Core.Match
                     }
 
                     var o = state.Seats[owner];
-                    // v156: Tough Hide (and Sun Kingdom) cities still yield 1 when robbed; the robber blocks only half.
+                    // Tough Hide cities still yield 1 when robbed; Sun Kingdom + Tough Hide ignore the robber.
                     if (match.PartyRules && b.type == BuildingType.City && o.Trait == MatchTraitId.ToughHide)
                         weight = pips + 1;
+                    if (match.IsRobberImmune(owner))
+                        weight = 0;
                     score += weight * (1 + o.PublicVictoryPoints) + (owner == leader ? 3 * weight : 0);
-                    if (o.CardCount > 0)
+                    bool stealable = o.CardCount > 0 && !match.IsStealProtected(owner);
+                    if (stealable)
                         score += 2;
                     // v141: a bounty on a robbable owner is worth chasing.
-                    if (o.CardCount > 0)
+                    if (stealable)
                         score += 6 * match.BountiesOn(owner).Where(x => x.Poster != seat).Sum(x => x.Reward.Total);
                 }
 

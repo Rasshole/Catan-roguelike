@@ -448,6 +448,7 @@ namespace CatanRoguelike.Core.Net
                 HasTakenFirstTurn = s.HasTakenFirstTurn,
                 HeadStartCardSkipped = mine && s.HeadStartCardSkipped,
                 HarbourPilotPicks = s.HarbourPilotPicks,
+                RoadCrewProgress = s.RoadCrewProgress,
                 Rerolls = s.Rerolls,
                 Sabotage = mine ? new List<MatchSabotageKind>(s.Sabotage) : new List<MatchSabotageKind>()
             };
@@ -561,6 +562,7 @@ namespace CatanRoguelike.Core.Net
         public bool HasTakenFirstTurn { get; set; }
         public bool HeadStartCardSkipped { get; set; }
         public int HarbourPilotPicks { get; set; }
+        public int RoadCrewProgress { get; set; }
         public int Rerolls { get; set; }
         public List<MatchSabotageKind> Sabotage { get; set; } = new();
     }

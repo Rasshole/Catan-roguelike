@@ -145,7 +145,7 @@ namespace CatanRoguelike.Game
             {
                 var victims = new System.Collections.Generic.List<int>();
                 for (int i = 0; i < s.State.Seats.Count; i++)
-                    if (i != seat && s.State.Seats[i].Hand.Total > 0)
+                    if (i != seat && s.State.Seats[i].Hand.Total > 0 && s.State.Seats[i].Civilization != CatanRoguelike.Core.Civilizations.CivilizationId.SunKingdom)
                         victims.Add(i);
                 float w = Mathf.Min(170f, 540f / Mathf.Max(1, victims.Count));
                 for (int k = 0; k < victims.Count; k++)

@@ -100,8 +100,10 @@ namespace CatanRoguelike.Core.Match
                 return MatchCommandResult.Rejected(ShipRules.IsPirateBlocked(State.Board, e)
                     ? "The pirate blocks that edge."
                     : "Invalid ship.");
-            if (!free && !TryPay(ShipCostFor(c.Seat)))
+            var cost = free ? default : ShipCostFor(c.Seat);
+            if (!free && !TryPay(cost))
                 return MatchCommandResult.Rejected("Can't afford a ship.");
+            RecordRoadCrewPiece(c.Seat, free, cost);
             State.Board.Ships[e] = State.Current.Owner;
             State.ShipsBuiltThisTurn.Add(e);
             if (free)

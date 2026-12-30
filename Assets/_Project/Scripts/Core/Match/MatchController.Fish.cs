@@ -112,7 +112,7 @@ namespace CatanRoguelike.Core.Match
             return cost switch
             {
                 FishSpendRobberOff => State.Board.RobberTile.HasValue,
-                FishSpendSteal => State.Seats.Any(o => o.Index != seat && o.CardCount > 0),
+                FishSpendSteal => State.Seats.Any(o => o.Index != seat && CanBeRobbed(o.Index)),
                 FishSpendCard => true,
                 FishSpendRoad => FreePiecesInSupply(seat) > 0 && AnyFreePieceSpot(seat),
                 FishSpendDevCard => State.DevDeck.Count > 0,
@@ -168,8 +168,20 @@ namespace CatanRoguelike.Core.Match
                 CountFishOwed(owed, FishingCorners(State.Board, kv.Key));
             }
 
-            if (LakeNumbers.Contains(roll) && !LakeBlocked)
-                CountFishOwed(owed, LakeCorners());
+            if (LakeNumbers.Contains(roll))
+            {
+                if (!LakeBlocked)
+                    CountFishOwed(owed, LakeCorners());
+                else
+                {
+                    // Sun Kingdom + Tough Hide: the robber doesn't block their lake fishing either.
+                    var lake = new int[State.Seats.Count];
+                    CountFishOwed(lake, LakeCorners());
+                    for (int i = 0; i < lake.Length; i++)
+                        if (IsRobberImmune(i))
+                            owed[i] += lake[i];
+                }
+            }
 
             var queue = new List<int>();
             int n = State.Seats.Count;
@@ -339,7 +351,7 @@ namespace CatanRoguelike.Core.Match
             if (!CanSpendFish(c.Seat, cost))
                 return MatchCommandResult.Rejected("That fish action isn't possible now.");
             if (cost == FishSpendSteal
-                && (c.Victim < 0 || c.Victim >= State.Seats.Count || c.Victim == c.Seat || State.Seats[c.Victim].CardCount == 0))
+                && (c.Victim < 0 || c.Victim >= State.Seats.Count || c.Victim == c.Seat || !CanBeRobbed(c.Victim)))
                 return MatchCommandResult.Rejected("Pick a player with cards to steal from.");
             if (!TryPayFish(seat, cost, c.Tokens))
                 return MatchCommandResult.Rejected("Choose fish tokens that cover the cost.");

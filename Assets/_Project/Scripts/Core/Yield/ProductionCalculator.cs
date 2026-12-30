@@ -58,29 +58,6 @@ namespace CatanRoguelike.Core.Yield
                 }
             }
 
-            // v152 Sun Kingdom: one blocked city still yields 1 resource, once per morning at most.
-            if (CivilizationRules.Is(state, player, CivilizationId.SunKingdom))
-            {
-                bool saved = false;
-                foreach (var kvp in board.VertexBuildings)
-                {
-                    if (saved) break;
-                    if (kvp.Value.owner != player || kvp.Value.type != BuildingType.City) continue;
-                    foreach (var hex in VertexGraph.GetHexesForVertex(kvp.Key))
-                    {
-                        if (!board.TryGetTile(hex, out var tile)) continue;
-                        if (tile.IsDesert || tile.IsFishTile || !tile.NumberToken.HasValue) continue;
-                        if (!IsBlocked(state, hex, player)) continue;
-                        if (state.EventStormTile.HasValue && state.EventStormTile.Value.Equals(hex)) continue;
-                        if (!resourceRolls.TryGetValue(tile.Resource, out _)) continue;
-                        if (CountDiceHits(tile.NumberToken.Value, diceRolls) <= 0) continue;
-                        production.Add(tile.Resource, 1);
-                        saved = true;
-                        break;
-                    }
-                }
-            }
-
             if (player == PlayerId.Human && state.HasPerk(LevelUpPerkId.CityProductionBoost))
             {
                 foreach (var kvp in board.VertexBuildings)

@@ -194,9 +194,9 @@ namespace CatanRoguelike.Tests
             m.State.Current.Civilization = CivilizationId.None;
             m.State.Board.VertexBuildings[Corner(h, 0)] = (BuildingType.City, victim.Owner);
             Roll(m, 8);
-            Eq(V156Unit(ResourceType.Brick), victim.Hand, "the first production card is still lost");
+            Eq(V156Unit(ResourceType.Brick, 2), victim.Hand, "the first production is kept");
             Roll(m, 8);
-            Eq(V156Unit(ResourceType.Brick, 3), victim.Hand);
+            Eq(V156Unit(ResourceType.Brick, 4), victim.Hand);
 
             victim.Hand = new ResourceBundle { Wood = 5, Brick = 5 };
             Roll(m, 7);
@@ -204,11 +204,10 @@ namespace CatanRoguelike.Tests
             Assert.IsTrue(m.RobberVictims(m.State.CurrentSeat, h).Contains(victim.Index), "can be stolen from");
         }
 
-        [TestCase(false)]
-        [TestCase(true)]
-        public void V156_ToughHide_EveryBlockedCityGivesOne_OverlapsSunKingdom(bool sunKingdom)
+        [Test]
+        public void V156_ToughHide_EveryBlockedCityGivesOne()
         {
-            var m = Game(sunKingdom ? CivilizationId.SunKingdom : CivilizationId.None);
+            var m = Game(CivilizationId.None);
             var h = IsolateTile(m, ResourceType.Brick, 8);
             var me = m.State.Current;
             me.Trait = MatchTraitId.ToughHide;
@@ -223,7 +222,7 @@ namespace CatanRoguelike.Tests
             m.State.Board.VertexBuildings[Corner(h, 0)] = (BuildingType.City, me.Owner);
             m.State.Board.VertexBuildings[Corner(h, 4)] = (BuildingType.City, me.Owner);
             Roll(m, 8);
-            Eq(V156Unit(ResourceType.Brick, 2), me.Hand, "one per blocked city, never doubled by Sun Kingdom");
+            Eq(V156Unit(ResourceType.Brick, 2), me.Hand, "one per blocked city");
             foreach (var t in m.State.Board.Tiles.Values)
                 if (!t.Coord.Equals(h) && t.NumberToken == 9)
                     t.NumberToken = 5;
@@ -249,7 +248,6 @@ namespace CatanRoguelike.Tests
                 Assert.AreEqual(cards > 7 ? cards / 2 : 0, m.DiscardOwed(me.Index), $"{cards} cards");
             }
         }
-
         [TestCase(false)]
         [TestCase(true)]
         public void V156_LuckyDice_TriggersAcrossRollers_AndGivesLeastHeld(bool otherRoller)
@@ -430,7 +428,7 @@ namespace CatanRoguelike.Tests
                     V156CheckViews(host, m);
                 }
                 Assert.AreEqual(1, m.State.Seats[0].Hand.Total, "Prospector pays once in the round");
-                Assert.IsTrue(m.State.Seats[2].HeadStartCardSkipped);
+                Assert.IsFalse(m.State.Seats[2].HeadStartCardSkipped);
             }
             finally
             {

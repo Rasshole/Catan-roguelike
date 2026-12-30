@@ -187,6 +187,7 @@ namespace CatanRoguelike.Core.Net
                 dst.HasTakenFirstTurn = src.HasTakenFirstTurn;
                 dst.HeadStartCardSkipped = src.HeadStartCardSkipped;
                 dst.HarbourPilotPicks = src.HarbourPilotPicks;
+                dst.RoadCrewProgress = src.RoadCrewProgress;
                 dst.Rerolls = src.Rerolls;
                 dst.Sabotage.Clear();
                 dst.Sabotage.AddRange(src.Sabotage ?? new List<MatchSabotageKind>());

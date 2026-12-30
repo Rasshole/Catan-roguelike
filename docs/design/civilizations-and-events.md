@@ -51,7 +51,7 @@ quests are unchanged.
 | **The Brickwrights** | Every second road built after setup costs 1 less Brick. | Same. |
 | **The Academy** | Every third night, draw 1 extra card. | The first two purchased development cards cost 1 less Grain. |
 | **Northern Raiders** | Twice per game, when a 7 is rolled, steal 1 random resource from the opponent. | Twice per game, when you roll a 7, steal from the opponent with the most resource cards. |
-| **Sun Kingdom** | If the robber blocks your city on a matching roll, gain 1 of that resource, once per morning at most. | The same, once per roll at most. |
+| **Sun Kingdom** | The robber can't steal from you. | The robber can't steal from you. With Tough Hide: fully immune to the robber. |
 
 Legacy single-player runs without a civilization use the matching ability: Merchant → Merchant Republic,
 Pioneer → Forest Folk, Warlord → Northern Raiders, Architect → Highland Clans.
@@ -69,12 +69,12 @@ Limited-use progress is `LeaderProgress`, which is saved in single-player and ha
   normal rate.
 - Default victory target: **12 VP** in all modes; the old boot raises it to 13 for its holder. Selectable targets remain.
 
-### v156: Sun Kingdom and Tough Hide
+### v157: Sun Kingdom and Tough Hide
 
+Sun Kingdom prevents stealing from its player in single-player and matches; the robber still blocks its production.
 In party matches, Tough Hide lets each city on a robbed tile produce 1 resource when its number is rolled.
-Sun Kingdom alone still produces 1 resource from its first blocked city, once per roll. If a Sun Kingdom player also
-has Tough Hide, each blocked city produces 1 resource: the two effects overlap on the city saved by Sun Kingdom and
-do not add together. Single-player runs do not have these party traits.
+A player with both is fully immune to the robber: all of that player's settlements and cities produce normally, and
+that player can't be stolen from. Single-player runs do not have these party traits.
 
 ### Where the hooks are wired
 
