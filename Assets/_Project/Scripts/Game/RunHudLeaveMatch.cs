@@ -64,6 +64,13 @@ namespace CatanRoguelike.Game
         /// <summary>Scene unload mid-match: undo the table's static board-layout overrides so the next scene is clean.</summary>
         private void OnDestroy()
         {
+            CancelOnlinePending();
+            if (_online != null && _online.Transport == CatanRoguelike.Core.Net.NetTransportKind.UnityRelay)
+            {
+                var online = _online;
+                _online = null;
+                online.Dispose();
+            }
             if (_hotSeat == null)
                 return;
             ColonistPlayAreaLayout.Override = null;

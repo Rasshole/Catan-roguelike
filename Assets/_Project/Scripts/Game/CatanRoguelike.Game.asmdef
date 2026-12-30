@@ -4,7 +4,13 @@
     "references": [
         "CatanRoguelike.Core",
         "Unity.ugui",
-        "UnityEngine.ImageConversionModule"
+        "UnityEngine.ImageConversionModule",
+        "Unity.Services.Core",
+        "Unity.Services.Core.Internal",
+        "Unity.Services.Authentication",
+        "Unity.Services.Multiplayer",
+        "Unity.Networking.Transport",
+        "Unity.Collections"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

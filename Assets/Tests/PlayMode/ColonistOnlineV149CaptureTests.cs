@@ -45,7 +45,7 @@ namespace CatanRoguelike.Tests.PlayMode
 
             Named(hud, "OnlineJoinBack").onClick.Invoke();
             yield return Settle(hud);
-            Named(hud, "OnlineCreate").onClick.Invoke();
+            Named(hud, "OnlineCreateLan").onClick.Invoke();
             yield return Settle(hud, 4);
             var host = hud.OnlineSessionForTests;
             Assert.IsNotNull(host);

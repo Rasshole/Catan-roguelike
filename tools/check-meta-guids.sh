@@ -7,6 +7,8 @@ errors=0
 
 while IFS= read -r -d '' meta; do
   guid="$(grep -E '^guid: ' "$meta" | head -n1 | sed 's/^guid: //' || true)"
+  # Some Unity packages ship metadata with Windows CRLF line endings.
+  guid="${guid%$'\r'}"
   if [[ -z "$guid" ]]; then
     continue
   fi

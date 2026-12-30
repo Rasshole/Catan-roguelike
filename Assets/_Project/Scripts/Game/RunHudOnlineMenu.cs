@@ -1,4 +1,6 @@
 using System;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Linq;
 using CatanRoguelike.Core;
 using CatanRoguelike.Core.Data;
@@ -26,7 +28,7 @@ namespace CatanRoguelike.Game
         public const string OnlineReadyName = "OnlineReady";
         public const string OnlineFillAiName = "OnlineFillAi";
 
-        private enum OnlineScreen { None, Hub, Create, Join, Lobby }
+        private enum OnlineScreen { None, Hub, Create, Join, Lobby, Connecting }
 
         private OnlineScreen _onlineScreen;
         private INetSession _online;
@@ -36,6 +38,9 @@ namespace CatanRoguelike.Game
         private string _onlineStatus = "";
         private bool _onlineLobbyDirty = true;
         private string _onlineClientId;
+        private CancellationTokenSource _onlinePending;
+        private string _onlineConnectingText = "";
+        private OnlineScreen _onlineConnectingReturn = OnlineScreen.Hub;
 
         public bool IsOnlineMenuOpenForTests => _onlineScreen != OnlineScreen.None && _hotSeat == null;
         public string OnlineJoinCodeForTests => _online?.JoinCode ?? "";
@@ -65,95 +70,297 @@ namespace CatanRoguelike.Game
 
         private void OpenOnlineHub()
         {
+            CancelOnlinePending();
             _mainMenuOpen = false;
             _hotSeatLobbyOpen = false;
             _onlineScreen = OnlineScreen.Hub;
             _onlineError = "";
+            WarmUpOnlineServices();
             RebuildPreGame();
         }
 
-        private void OpenOnlineCreate()
+        private static async void WarmUpOnlineServices()
         {
             try
             {
-                EnsureOnlineClientId();
-                _online?.Dispose();
-                _online = NetSessionFactory.HostLan(string.IsNullOrWhiteSpace(_onlineName) ? "Host" : _onlineName, 4,
-                    _onlineClientId);
-                _online.Changed += () => _onlineLobbyDirty = true;
-                _online.Error += msg => _onlineError = msg;
-                _online.HostLeft += () =>
+                if (RelayNetSession.Services != null && OnlineForceLanForTests == false)
+                    await RelayNetSession.Services.InitializeAsync();
+            }
+            catch (Exception)
+            {
+                // Creating or joining retries and shows the LAN fallback message.
+            }
+        }
+
+        /// <summary>Tests of the local-network transport can keep the default button on LAN.</summary>
+        public static bool OnlineForceLanForTests;
+
+        private async void OpenOnlineCreate()
+        {
+            await OpenOnlineCreateAsync(false);
+        }
+
+        private async void OpenOnlineCreateFromCommandLine()
+        {
+            await OpenOnlineCreateAsync(false, true);
+        }
+
+        private async void OpenOnlineCreateLan()
+        {
+            await OpenOnlineCreateAsync(true);
+        }
+
+        private async Task OpenOnlineCreateAsync(bool localOnly, bool fillAi = false)
+        {
+            if (_onlinePending != null)
+                return;
+            EnsureOnlineClientId();
+            _online?.Dispose();
+            _online = null;
+            string name = string.IsNullOrWhiteSpace(_onlineName) ? "Host" : _onlineName;
+            string fallback = null;
+
+            if (!localOnly && !OnlineForceLanForTests)
+            {
+                var cts = BeginOnlinePending("Creating an internet game…", OnlineScreen.Hub);
+                try
                 {
-                    _onlineError = "The host left. The match is over.";
-                    _onlineLobbyDirty = true;
-                };
-                _onlineScreen = OnlineScreen.Lobby;
-                _onlineError = "";
-                _onlineStatus = RelayNetSession.IsConfigured
-                    ? "Share this code. Friends on this Wi-Fi can join now."
-                    : "Share this code. Friends on the same Wi-Fi can join. Playing from different homes needs a Unity project ID.";
+                    var session = await RelayNetSession.HostAsync(name, 4, _onlineClientId, cts.Token);
+                    if (this == null || !ReferenceEquals(_onlinePending, cts))
+                    {
+                        session.Dispose();
+                        return;
+                    }
+                    EndOnlinePending(cts);
+                    AttachOnline(session, "Internet game. Send this code to your friends — they can join from their own homes.");
+                    if (fillAi) session.FillEmptySeatsWithAi();
+                    return;
+                }
+                catch (OperationCanceledException)
+                {
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    if (this == null || !ReferenceEquals(_onlinePending, cts))
+                        return;
+                    Debug.LogWarning("Internet game unavailable, using LAN: " + ex.Message);
+                    fallback = "Internet play is unavailable right now. This is a local game: friends on the same Wi-Fi can join.";
+                }
+                finally
+                {
+                    EndOnlinePending(cts);
+                }
+            }
+
+            try
+            {
+                var lan = NetSessionFactory.HostLan(name, 4, _onlineClientId);
+                AttachOnline(lan, fallback ?? "Local game. Share this code with friends on the same Wi-Fi.");
+                if (fillAi) lan.FillEmptySeatsWithAi();
             }
             catch (Exception ex)
             {
                 _onlineError = ex.Message;
                 _onlineScreen = OnlineScreen.Hub;
+                RebuildPreGame();
             }
-
-            RebuildPreGame();
         }
 
         private void OpenOnlineJoin()
         {
+            CancelOnlinePending();
             _onlineScreen = OnlineScreen.Join;
             _onlineError = "";
             RebuildPreGame();
         }
 
-        private void ConfirmOnlineJoin()
+        private async void ConfirmOnlineJoin()
         {
-            string code = JoinCodes.Normalize(_onlineJoinTyped);
-            if (!JoinCodes.IsValid(code))
+            await ConfirmOnlineJoinAsync();
+        }
+
+        private async Task ConfirmOnlineJoinAsync()
+        {
+            if (_onlinePending != null)
+                return;
+            string code = InternetJoinCodes.Normalize(_onlineJoinTyped);
+            if (!InternetJoinCodes.IsValid(code))
             {
                 _onlineError = "Type the 6-character code the host can see.";
                 RebuildPreGame();
                 return;
             }
 
+            EnsureOnlineClientId();
+            _online?.Dispose();
+            _online = null;
+            string name = string.IsNullOrWhiteSpace(_onlineName) ? "Player" : _onlineName;
+            var cts = BeginOnlinePending("Joining the game…", OnlineScreen.Join);
+            bool internetDown = false;
             try
             {
-                EnsureOnlineClientId();
-                _online?.Dispose();
-                _online = NetSessionFactory.JoinLan(code, string.IsNullOrWhiteSpace(_onlineName) ? "Player" : _onlineName,
-                    _onlineClientId);
-                _online.Changed += () => _onlineLobbyDirty = true;
-                _online.Error += msg => _onlineError = msg;
-                _online.HostLeft += () =>
+                if (!OnlineForceLanForTests)
                 {
-                    _onlineError = "The host left. The match is over.";
-                    _onlineLobbyDirty = true;
-                };
-                _onlineScreen = OnlineScreen.Lobby;
-                _onlineError = "";
-                _onlineStatus = "Joined the lobby. Press Ready when you are set.";
+                    try
+                    {
+                        var session = await RelayNetSession.JoinAsync(code, name, _onlineClientId, cts.Token);
+                        if (this == null || !ReferenceEquals(_onlinePending, cts))
+                        {
+                            session.Dispose();
+                            return;
+                        }
+                        EndOnlinePending(cts);
+                        AttachOnline(session, "Joined the internet game. Press Ready when you are set.");
+                        return;
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        return;
+                    }
+                    catch (RelayJoinRejectedException ex)
+                    {
+                        if (this == null || !ReferenceEquals(_onlinePending, cts)) return;
+                        EndOnlinePending(cts);
+                        _onlineError = ex.Message;
+                        _onlineScreen = OnlineScreen.Join;
+                        RebuildPreGame();
+                        return;
+                    }
+                    catch (RelayCodeNotFoundException)
+                    {
+                        // The code may belong to a local game on this Wi-Fi.
+                    }
+                    catch (Exception ex)
+                    {
+                        internetDown = true;
+                        Debug.LogWarning("Internet join failed, trying LAN: " + ex.Message);
+                    }
+                }
+
+                if (this == null || !ReferenceEquals(_onlinePending, cts))
+                    return;
+                string lanCode = JoinCodes.Normalize(code);
+                if (!JoinCodes.IsValid(lanCode))
+                    throw new InvalidOperationException($"No game with the code {code} was found.");
+                var endpoint = await Task.Run(() => LanDiscovery.Resolve(lanCode, 2000), cts.Token);
+                if (this == null || !ReferenceEquals(_onlinePending, cts))
+                    return;
+                var lan = NetSessionFactoryJoinLan(endpoint, lanCode, name);
+                EndOnlinePending(cts);
+                AttachOnline(lan, internetDown
+                    ? "Internet play is unavailable right now. Joined the local game on this Wi-Fi."
+                    : "Joined the local game. Press Ready when you are set.");
             }
-            catch (RelayUnavailableException ex)
+            catch (OperationCanceledException)
             {
-                _onlineError = ex.Message;
+                // The user cancelled.
             }
             catch (Exception ex)
             {
-                _onlineError = ex.Message;
+                if (this == null || !ReferenceEquals(_onlinePending, cts))
+                    return;
+                EndOnlinePending(cts);
+                _onlineError = internetDown
+                    ? "Internet play is unavailable right now, and no game with the code " + code
+                      + " was found on this Wi-Fi. Check your connection and try again."
+                    : ex is TimeoutException ? ex.Message
+                    : $"No game with the code {code} was found on the internet or this Wi-Fi. Check the code and try again.";
+                _onlineScreen = OnlineScreen.Join;
+                RebuildPreGame();
             }
+            finally
+            {
+                EndOnlinePending(cts);
+            }
+        }
 
+        private INetSession NetSessionFactoryJoinLan(System.Net.IPEndPoint endpoint, string code, string name) =>
+            LanNetClient.ConnectTo(endpoint, code, name, _onlineClientId);
+
+        private void AttachOnline(INetSession session, string status)
+        {
+            _online = session;
+            session.Changed += () =>
+            {
+                if (ReferenceEquals(_online, session))
+                    _onlineLobbyDirty = true;
+            };
+            session.Error += msg =>
+            {
+                if (!ReferenceEquals(_online, session)) return;
+                _onlineError = msg;
+                _onlineLobbyDirty = true;
+            };
+            session.HostLeft += () =>
+            {
+                if (!ReferenceEquals(_online, session)) return;
+                _onlineError = session.IsHost ? "The game was closed." :
+                    string.IsNullOrEmpty(session.StatusMessage) ? "The host left. The match is over." : session.StatusMessage;
+                if (session.Transport != NetTransportKind.UnityRelay || session.IsHost)
+                    _onlineError = "The host left. The match is over.";
+                _onlineLobbyDirty = true;
+            };
+            _onlineScreen = OnlineScreen.Lobby;
+            _onlineError = "";
+            _onlineStatus = status;
             RebuildPreGame();
+        }
+
+        private CancellationTokenSource BeginOnlinePending(string text, OnlineScreen returnTo)
+        {
+            var cts = new CancellationTokenSource();
+            _onlinePending = cts;
+            _onlineConnectingText = text;
+            _onlineConnectingReturn = returnTo;
+            _onlineScreen = OnlineScreen.Connecting;
+            _onlineError = "";
+            RebuildPreGame();
+            return cts;
+        }
+
+        private void EndOnlinePending(CancellationTokenSource cts)
+        {
+            if (_onlinePending == cts)
+            {
+                _onlinePending = null;
+                cts.Dispose();
+            }
+        }
+
+        private void CancelOnlinePending()
+        {
+            var cts = _onlinePending;
+            if (cts == null)
+                return;
+            _onlinePending = null;
+            cts.Cancel();
+            cts.Dispose();
+        }
+
+        private void BuildOnlineConnecting(RectTransform root)
+        {
+            var card = CreateParchment(root, "OnlineConnecting", new Vector2(0f, 8f), new Vector2(900f, 420f));
+            var title = RunHudUiFactory.CreateText(card, "Title", _onlineConnectingText, 36,
+                TextAnchor.MiddleCenter, ColonistUiKit.Ink, FontStyle.Bold);
+            SetRect(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -150f), new Vector2(820f, 70f));
+            AddMenuButton(card, "OnlineCancel", "Cancel", new Vector2(0f, -290f), new Vector2(240f, 60f), false, 22, () =>
+            {
+                CancelOnlinePending();
+                _onlineScreen = _onlineConnectingReturn;
+                _onlineError = "";
+                RebuildPreGame();
+            });
         }
 
         private void CloseOnlineMenu()
         {
             if (_hotSeat != null)
                 return;
-            _online?.Dispose();
+            CancelOnlinePending();
+            var old = _online;
             _online = null;
+            old?.Dispose();
             _onlineScreen = OnlineScreen.None;
             _mainMenuOpen = true;
             RebuildPreGame();
@@ -264,20 +471,6 @@ namespace CatanRoguelike.Game
             RebuildPreGame();
         }
 
-        private bool TryHostRelayOrExplain()
-        {
-            try
-            {
-                NetSessionFactory.HostRelay(_onlineName, 4, _onlineClientId);
-                return true;
-            }
-            catch (RelayUnavailableException ex)
-            {
-                _onlineError = ex.Message;
-                return false;
-            }
-        }
-
         // ---------- screens ----------
 
         private void BuildOnlineFront(RectTransform root)
@@ -289,6 +482,9 @@ namespace CatanRoguelike.Game
                     break;
                 case OnlineScreen.Lobby:
                     BuildOnlineLobby(root);
+                    break;
+                case OnlineScreen.Connecting:
+                    BuildOnlineConnecting(root);
                     break;
                 default:
                     BuildOnlineHub(root);
@@ -306,7 +502,7 @@ namespace CatanRoguelike.Game
                 TextAnchor.MiddleCenter, ColonistUiKit.Ink, FontStyle.Bold);
             SetRect(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -100f), new Vector2(980f, 56f));
             var body = RunHudUiFactory.CreateText(card, "Body",
-                "Create a game and share the 6-character code. Friends type it — no accounts, no router setup on the same Wi-Fi.",
+                "Create a game and share the 6-character code. Friends join from their own homes — no accounts, no router setup.",
                 20, TextAnchor.MiddleCenter, ColonistUiKit.InkMuted, FontStyle.Italic);
             body.horizontalOverflow = HorizontalWrapMode.Wrap;
             SetRect(body.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -170f), new Vector2(900f, 60f));
@@ -318,14 +514,8 @@ namespace CatanRoguelike.Game
             AddMenuButton(card, OnlineJoinName, "Join with a code", new Vector2(0f, -490f), new Vector2(480f, 78f),
                 false, 28, OpenOnlineJoin);
 
-            if (!RelayNetSession.IsConfigured)
-            {
-                var note = RunHudUiFactory.CreateText(card, "RelayNote",
-                    "Internet play from different homes needs a Unity project ID (Lobby + Relay). Until then, this works on the same Wi-Fi or on one computer.",
-                    16, TextAnchor.MiddleCenter, ColonistUiKit.InkMuted, FontStyle.Italic);
-                note.horizontalOverflow = HorizontalWrapMode.Wrap;
-                SetRect(note.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -600f), new Vector2(920f, 56f));
-            }
+            AddMenuButton(card, "OnlineCreateLan", "Create a local game (same Wi-Fi)", new Vector2(0f, -585f),
+                new Vector2(400f, 50f), false, 18, OpenOnlineCreateLan);
 
             if (!string.IsNullOrEmpty(_onlineError))
                 OnlineErrorLabel(card, new Vector2(0f, -660f));
@@ -361,9 +551,18 @@ namespace CatanRoguelike.Game
             bool host = _online != null && _online.IsHost;
             string code = _online?.JoinCode ?? "------";
             var kicker = RunHudUiFactory.CreateText(card, "Kicker",
-                host ? "YOUR GAME  ·  SHARE THIS CODE" : "YOU HAVE JOINED  ·  WAITING TO START",
+                (host ? "YOUR GAME  ·  SHARE THIS CODE" : "YOU HAVE JOINED  ·  WAITING TO START"),
                 16, TextAnchor.MiddleCenter, ColonistUiKit.InkGold, FontStyle.Bold);
             SetRect(kicker.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -36f), new Vector2(1200f, 22f));
+            if (_online != null)
+            {
+                bool internet = _online.Transport == NetTransportKind.UnityRelay;
+                var transportLabel = RunHudUiFactory.CreateText(card, "OnlineTransport",
+                    internet ? "Internet" : "Local Wi-Fi", 20, TextAnchor.MiddleCenter,
+                    internet ? new Color(0.12f, 0.42f, 0.25f, 1f) : ColonistUiKit.InkMuted, FontStyle.Bold);
+                SetRect(transportLabel.rectTransform, new Vector2(0.5f, 1f), new Vector2(-570f, -120f),
+                    new Vector2(220f, 40f));
+            }
 
             var codeText = RunHudUiFactory.CreateText(card, "JoinCode", SpaceCode(code), 72, TextAnchor.MiddleCenter,
                 ColonistUiKit.Ink, FontStyle.Bold);
@@ -371,8 +570,10 @@ namespace CatanRoguelike.Game
             AddMenuButton(card, OnlineCopyCodeName, "Copy code", new Vector2(420f, -120f), new Vector2(240f, 70f),
                 true, 22, TryCopyJoinCode);
 
-            var status = RunHudUiFactory.CreateText(card, "Status",
-                string.IsNullOrEmpty(_onlineStatus) ? (_online?.StatusMessage ?? "") : _onlineStatus,
+            string statusText = string.IsNullOrEmpty(_onlineStatus) ? (_online?.StatusMessage ?? "") : _onlineStatus;
+            if (_online is RelayConnection relaySession && relaySession.IsReconnecting)
+                statusText = relaySession.StatusMessage;
+            var status = RunHudUiFactory.CreateText(card, "Status", statusText,
                 18, TextAnchor.MiddleCenter, ColonistUiKit.InkMuted, FontStyle.Italic);
             status.horizontalOverflow = HorizontalWrapMode.Wrap;
             SetRect(status.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -190f), new Vector2(1200f, 44f));
@@ -560,8 +761,8 @@ namespace CatanRoguelike.Game
                 ColonistUiKit.InkGold, FontStyle.Bold);
             SetRect(label.rectTransform, new Vector2(0.5f, 1f), pos + new Vector2(0f, 36f), new Vector2(400f, 24f));
             var field = OnlineInput(card, "OnlineCode", _onlineJoinTyped, 36, pos, new Vector2(420f, 70f));
-            field.characterLimit = 8;
-            field.contentType = InputField.ContentType.Alphanumeric;
+            field.characterLimit = 16;
+            field.contentType = InputField.ContentType.Standard;
             field.onValueChanged.AddListener(v => _onlineJoinTyped = (v ?? "").ToUpperInvariant());
         }
 
@@ -636,8 +837,7 @@ namespace CatanRoguelike.Game
             if (!string.IsNullOrEmpty(host))
             {
                 _onlineName = host;
-                OpenOnlineCreate();
-                _online?.FillEmptySeatsWithAi();
+                OpenOnlineCreateFromCommandLine();
                 return;
             }
 
