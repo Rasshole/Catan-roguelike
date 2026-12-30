@@ -89,6 +89,8 @@ namespace CatanRoguelike.Core.Net
         public bool TurnTimerPulsing { get; set; }
         public bool HostConnected { get; set; } = true;
 
+        // Computed from Seats. Serializing it would make deserialization append the viewer's collections a second time.
+        [JsonIgnore]
         public MatchViewSeat Viewer =>
             ViewerSeat >= 0 && ViewerSeat < Seats.Count ? Seats[ViewerSeat] : null;
 

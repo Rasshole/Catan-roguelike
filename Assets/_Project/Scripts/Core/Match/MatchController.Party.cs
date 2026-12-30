@@ -26,7 +26,9 @@ namespace CatanRoguelike.Core.Match
 
         private void BeginCivPick()
         {
-            State.CivDeck.AddRange(Shuffled(CivilizationLibrary.Pool.Select(c => c.Id)));
+            // Shuffle the full pool so later party draws keep the same random sequence, then drop unavailable leaders.
+            State.CivDeck.AddRange(Shuffled(CivilizationLibrary.Pool.Select(c => c.Id))
+                .Where(c => CivilizationLibrary.IsAvailable(c, State.Config.Fishermen)));
             State.QuestDeck.AddRange(Shuffled(MatchPartyLibrary.Quests.Select(q => q.Id)));
             State.TraitDeck.AddRange(Shuffled(MatchPartyLibrary.Traits.Select(t => t.Id)));
             State.EventDeck.AddRange(Shuffled(EventPool()));
@@ -52,9 +54,71 @@ namespace CatanRoguelike.Core.Match
             return list;
         }
 
+        /// <summary>v153: remove Sea Folk from a match without Fishermen, replacing any stale choice or offer.</summary>
+        private void EnforceCivilizationAvailability()
+        {
+            if (IsDisplayOnly || !PartyRules || State.Config.Fishermen)
+                return;
+            if (!State.CivDeck.Contains(CivilizationId.SeaFolk)
+                && !State.Seats.Any(s => s.Civilization == CivilizationId.SeaFolk
+                                         || s.CivOffer.Contains(CivilizationId.SeaFolk)))
+                return;
+
+            State.CivDeck.RemoveAll(c => c == CivilizationId.SeaFolk);
+            foreach (var seat in State.Seats)
+            {
+                if (seat.Civilization == CivilizationId.SeaFolk)
+                {
+                    var candidates = UnusedCivilizations(seat);
+                    if (candidates.Count > 0)
+                    {
+                        // Use the deck order already shuffled by the host: deterministic and no extra random draw.
+                        var replacement = State.CivDeck.FirstOrDefault(c => candidates.Contains(c));
+                        if (replacement == CivilizationId.None)
+                            replacement = candidates[0];
+                        State.CivDeck.Remove(replacement);
+                        seat.Civilization = replacement;
+                        seat.LeaderProgress = 0;
+                        AppendLog("A civilization was replaced because Fishermen of Catan is off.");
+                    }
+                }
+
+                for (int i = 0; i < seat.CivOffer.Count; i++)
+                {
+                    if (seat.CivOffer[i] != CivilizationId.SeaFolk)
+                        continue;
+                    var candidates = UnusedCivilizations(seat);
+                    var replacement = State.CivDeck.FirstOrDefault(c => candidates.Contains(c));
+                    if (replacement == CivilizationId.None && candidates.Count > 0)
+                        replacement = candidates[0];
+                    if (replacement == CivilizationId.None)
+                    {
+                        seat.CivOffer.RemoveAt(i--);
+                        continue;
+                    }
+                    State.CivDeck.Remove(replacement);
+                    seat.CivOffer[i] = replacement;
+                }
+            }
+        }
+
+        private List<CivilizationId> UnusedCivilizations(MatchSeatState seat)
+        {
+            var used = new HashSet<CivilizationId>();
+            foreach (var s in State.Seats)
+            {
+                used.Add(s.Civilization);
+                foreach (var c in s.CivOffer)
+                    used.Add(c);
+            }
+            return CivilizationLibrary.Available(false).Select(c => c.Id).Where(c => !used.Contains(c)).ToList();
+        }
+
         private void DealCivOffer(MatchSeatState seat)
         {
             seat.CivOffer.Clear();
+            if (!State.Config.Fishermen)
+                State.CivDeck.RemoveAll(c => !CivilizationLibrary.IsAvailable(c, false));
             int n = System.Math.Min(MatchPartyLibrary.CivOfferSize, State.CivDeck.Count);
             seat.CivOffer.AddRange(State.CivDeck.Take(n));
             State.CivDeck.RemoveRange(0, n);
@@ -66,10 +130,13 @@ namespace CatanRoguelike.Core.Match
                 return MatchCommandResult.Rejected("Not picking civilizations now.");
             var seat = State.Seats[c.Seat];
             var civ = (CivilizationId)c.Pick;
+            if (!CivilizationLibrary.IsAvailable(civ, State.Config.Fishermen))
+                return MatchCommandResult.Rejected("The Sea Folk are only available with Fishermen of Catan.");
             if (!seat.CivOffer.Contains(civ))
                 return MatchCommandResult.Rejected("Pick one of the offered civilizations.");
             seat.Civilization = civ;
-            State.CivDeck.AddRange(seat.CivOffer.Where(o => o != civ));
+            State.CivDeck.AddRange(seat.CivOffer.Where(o => o != civ
+                && CivilizationLibrary.IsAvailable(o, State.Config.Fishermen)));
             seat.CivOffer.Clear();
 
             State.PickStep++;

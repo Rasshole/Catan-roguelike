@@ -42,7 +42,7 @@ quests are unchanged.
 
 | Civilization | Single-player | Pass-and-play / online |
 |---|---|---|
-| **The Sea Folk** | Each morning, draw 1 random fish token (max 7 held). No Fishermen: bank trades Lumber at 3:1. | The same, at the start of each turn. |
+| **The Sea Folk** | Only with Fishermen of Catan: each morning, draw 1 random fish token (max 7 held). | Only with Fishermen of Catan: the same, at the start of each turn. |
 | **The Forest Folk** | Every second road built after setup costs 1 less Lumber. | Same. |
 | **Merchant Republic** | Trade Grain with the bank at 3:1 without a harbour. | Same. |
 | **Steppe Nomads** | The first two settlements after setup cost 1 less Brick. | Same. |

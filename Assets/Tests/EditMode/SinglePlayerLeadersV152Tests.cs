@@ -143,7 +143,7 @@ namespace CatanRoguelike.Tests
             s.PlayerFishTokens.Clear();
             Assert.IsNull(LeaderTraits.OnMorning(s));
             Assert.AreEqual(0, s.PlayerFishTokens.Count);
-            AssertRates(g, ResourceType.Wood);
+            AssertRates(g, null);
         }
 
         [Test]

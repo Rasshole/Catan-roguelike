@@ -117,7 +117,44 @@ namespace CatanRoguelike.Core
                     doc.LastPlacedSettlement.CornerIndex));
             var controller = new GameController(doc.RunSeed, state, lastSettlement);
             controller.RestoreRuntimeFlagsFromSave(doc);
+            controller.MigrateUnavailableCivilization();
             return controller;
+        }
+
+        /// <summary>v153: old saves without Fishermen cannot keep Sea Folk, now that its fallback trade is gone.</summary>
+        private void MigrateUnavailableCivilization()
+        {
+            if (State.FishermenOfCatanEnabled)
+                return;
+            if (State.Phase == GamePhase.RunSelectCivilization
+                && State.CivilizationOffer.Contains(CivilizationId.SeaFolk))
+            {
+                State.CivilizationOffer.Clear();
+                State.CivilizationOffer.AddRange(CivilizationOffer.Generate(RunSeed, CivilizationOffer.OfferSize,
+                    def => IsLeaderUnlocked(def.Leader) && CivilizationLibrary.IsAvailable(def.Id, false)));
+            }
+            else if (State.Civilization == CivilizationId.None)
+            {
+                State.CivilizationOffer.Remove(CivilizationId.SeaFolk);
+            }
+
+            if (State.Civilization == CivilizationId.SeaFolk && State.Phase != GamePhase.GameOver)
+            {
+                // Keep the same leader archetype where possible, so the existing perk pool is preserved.
+                var candidates = CivilizationLibrary.Available(false);
+                var sameLeader = candidates.Where(c => c.Leader == State.Leader).ToList();
+                if (sameLeader.Count > 0)
+                    candidates = sameLeader;
+                var unlocked = candidates.Where(c => IsLeaderUnlocked(c.Leader)).ToList();
+                if (unlocked.Count > 0)
+                    candidates = unlocked;
+                var replacement = candidates[new Random(unchecked(RunSeed * 7919 + 153)).Next(candidates.Count)];
+                State.Civilization = replacement.Id;
+                State.Leader = replacement.Leader;
+                State.LeaderProgress = 0;
+                State.StatusMessage = $"The Sea Folk require Fishermen of Catan. You now lead {replacement.Name}.";
+                GameLog.Append(State, State.StatusMessage);
+            }
         }
 
         public bool GetMetaStartCardGrantedForSave() => _metaStartCardGranted;
@@ -469,7 +506,8 @@ namespace CatanRoguelike.Core
         {
             State.CivilizationOffer.Clear();
             State.CivilizationOffer.AddRange(CivilizationOffer.Generate(RunSeed, CivilizationOffer.OfferSize,
-                def => IsLeaderUnlocked(def.Leader)));
+                def => IsLeaderUnlocked(def.Leader)
+                       && CivilizationLibrary.IsAvailable(def.Id, State.FishermenOfCatanEnabled)));
             State.Phase = GamePhase.RunSelectCivilization;
             State.StatusMessage = "Choose your civilization.";
             NotifyChanged();
@@ -483,6 +521,12 @@ namespace CatanRoguelike.Core
         {
             if (State.Phase != GamePhase.RunSelectCivilization) return false;
             if (!State.CivilizationOffer.Contains(id)) return false;
+            if (!CivilizationLibrary.IsAvailable(id, State.FishermenOfCatanEnabled))
+            {
+                State.StatusMessage = "The Sea Folk are only available with Fishermen of Catan.";
+                NotifyChanged();
+                return false;
+            }
 
             var civ = CivilizationLibrary.Get(id);
             bool draftDone = State.DraftedUniques.Count == GetRequiredDraftCount() && GetRequiredDraftCount() > 0;

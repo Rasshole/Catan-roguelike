@@ -149,7 +149,8 @@ namespace CatanRoguelike.Game
             HsText(card, "Sub", "Picked before placement · revealed once everyone has chosen", 17, new Vector2(0.5f, 1f),
                 new Vector2(0f, -132f), new Vector2(1000f, 24f), ColonistUiKit.InkMuted, FontStyle.Italic);
 
-            var offer = seat.CivOffer;
+            var offer = seat.CivOffer
+                .Where(c => CivilizationLibrary.IsAvailable(c, _hotSeat.State.Config.Fishermen)).ToList();
             for (int i = 0; i < offer.Count; i++)
             {
                 var civ = offer[i];

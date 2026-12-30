@@ -105,6 +105,47 @@ namespace CatanRoguelike.Tests.PlayMode
 
         [Timeout(90000)]
         [UnityTest]
+        public IEnumerator SinglePlayerCivilizationPick_SeaFolkRequiresFishermen()
+        {
+            foreach (bool fishermen in new[] { false, true })
+            {
+                yield return LoadScene();
+                var gameManager = Object.FindFirstObjectByType<GameManager>();
+                var controller = gameManager.Controller;
+                GameScenePlayHarness.CompleteRunSelect(controller, gameManager.Meta,
+                    fishermenOfCatan: fishermen, stopAtCivilizationPick: true);
+
+                // Show the seeded offer for this run, also when the normal seed would not include Sea Folk.
+                int seed = 0;
+                while (!CivilizationOffer.Generate(seed).Contains(CivilizationId.SeaFolk))
+                    seed++;
+                controller.State.CivilizationOffer.Clear();
+                controller.State.CivilizationOffer.AddRange(CivilizationOffer.Generate(seed, CivilizationOffer.OfferSize,
+                    def => CivilizationLibrary.IsAvailable(def.Id, controller.State.FishermenOfCatanEnabled)));
+                Assert.AreEqual(fishermen, controller.State.CivilizationOffer.Contains(CivilizationId.SeaFolk));
+
+                RunHudController hud = null;
+                yield return ReadyHud(gameManager, h => hud = h);
+                yield return new WaitForSecondsRealtime(0.6f);
+                Assert.IsTrue(hud.IsCivilizationPickVisibleForTests);
+                var cards = System.Linq.Enumerable.ToList(System.Linq.Enumerable.Where(
+                    hud.HudCanvas.GetComponentsInChildren<Button>(), b => b.name.StartsWith("Civ_")));
+                Assert.AreEqual(3, cards.Count);
+                Assert.AreEqual(fishermen, cards.Exists(b => b.name == "Civ_SeaFolk"));
+
+                string dir = System.Environment.GetEnvironmentVariable("COLONIST_HOTSEAT_SHOT_DIR");
+                if (!string.IsNullOrEmpty(dir))
+                {
+                    Directory.CreateDirectory(dir);
+                    var tex = GameSceneCapture.CaptureMainCameraWithHudComposite(hud);
+                    File.WriteAllBytes(Path.Combine(dir, fishermen
+                        ? "v153-single-player-fishermen-on.png" : "v153-single-player-fishermen-off.png"), tex.EncodeToPNG());
+                }
+            }
+        }
+
+        [Timeout(90000)]
+        [UnityTest]
         public IEnumerator EventCard_ShowsAtNight_AndDismisses()
         {
             yield return LoadScene();

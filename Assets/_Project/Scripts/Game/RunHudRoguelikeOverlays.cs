@@ -75,13 +75,15 @@ namespace CatanRoguelike.Game
                 return;
             }
 
-            string key = string.Join(",", state.CivilizationOffer);
+            var visibleOffer = state.CivilizationOffer
+                .Where(c => CivilizationLibrary.IsAvailable(c, state.FishermenOfCatanEnabled)).ToList();
+            string key = string.Join(",", visibleOffer);
             if (_civPickRoot == null || _civPickOfferKey != key)
             {
                 if (_civPickRoot != null)
                     ColonistSceneDestroy.SafeDestroy(_civPickRoot.gameObject);
                 _civPickHidden = false;
-                _civPickRoot = BuildCivilizationPick(state.CivilizationOffer);
+                _civPickRoot = BuildCivilizationPick(visibleOffer);
                 AddCivPickPeekButtons(_civPickRoot);
                 _civPickOfferKey = key;
             }

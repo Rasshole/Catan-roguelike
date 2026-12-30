@@ -183,7 +183,7 @@ namespace CatanRoguelike.Tests
             PassToNextTurnOf(dry, seat);
             Assert.AreEqual(0, dry.State.Seats[seat].FishTokens.Count);
             foreach (var r in MatchController.AllResources)
-                Assert.AreEqual(r == ResourceType.Wood ? 3 : 4, dry.BankRatio(seat, r));
+                Assert.AreEqual(4, dry.BankRatio(seat, r));
         }
 
         [Test]

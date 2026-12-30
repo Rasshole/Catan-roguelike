@@ -176,6 +176,15 @@ namespace CatanRoguelike.Core.Match
             else if (command.Seat != State.ActingSeat)
                 return MatchCommandResult.Rejected($"Not seat {command.Seat}'s turn (seat {State.ActingSeat} acts).");
 
+            // Only stale offers or choices are repaired; normal matches leave the hash and random state untouched.
+            if (command.Type == MatchCommandType.PickCivilization)
+            {
+                if (!CivilizationLibrary.IsAvailable((CivilizationId)command.Pick, State.Config.Fishermen))
+                    return MatchCommandResult.Rejected("The Sea Folk are only available with Fishermen of Catan.");
+            }
+            if (State.Phase == MatchPhase.CivPick)
+                EnforceCivilizationAvailability();
+
             var result = command.Type switch
             {
                 MatchCommandType.PlaceSetupSettlement => SetupSettlement(command),
@@ -352,7 +361,7 @@ namespace CatanRoguelike.Core.Match
             var s = State.Seats[seat];
             int best = BankTradeRatio;
             // v152: one leader-specific resource trades at 3:1; Market Day and harbours; Harbour Pilot.
-            var leaderTrade = LeaderAbilities.TradeResource(s.Civilization, State.Config.Fishermen);
+            var leaderTrade = LeaderAbilities.TradeResource(s.Civilization);
             if (leaderTrade.HasValue && leaderTrade.Value == give) best = Math.Min(best, 3);
             if (State.ActiveEvent == EventId.MarketDay) best = Math.Min(best, 3);
             const int generic = 3;

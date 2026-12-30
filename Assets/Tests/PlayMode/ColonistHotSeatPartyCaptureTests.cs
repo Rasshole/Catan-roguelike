@@ -152,6 +152,47 @@ namespace CatanRoguelike.Tests.PlayMode
             return best;
         }
 
+        [Timeout(120000)]
+        [UnityTest]
+        public IEnumerator CivPick_SeaFolkAppearsOnlyWithFishermen()
+        {
+            yield return LoadScene();
+            var gameManager = Object.FindFirstObjectByType<GameManager>();
+            RunHudController hud = null;
+            yield return ReadyHud(gameManager, h => hud = h);
+            hud.HotSeatClockFrozenForTests = true;
+
+            int seed = Enumerable.Range(0, 200).First(n =>
+            {
+                var c = PartyConfig(n, (SeatKind.Human, "Rasmus"), (SeatKind.Ai, "AI 2"), (SeatKind.Human, "Freja"));
+                c.Fishermen = true;
+                return new MatchController(c).State.Seats[0].CivOffer.Contains(CivilizationId.SeaFolk);
+            });
+
+            foreach (bool fishermen in new[] { false, true })
+            {
+                var config = PartyConfig(seed, (SeatKind.Human, "Rasmus"), (SeatKind.Ai, "AI 2"), (SeatKind.Human, "Freja"));
+                config.Fishermen = fishermen;
+                hud.StartHotSeat(config);
+                var s = hud.HotSeatSessionForTests;
+                yield return Settle(hud);
+                if (s.PassScreenPending)
+                    FindButton(hud.HotSeatRootForTests, "ConfirmPass").onClick.Invoke();
+                yield return Settle(hud);
+                // Let the card entrance settle before the capture.
+                yield return new WaitForSecondsRealtime(0.6f);
+                yield return Settle(hud);
+
+                var pick = hud.HotSeatRootForTests.Find("CivPick");
+                Assert.IsNotNull(pick);
+                var names = pick.GetComponentsInChildren<Text>()
+                    .Where(t => t.name == "Name").Select(t => t.text).ToList();
+                Assert.AreEqual(3, names.Count, string.Join(", ", names));
+                Assert.AreEqual(fishermen, names.Contains("The Sea Folk"), string.Join(", ", names));
+                MaybeWrite(hud, fishermen ? "v153-civ-pick-fishermen-on.png" : "v153-civ-pick-fishermen-off.png");
+            }
+        }
+
         [Timeout(300000)]
         [UnityTest]
         public IEnumerator FiveSeatParty_CivPick_QuestPick_Event_GameOverReveal()

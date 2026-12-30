@@ -87,7 +87,7 @@ namespace CatanRoguelike.Core.Civilizations
         {
             if (state == null || player != PlayerId.Human)
                 return defaultRate;
-            var trade = LeaderAbilities.TradeResource(Effective(state), FishermenRules.IsEnabled(state));
+            var trade = LeaderAbilities.TradeResource(Effective(state));
             return trade.HasValue && trade.Value == give ? Math.Min(defaultRate, MerchantBankRate) : defaultRate;
         }
 

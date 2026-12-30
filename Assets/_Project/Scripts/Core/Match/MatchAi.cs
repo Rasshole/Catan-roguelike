@@ -60,7 +60,11 @@ namespace CatanRoguelike.Core.Match
                 case MatchPhase.Main:
                     return ChooseMainAction(match, seat) ?? MatchCommand.Simple(MatchCommandType.EndTurn, seat);
                 case MatchPhase.CivPick:
-                    return MatchCommand.PickCiv(seat, state.Seats[seat].CivOffer[0]);
+                {
+                    var civ = state.Seats[seat].CivOffer.FirstOrDefault(c =>
+                        CatanRoguelike.Core.Civilizations.CivilizationLibrary.IsAvailable(c, state.Config.Fishermen));
+                    return MatchCommand.PickCiv(seat, civ);
+                }
                 case MatchPhase.QuestPick:
                 {
                     // v142: the quest with the best expected points for this start (first trait).

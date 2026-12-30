@@ -99,6 +99,13 @@ namespace CatanRoguelike.Core.Civilizations
                 LeaderId.Merchant, "Sun King Amaru", "")
         };
 
+        /// <summary>v153: Sea Folk is only playable with Fishermen of Catan.</summary>
+        public static bool IsAvailable(CivilizationId id, bool fishermen) =>
+            fishermen || id != CivilizationId.SeaFolk;
+
+        public static List<CivilizationDefinition> Available(bool fishermen) =>
+            Pool.Where(d => IsAvailable(d.Id, fishermen)).ToList();
+
         private static readonly Dictionary<CivilizationId, CivilizationDefinition> ById =
             Pool.ToDictionary(d => d.Id);
 
