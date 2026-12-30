@@ -393,8 +393,9 @@ namespace CatanRoguelike.Core.Match
                     }
 
                     var o = state.Seats[owner];
-                    // Tough Hide cities still yield 1 when robbed; Sun Kingdom + Tough Hide ignore the robber.
-                    if (match.PartyRules && b.type == BuildingType.City && o.Trait == MatchTraitId.ToughHide)
+                    // Tough Hide and Sun Kingdom cities still yield 1 when robbed; Sun Kingdom + Tough Hide ignore the robber.
+                    if (b.type == BuildingType.City && ((match.PartyRules && o.Trait == MatchTraitId.ToughHide)
+                        || o.Civilization == CatanRoguelike.Core.Civilizations.CivilizationId.SunKingdom))
                         weight = pips + 1;
                     if (match.IsRobberImmune(owner))
                         weight = 0;

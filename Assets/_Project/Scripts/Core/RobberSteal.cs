@@ -14,7 +14,6 @@ namespace CatanRoguelike.Core
             foreach (var kvp in state.Board.VertexBuildings)
             {
                 if (kvp.Value.owner == stealer) continue;
-                if (Civilizations.CivilizationRules.Is(state, kvp.Value.owner, Civilizations.CivilizationId.SunKingdom)) continue;
                 foreach (var h in VertexGraph.GetHexesForVertex(kvp.Key))
                 {
                     if (!h.Equals(hex)) continue;
@@ -46,7 +45,6 @@ namespace CatanRoguelike.Core
         {
             var victims = GetVictimsOnHex(state, hex, stealer)
                 .Where(v => state.GetInventory(v).Total > 0)
-                .Where(v => !Civilizations.CivilizationRules.Is(state, v, Civilizations.CivilizationId.SunKingdom))
                 .ToList();
             if (victims.Count == 0) return false;
 

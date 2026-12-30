@@ -25,12 +25,6 @@ namespace CatanRoguelike.Core.Yield
             if (action == FishermenSpendAction.DrawResource
                 && (resource == null || !state.Bank.CanWithdraw(resource.Value, 1)))
                 return false;
-            if (action == FishermenSpendAction.StealFromOpponent)
-            {
-                var target = player == PlayerId.Human ? PlayerId.Ai : PlayerId.Human;
-                if (CivilizationRules.Is(state, target, CivilizationId.SunKingdom))
-                    return false;
-            }
             if (!FishTokenBag.TryPay(state, player, cost, tokens))
                 return false;
 
@@ -61,8 +55,6 @@ namespace CatanRoguelike.Core.Yield
         private static void StealOneResource(GameState state, PlayerId player)
         {
             var victim = player == PlayerId.Human ? PlayerId.Ai : PlayerId.Human;
-            if (CivilizationRules.Is(state, victim, CivilizationId.SunKingdom))
-                return;
             var inv = state.GetInventory(victim);
             var types = new[] { ResourceType.Wood, ResourceType.Brick, ResourceType.Wheat, ResourceType.Sheep, ResourceType.Stone };
             int seed = state.FishermenRunSeed ^ (state.Board?.DayNumber ?? 0) ^ 0x57EA;

@@ -321,7 +321,7 @@ namespace CatanRoguelike.Tests
         }
 
         [Test]
-        public void SunKingdom_RobberBlocksAllProduction_ButCannotSteal()
+        public void SunKingdom_SavesOneResourceFromABlockedCity_SettlementsStayBlocked()
         {
             var m = Game(CivilizationId.SunKingdom);
             var h = IsolateTile(m, ResourceType.Brick, 8);
@@ -329,20 +329,18 @@ namespace CatanRoguelike.Tests
             m.State.Board.PlaceRobber(h);
             m.State.Board.VertexBuildings[Corner(h, 0)] = (BuildingType.Settlement, owner);
             Roll(m, 8);
-            Assert.AreEqual(0, m.State.Current.Hand.Total, "the robber blocks settlements");
+            Assert.AreEqual(0, m.State.Current.Hand.Total, "the robber now blocks settlements");
 
             m.State.Board.VertexBuildings[Corner(h, 0)] = (BuildingType.City, owner);
             m.State.Board.VertexBuildings[Corner(h, 3)] = (BuildingType.City, owner);
             Roll(m, 8);
-            Assert.AreEqual(0, m.State.Current.Hand.Total, "the robber blocks Sun Kingdom cities too");
+            Assert.AreEqual(1, m.State.Current.Hand.Brick, "only 1 resource per roll");
 
-            int thief = (m.State.CurrentSeat + 1) % 3;
-            foreach (int cards in new[] { 1, 4, 7 })
-            {
-                m.State.Current.Hand = new ResourceBundle { Wheat = cards };
-                Assert.IsFalse(m.RobberVictims(thief, h).Contains(m.State.CurrentSeat), "Sun Kingdom can't be robbed");
-            }
+            m.State.Current.Hand = new ResourceBundle { Wheat = 1 };
+            Assert.IsTrue(m.RobberVictims((m.State.CurrentSeat + 1) % 3, h).Contains(m.State.CurrentSeat),
+                "small hands are no longer protected from the robber");
         }
+
         [Test]
         public void LeaderProgress_IsHashedAndSynced_AndSetupDoesNotCount()
         {

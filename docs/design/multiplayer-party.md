@@ -1,5 +1,12 @@
 # Multiplayer party mode: 4–5 friends online (design plan, v133; decisions recorded a728fcc and v134)
 
+> **v158 update (supersedes older Sun Kingdom text below):**
+>
+> - **Sun Kingdom:** if the robber blocks your city on a matching roll, gain 1 of that resource, once per roll at most.
+>   The robber, pirate, fish steals and Northern Raiders can steal from Sun Kingdom alone.
+> - **Sun Kingdom + Tough Hide:** fully immune to the robber. The robber blocks none of that player's settlements or
+>   cities (including lake fishing), and nobody can steal from that player by the means above.
+
 > **v157 update (supersedes older text below):**
 >
 > - **Road Crew:** only roads or ships you pay for count. Setup pieces and free pieces from Road Building, fish or other

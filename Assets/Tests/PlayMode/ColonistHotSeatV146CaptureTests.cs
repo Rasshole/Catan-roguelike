@@ -218,7 +218,8 @@ namespace CatanRoguelike.Tests.PlayMode
             // Fish: the spend menu (2/3/4/5/7) and the old boot.
             var me = s.State.Seats[0];
             me.Fish = 9;
-            s.State.Seats[2].Civilization = CatanRoguelike.Core.Civilizations.CivilizationId.Academy; // Sun Kingdom cannot be stolen from.
+            s.State.Seats[2].Civilization = CatanRoguelike.Core.Civilizations.CivilizationId.SunKingdom; // Sun Kingdom alone can be stolen from.
+            s.State.Seats[2].Trait = MatchTraitId.None;
             var bj = s.State.Seats[2].Hand;
             bj.Add(ResourceType.Stone, 2);
             s.State.Seats[2].Hand = bj;

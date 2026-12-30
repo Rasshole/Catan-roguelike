@@ -96,7 +96,7 @@ namespace CatanRoguelike.Tests
 
         [TestCase(false)]
         [TestCase(true)]
-        public void V157_SunKingdom_CannotBeStolenFrom_ComboIgnoresRobber(bool combo)
+        public void V158_SunKingdom_OnlyComboPreventsStealingAndBlocking(bool combo)
         {
             var m = Game(CivilizationId.NorthernRaiders, fishermen: true);
             int thief = m.State.CurrentSeat;
@@ -111,7 +111,7 @@ namespace CatanRoguelike.Tests
             m.State.Board.VertexBuildings[Corner(h, 0)] = (BuildingType.Settlement, sun.Owner);
             m.State.Board.VertexBuildings[Corner(h, 3)] = (BuildingType.City, sun.Owner);
             Roll(m, 8);
-            Assert.AreEqual(combo ? 3 : 0, sun.Hand.Brick, "settlement and city on a robbed tile");
+            Assert.AreEqual(combo ? 3 : 1, sun.Hand.Brick, "settlement and city on a robbed tile");
 
             if (combo)
             {
@@ -121,6 +121,42 @@ namespace CatanRoguelike.Tests
                 Roll(m, 8);
                 Assert.AreEqual(0, sun.Hand.Total, "Storm is not the robber and still blocks");
                 m.State.ActiveEvent = EventId.None;
+            }
+
+            if (!combo)
+            {
+                sun.Trait = MatchTraitId.HeadStart; // another trait doesn't protect Sun Kingdom
+                sun.Hand = new ResourceBundle { Wood = 6 };
+                other.Hand = new ResourceBundle { Brick = 1 };
+                Roll(m, 7);
+                Assert.AreEqual(1, m.State.Current.LeaderProgress, "Northern Raiders can raid Sun Kingdom alone");
+                Assert.AreEqual(5, sun.Hand.Wood, "raided 1 Wood");
+
+                var tile = m.State.Board.Tiles.Values.First(t => !t.Coord.Equals(h) && t.HasRobber == false).Coord;
+                m.State.Board.PlaceRobber(tile);
+                m.State.PendingDiscards.Clear();
+                sun.Hand = new ResourceBundle { Wood = 4 };
+                m.State.Phase = MatchPhase.MoveRobber;
+                m.State.ResumePhase = MatchPhase.Main;
+                CollectionAssert.Contains(m.RobberVictims(thief, h).ToList(), sun.Index);
+                Ok(m, MatchCommand.Robber(thief, h, sun.Index));
+                Assert.AreEqual(3, sun.Hand.Wood, "robber steals from Sun Kingdom alone");
+
+                m.State.Board.PlaceRobber(tile);
+                m.State.Current.DevCards.Add(MatchDevCard.Knight);
+                m.State.Phase = MatchPhase.Main;
+                Ok(m, MatchCommand.Simple(MatchCommandType.PlayKnight, thief));
+                Assert.AreEqual(MatchPhase.MoveRobber, m.State.Phase);
+                Ok(m, MatchCommand.Robber(thief, h, sun.Index));
+                Assert.AreEqual(2, sun.Hand.Wood, "Knight steals from Sun Kingdom alone");
+
+                m.State.Phase = MatchPhase.Main;
+                other.Hand = ResourceBundle.Zero;
+                m.State.Current.SetFishTokens(3);
+                Assert.IsTrue(m.CanSpendFish(thief, MatchController.FishSpendSteal));
+                Ok(m, MatchCommand.SpendFish(thief, MatchController.FishSpendSteal, sun.Index));
+                Assert.AreEqual(1, sun.Hand.Wood, "3 fish steal from Sun Kingdom alone");
+                return;
             }
 
             sun.Hand = new ResourceBundle { Wood = 6 };
@@ -303,7 +339,8 @@ namespace CatanRoguelike.Tests
                 var h = IsolateTile(m, ResourceType.Brick, 8);
                 m.State.Board.PlaceRobber(h);
                 m.State.Board.VertexBuildings[Corner(h, 0)] = (BuildingType.City, sun.Owner);
-                m.State.Board.VertexBuildings[Corner(h, 3)] = (BuildingType.Settlement, hide.Owner);
+                m.State.Board.VertexBuildings[Corner(h, 3)] = (BuildingType.City, hide.Owner);
+                m.State.Board.VertexBuildings[Corner(h, 5)] = (BuildingType.City, hide.Owner);
 
                 void Send(MatchCommand c)
                 {
@@ -328,7 +365,16 @@ namespace CatanRoguelike.Tests
 
                 RollOnline(8);
                 Assert.AreEqual(2, sun.Hand.Brick);
-                Assert.AreEqual(0, hide.Hand.Total);
+                Assert.AreEqual(1, hide.Hand.Total, "Sun Kingdom alone saves 1 resource per roll");
+
+                var away = m.State.Board.Tiles.Values.First(t => !t.Coord.Equals(h) && !t.IsFishTile).Coord;
+                m.State.Phase = MatchPhase.MoveRobber;
+                m.State.ResumePhase = MatchPhase.Main;
+                m.State.Board.PlaceRobber(away);
+                CollectionAssert.AreEqual(new[] { hide.Index }, m.RobberVictims(current, h).ToList(),
+                    "only Sun Kingdom without Tough Hide can be robbed here");
+                Send(MatchCommand.Robber(current, h, hide.Index));
+                Assert.AreEqual(0, hide.Hand.Total, "online robber steals from Sun Kingdom alone");
 
                 sun.Hand = new ResourceBundle { Wood = 1, Brick = 1, Wheat = 1, Sheep = 1 };
                 m.State.SevensRolled = 1;

@@ -346,8 +346,8 @@ namespace CatanRoguelike.Core.Match
             return victims;
         }
 
-        /// <summary>v157 Sun Kingdom: the robber, pirate, fish steals and Northern Raiders can't take cards from this seat.</summary>
-        public bool IsStealProtected(int seat) => State.Seats[seat].Civilization == CivilizationId.SunKingdom;
+        /// <summary>v158: only Sun Kingdom combined with Tough Hide is protected from stealing.</summary>
+        public bool IsStealProtected(int seat) => IsRobberImmune(seat);
 
         /// <summary>v157 combo: Sun Kingdom with Tough Hide ignores the robber completely.</summary>
         public bool IsRobberImmune(int seat) =>
@@ -612,6 +612,7 @@ namespace CatanRoguelike.Core.Match
         private ResourceBundle[] Produce(int roll)
         {
             var gains = new ResourceBundle[State.Seats.Count];
+            var sunSaved = new bool[State.Seats.Count];
             foreach (var tile in State.Board.Tiles.Values)
             {
                 if (tile.IsDesert || tile.NumberToken != roll)
@@ -632,14 +633,17 @@ namespace CatanRoguelike.Core.Match
                     var civ = State.Seats[seat].Civilization;
                     bool tough = PartyRules && State.Seats[seat].Trait == MatchTraitId.ToughHide;
                     bool blocked = tile.HasRobber && !IsRobberImmune(seat);
-                    if (blocked && (b.type != BuildingType.City || !tough))
+                    bool sun = civ == CivilizationId.SunKingdom && !sunSaved[seat];
+                    if (blocked && (b.type != BuildingType.City || (!tough && !sun)))
                         continue;
                     // v141 Blight: this hex produces nothing for the target on this roll.
                     if (State.ActiveBlight != null && State.ActiveBlight.Target == seat && State.ActiveBlight.Hex == tile.Coord)
                         continue;
                     if (blocked)
                     {
+                        // Sun Kingdom: one blocked city yields 1, once per roll.
                         // Tough Hide: every blocked city yields 1. Sun Kingdom + Tough Hide produce normally above.
+                        sunSaved[seat] = true;
                         gains[seat].Add(tile.Resource, 1);
                         continue;
                     }

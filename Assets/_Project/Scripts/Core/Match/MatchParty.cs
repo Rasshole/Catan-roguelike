@@ -168,7 +168,7 @@ namespace CatanRoguelike.Core.Match
             new MatchTraitDefinition(MatchTraitId.HarbourPilot, "Harbour Pilot",
                 "When anyone rolls 2, 3, 11 or 12, each harbour you occupy gives 1 resource: that harbour's resource for a 2:1 harbour, a random resource for a 3:1 harbour."),
             new MatchTraitDefinition(MatchTraitId.ToughHide, "Tough Hide",
-                "Your robbed cities still give 1 resource. Every second 7 gives 1 of your least-held resources. With Sun Kingdom: fully immune to the robber."),
+                "Your robbed cities still give 1 resource. Every second 7 gives 1 of your least-held resources. With Sun Kingdom: the robber can't affect you at all."),
             new MatchTraitDefinition(MatchTraitId.HeadStart, "Head Start", "Start with 1 of each resource."),
             new MatchTraitDefinition(MatchTraitId.Granary, "Granary", "A 7 only makes you discard above 8 cards, and every 7 gives you 1 Grain."),
             new MatchTraitDefinition(MatchTraitId.RoadCrew, "Road Crew", "After every 2 roads you pay for, your next road is free (max 3 free roads per game). Setup and other free roads don't count."),
