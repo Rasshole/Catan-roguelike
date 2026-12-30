@@ -84,8 +84,10 @@ namespace CatanRoguelike.Tests
                 Assert.AreEqual(3, me.QuestOffer.Count);
                 Assert.AreEqual(2, me.TraitOffer.Count);
                 var points = me.QuestOffer.Select(q => MatchPartyLibrary.Quest(q).Points).ToList();
-                Assert.Contains(1, points, "an easier 1-VP quest is offered");
-                Assert.Contains(2, points, "a harder 2-VP quest is offered");
+                Assert.IsTrue(points.All(p => p == 1), "every quest is worth 1 VP (v155)");
+                var tiers = me.QuestOffer.Select(q => MatchPartyLibrary.Quest(q).IsHarder).ToList();
+                Assert.Contains(false, tiers, "an easier quest is offered");
+                Assert.Contains(true, tiers, "a harder quest is offered");
                 CollectionAssert.IsEmpty(me.QuestOffer.Intersect(quests), "quests are unique per match");
                 CollectionAssert.IsEmpty(me.TraitOffer.Intersect(traits), "traits are unique per match");
                 foreach (var q in me.QuestOffer)
@@ -143,7 +145,7 @@ namespace CatanRoguelike.Tests
             match.State.Config.VictoryPoints = me.VictoryPoints + 1;
             while (match.State.Phase != MatchPhase.Main) Step(match);
             me.QuestDone = false;
-            me.Quest = MatchQuestId.Metropolis; // 2 VP (v144): 3 cities and 4 buildings
+            me.Quest = MatchQuestId.Metropolis; // 1 VP (v155): 2 cities and 4 buildings
             var spots = match.UpgradableSettlements(0).ToList();
             foreach (var v in spots) match.State.Board.VertexBuildings[v] = (BuildingType.City, me.Owner);
             int extra = 4 - spots.Count;
@@ -157,7 +159,7 @@ namespace CatanRoguelike.Tests
             Assert.IsTrue(match.Apply(MatchCommand.Simple(MatchCommandType.UseExtraTime, 0)).Ok, "any own-turn action");
             Assert.IsTrue(match.IsOver, "hidden quest VP wins the game");
             Assert.AreEqual(0, match.State.Winner);
-            StringAssert.Contains("quest: Metropolis (2 VP) – done", string.Join("\n", match.State.Log));
+            StringAssert.Contains("quest: Metropolis (1 VP) – done", string.Join("\n", match.State.Log));
         }
 
         [Test]

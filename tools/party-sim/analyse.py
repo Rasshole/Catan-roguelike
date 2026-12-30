@@ -40,7 +40,7 @@ w=s[s.winner==1]
 print("== winner VP breakdown (mean)"); print(w.groupby('seats')[['vp','settlements','cities','longest_road','largest_army','vp_cards','quest_points']].mean().round(2))
 print("== all seats VP mean"); print(s.groupby('seats')[['vp','settlements','cities','longest_road','largest_army','vp_cards','quest_points','knights','player_trades']].mean().round(2))
 print("share of winners with quest done", w.quest_done.mean().round(3), "non-winners", s[s.winner==0].quest_done.mean().round(3))
-print("winners where quest pts were decisive (vp - quest < 10):", ((w.vp-w.quest_points)<10).mean().round(3))
+print("winners where quest pts were decisive (vp - quest < 12):", ((w.vp-w.quest_points)<12).mean().round(3))
 # events
 e['delta']=e.hands_after-e.hands_before
 base=e.delta.mean()

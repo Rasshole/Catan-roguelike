@@ -134,6 +134,8 @@ namespace CatanRoguelike.Core.Save
                 LastLevelUpDay = state.LastLevelUpDay,
                 PioneerFreeRoadAvailable = state.PioneerFreeRoadAvailable,
                 LeaderProgress = state.LeaderProgress,
+                SeaFolkFishDraws = state.SeaFolkFishDraws,
+                MerchantBankTradeDay = state.MerchantBankTradeDay,
                 FreeRoadCharges = state.FreeRoadCharges,
                 FirstCityBuiltThisRun = state.FirstCityBuiltThisRun,
                 MonasteryUsed = state.MonasteryUsed,
@@ -230,6 +232,8 @@ namespace CatanRoguelike.Core.Save
             state.LastLevelUpDay = data.LastLevelUpDay;
             state.PioneerFreeRoadAvailable = data.PioneerFreeRoadAvailable;
             state.LeaderProgress = data.LeaderProgress;
+            state.SeaFolkFishDraws = data.SeaFolkFishDraws;
+            state.MerchantBankTradeDay = data.MerchantBankTradeDay;
             state.FreeRoadCharges = data.FreeRoadCharges;
             state.FirstCityBuiltThisRun = data.FirstCityBuiltThisRun;
             state.MonasteryUsed = data.MonasteryUsed;

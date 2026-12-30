@@ -15,13 +15,21 @@ namespace CatanRoguelike.Core.Ai
         {
             if (state == null)
                 return null;
+            // v155 Merchant Republic trades any resource at 3:1 once a day: favour the resource the human holds most of.
+            if (state.Civilization == CivilizationId.MerchantRepublic)
+            {
+                ResourceType? best = null;
+                foreach (var r in new[] { ResourceType.Wood, ResourceType.Brick, ResourceType.Wheat, ResourceType.Sheep, ResourceType.Stone })
+                    if (!best.HasValue || state.PlayerInventory[r] > state.PlayerInventory[best.Value])
+                        best = r;
+                return best;
+            }
             return state.Civilization switch
             {
                 CivilizationId.HighlandClans => ResourceType.Stone,
                 CivilizationId.ShepherdKingdom => ResourceType.Sheep,
                 CivilizationId.ForestFolk => ResourceType.Wood,
                 CivilizationId.Brickwrights => ResourceType.Brick,
-                CivilizationId.MerchantRepublic => ResourceType.Wheat,
                 CivilizationId.SteppeNomads => ResourceType.Brick,
                 _ => (ResourceType?)null
             };

@@ -243,9 +243,13 @@ namespace CatanRoguelike.Core.Match
             {
                 if (hand[need] >= goal[need])
                     continue;
-                var give = MatchController.AllResources
-                    .Where(r => r != need && hand[r] - goal[r] >= match.BankRatio(seat, r))
-                    .OrderByDescending(r => hand[r] - goal[r]).ThenBy(r => (int)r)
+                var available = MatchController.AllResources
+                    .Where(r => r != need && hand[r] - goal[r] >= match.BankRatio(seat, r));
+                var ranked = IsMerchantFirstTrade(match, seat)
+                    ? available.OrderByDescending(r => match.BankRatioAfter(seat, r, 1) - match.BankRatio(seat, r))
+                        .ThenByDescending(r => hand[r] - goal[r])
+                    : available.OrderByDescending(r => hand[r] - goal[r]);
+                var give = ranked.ThenBy(r => (int)r)
                     .Cast<ResourceType?>().FirstOrDefault();
                 if (!give.HasValue)
                     continue;
@@ -309,19 +313,26 @@ namespace CatanRoguelike.Core.Match
             var get = new ResourceBundle();
             var sim = hand;
             int room = MaxBankTradesPerTurn - TradesThisTurn(match, seat);
+            bool merchant = IsMerchantFirstTrade(match, seat);
             for (int guard = 0; guard < room; guard++)
             {
                 var need = MatchController.AllResources.Where(r => sim[r] < goal[r] && give[r] == 0)
                     .Cast<ResourceType?>().FirstOrDefault();
                 if (!need.HasValue)
                     break;
-                var from = MatchController.AllResources
-                    .Where(r => r != need.Value && get[r] == 0 && sim[r] - goal[r] >= match.BankRatio(seat, r))
-                    .OrderByDescending(r => sim[r] - goal[r]).ThenBy(r => (int)r)
+                int planned = merchant ? get.Total : 0;
+                var candidates = MatchController.AllResources
+                    .Where(r => r != need.Value && get[r] == 0 && sim[r] - goal[r] >= match.BankRatioAfter(seat, r, planned));
+                var ordered = merchant && planned == 0
+                    // Use the Merchant Republic's 3:1 on a resource that would otherwise cost 4.
+                    ? candidates.OrderByDescending(r => match.BankRatioAfter(seat, r, 1) - match.BankRatio(seat, r))
+                        .ThenByDescending(r => sim[r] - goal[r])
+                    : candidates.OrderByDescending(r => sim[r] - goal[r]);
+                var from = ordered.ThenBy(r => (int)r)
                     .Cast<ResourceType?>().FirstOrDefault();
                 if (!from.HasValue)
                     break;
-                int rate = match.BankRatio(seat, from.Value);
+                int rate = match.BankRatioAfter(seat, from.Value, planned);
                 sim.Add(from.Value, -rate);
                 sim.Add(need.Value, 1);
                 give.Add(from.Value, rate);
@@ -332,6 +343,10 @@ namespace CatanRoguelike.Core.Match
                 return null;
             return MatchCommand.BankBatch(seat, give, get);
         }
+
+        private static bool IsMerchantFirstTrade(MatchController match, int seat) =>
+            match.State.Seats[seat].Civilization == CatanRoguelike.Core.Civilizations.CivilizationId.MerchantRepublic
+            && match.State.Seats[seat].BankTradesThisTurn == 0;
 
         public const int MaxBankTradesPerTurn = 3;
 
@@ -449,7 +464,7 @@ namespace CatanRoguelike.Core.Match
             if (q == null)
                 return -1;
             double progress = q.Target > 0 ? (double)q.CurrentProgress(match, seat) / q.Target : 0;
-            double chance = (q.Points >= 2 ? 0.2 : 0.45) + 0.6 * progress;
+            double chance = (q.IsHarder ? 0.2 : 0.45) + 0.6 * progress;
             if (!q.Plausible(match, seat))
                 chance *= 0.3;
             return q.Points * System.Math.Min(1.0, chance);

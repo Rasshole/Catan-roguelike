@@ -42,9 +42,9 @@ quests are unchanged.
 
 | Civilization | Single-player | Pass-and-play / online |
 |---|---|---|
-| **The Sea Folk** | Only with Fishermen of Catan: each morning, draw 1 random fish token (max 7 held). | Only with Fishermen of Catan: the same, at the start of each turn. |
+| **The Sea Folk** | Only with Fishermen of Catan: every drawn fish token is 25% one fish, 40% two, 35% three. | Same. |
 | **The Forest Folk** | Every second road built after setup costs 1 less Lumber. | Same. |
-| **Merchant Republic** | Trade Grain with the bank at 3:1 without a harbour. | Same. |
+| **Merchant Republic** | The first bank trade each day is 3:1 with any resource; better harbour rates still apply. | Same, each turn. |
 | **Steppe Nomads** | The first two settlements after setup cost 1 less Brick. | Same. |
 | **Highland Clans** | The first city costs 1 less Ore. | Same. |
 | **Shepherd Kingdom** | Trade Wool with the bank at 3:1 without a harbour. | Same. |
@@ -56,6 +56,19 @@ quests are unchanged.
 Legacy single-player runs without a civilization use the matching ability: Merchant → Merchant Republic,
 Pioneer → Forest Folk, Warlord → Northern Raiders, Architect → Highland Clans.
 Limited-use progress is `LeaderProgress`, which is saved in single-player and hashed and sent in online views.
+### v155 balance
+
+- **Sea Folk:** no free token at the start of a turn or in the morning. Every draw (setup, production, replacement at
+  the 7-token cap, recycled supply) takes one token from the shared supply as usual. If it is the old boot, it stays the
+  old boot. If it is a fish token, its value is re-rolled: 25% / 40% / 35% for 1 / 2 / 3 fish. Matches use the saved
+  `FishRng`; single-player uses the run seed and a saved draw counter. The token keeps its rolled value when spent or
+  discarded and recycled, so the total token count stays the same, but later draws by other players may see the changed
+  value.
+- **Merchant Republic:** only the first successful bank trade of the turn (single-player: day) gets 3:1. A 2:1 harbour
+  remains 2:1. Failed attempts and trades with other players do not use it. In a batch, each additional card uses the
+  normal rate.
+- Default victory target: **12 VP** in all modes; the old boot raises it to 13 for its holder. Selectable targets remain.
+
 ### Where the hooks are wired
 
 - **Build costs:** `ModifierService.ApplyLeaderCostModifiers` ends in `CivilizationRules.ApplyCostModifiers`; matches use `MatchCivRules`.

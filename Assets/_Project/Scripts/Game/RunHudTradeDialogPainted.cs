@@ -132,10 +132,20 @@ namespace CatanRoguelike.Game
                     Limit = _spGetAny > 0 ? 0 : GiveWildLimitSp(inv)
                 });
 
-            bool bankOk = _spGiveAny == 0 && _spGetAny == 0
-                          && TryReadBankTrade(_spGive, _spGet, r => SpRate(state, r), out var giveType, out var getType,
-                              out int amount) && inv.CanAfford(_spGive);
-            TryReadBankTrade(_spGive, _spGet, r => SpRate(state, r), out giveType, out getType, out amount);
+            bool bankValid = TryReadBankTrade(_spGive, _spGet, r => SpRate(state, r), out var giveType, out var getType,
+                out int amount);
+            if (!bankValid && CatanRoguelike.Core.Civilizations.CivilizationRules.MerchantTradeAvailable(state, PlayerId.Human) && amount > 1)
+            {
+                // Several exchanges in one go: only the first uses the Merchant Republic's daily 3:1.
+                var mg = giveType;
+                var mr = getType;
+                int mAmount = amount;
+                int giveKinds = TradeResources.Count(r => _spGive[r] > 0);
+                int getKinds = TradeResources.Count(r => _spGet[r] > 0);
+                if (giveKinds == 1 && getKinds == 1 && mg != mr)
+                    bankValid = _spGive[mg] == BankTradeCalculator.GetPayAmount(state, PlayerId.Human, mg, mAmount);
+            }
+            bool bankOk = _spGiveAny == 0 && _spGetAny == 0 && bankValid && inv.CanAfford(_spGive);
             int shownRate = TradeResources.Any(r => _spGive[r] > 0)
                 ? SpRate(state, TradeResources.First(r => _spGive[r] > 0))
                 : TradeResources.Min(r => SpRate(state, r));

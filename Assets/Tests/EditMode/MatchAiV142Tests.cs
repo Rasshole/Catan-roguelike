@@ -840,26 +840,24 @@ namespace CatanRoguelike.Tests
         }
 
         [Test]
-        public void OreEmpire_NeedsThreeBuildingsOnOre_OneOfThemACity()
+        public void OreEmpire_NeedsTwoBuildingsOnOre_OneOfThemACity()
         {
             var m = QuestBoard(MatchQuestId.OreEmpire, out int me);
             var a = Place(m, me, BuildingType.City, ResourceType.Stone);
-            Place(m, me, BuildingType.Settlement, ResourceType.Stone);
             Place(m, me, BuildingType.City, avoid: ResourceType.Stone); // a city off ore doesn't count
-            Assert.AreEqual(2, MatchPartyLibrary.BuildingsBordering(m, me, ResourceType.Stone));
-            Assert.IsFalse(Done(m, me), "2 buildings on ore are not enough");
+            Assert.AreEqual(1, MatchPartyLibrary.BuildingsBordering(m, me, ResourceType.Stone));
+            Assert.IsFalse(Done(m, me), "1 building on ore is not enough");
             var c = Place(m, me, BuildingType.Settlement, ResourceType.Stone);
-            Assert.IsTrue(Done(m, me), "3 on ore, one a city");
+            Assert.IsTrue(Done(m, me), "2 on ore, one a city");
             m.State.Board.VertexBuildings[a] = (BuildingType.Settlement, m.State.Seats[me].Owner);
-            Assert.AreEqual(3, MatchPartyLibrary.BuildingsBordering(m, me, ResourceType.Stone));
-            Assert.IsFalse(Done(m, me), "3 settlements on ore without a city on ore");
+            Assert.IsFalse(Done(m, me), "2 settlements on ore without a city on ore");
             Assert.Greater(MatchAi.QuestBuildGain(m, me, c, BuildingType.City), 0, "the AI values the ore city");
             m.State.Board.VertexBuildings[c] = (BuildingType.City, m.State.Seats[me].Owner);
             Assert.IsTrue(Done(m, me));
         }
 
         [Test]
-        public void Sprawl_NeedsSixBuildingsAndARoadOfFive()
+        public void Sprawl_NeedsSixBuildingsAndARoadOfFour()
         {
             var m = QuestBoard(MatchQuestId.Sprawl, out int me);
             RoadOfFive(m, me);
@@ -868,27 +866,31 @@ namespace CatanRoguelike.Tests
             Assert.IsFalse(Done(m, me), "5 buildings are not enough");
             var v = Place(m, me, BuildingType.Settlement);
             Assert.IsTrue(Done(m, me), "6 buildings and the road of 5");
+            m.State.Board.Roads.Remove(m.State.Board.Roads.Keys.First());
+            Assert.IsTrue(Done(m, me), "a road of 4 is enough since v155");
             Assert.Greater(MatchAi.QuestBuildGain(QuestBoardUndo(m, v), me, v, BuildingType.Settlement), 0,
                 "the AI values the 6th building");
             m.State.Board.VertexBuildings[v] = (BuildingType.Settlement, m.State.Seats[me].Owner);
             m.State.Board.Roads.Remove(m.State.Board.Roads.Keys.First());
-            Assert.IsFalse(Done(m, me), "still needs the road of 5");
+            Assert.IsFalse(Done(m, me), "still needs the road of 4");
         }
 
         [Test]
-        public void Metropolis_NeedsThreeCitiesAndOneMoreBuilding()
+        public void Metropolis_NeedsTwoCitiesAndTwoMoreBuildings()
         {
             var m = QuestBoard(MatchQuestId.Metropolis, out int me);
             var owner = m.State.Seats[me].Owner;
             var spots = new List<Vertex>();
-            for (int i = 0; i < 3; i++) spots.Add(Place(m, me, BuildingType.City));
-            Assert.IsFalse(Done(m, me), "3 cities alone");
+            spots.Add(Place(m, me, BuildingType.City));
+            spots.Add(Place(m, me, BuildingType.City));
+            spots.Add(Place(m, me, BuildingType.Settlement));
+            Assert.IsFalse(Done(m, me), "3 buildings alone");
             var fourth = Place(m, me, BuildingType.Settlement);
             m.State.Board.VertexBuildings[spots[0]] = (BuildingType.Settlement, owner);
-            Assert.IsFalse(Done(m, me), "2 cities + 2 settlements");
-            Assert.Greater(MatchAi.QuestBuildGain(m, me, spots[0], BuildingType.City), 0, "the AI values the 3rd city");
+            Assert.IsFalse(Done(m, me), "1 city + 3 settlements");
+            Assert.Greater(MatchAi.QuestBuildGain(m, me, spots[0], BuildingType.City), 0, "the AI values the 2nd city");
             m.State.Board.VertexBuildings[spots[0]] = (BuildingType.City, owner);
-            Assert.IsTrue(Done(m, me), "3 cities + 1 settlement");
+            Assert.IsTrue(Done(m, me), "2 cities + 2 settlements");
             Assert.AreEqual(4, MatchPartyLibrary.Buildings(m, me));
             Assert.IsTrue(m.State.Board.VertexBuildings.ContainsKey(fourth));
         }

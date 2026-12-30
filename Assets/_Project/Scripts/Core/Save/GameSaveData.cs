@@ -164,6 +164,8 @@ namespace CatanRoguelike.Core.Save
         public int LastLevelUpDay { get; set; }
         public bool PioneerFreeRoadAvailable { get; set; }
         public int LeaderProgress { get; set; }
+        public int SeaFolkFishDraws { get; set; }
+        public int MerchantBankTradeDay { get; set; }
         public int FreeRoadCharges { get; set; }
         public bool FirstCityBuiltThisRun { get; set; }
         public bool MonasteryUsed { get; set; }

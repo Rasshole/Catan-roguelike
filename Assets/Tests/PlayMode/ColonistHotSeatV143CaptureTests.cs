@@ -338,7 +338,7 @@ namespace CatanRoguelike.Tests.PlayMode
             Assert.AreEqual(MapSize.Large, config.MapSize);
             Assert.AreEqual(5, config.Seats.Count);
             Assert.IsTrue(config.Fishermen);
-            Assert.AreEqual(11, config.VictoryPoints);
+            Assert.AreEqual(13, config.VictoryPoints);
             Assert.IsFalse(config.TurnTimer);
             Assert.AreEqual(120, config.TurnSeconds);
             Assert.IsFalse(config.Shenanigans);
@@ -350,7 +350,7 @@ namespace CatanRoguelike.Tests.PlayMode
             Assert.IsTrue(hud.IsHotSeatActive);
             var started = hud.HotSeatSessionForTests.State.Config;
             Assert.AreEqual(MapSize.Large, started.MapSize);
-            Assert.AreEqual(11, started.VictoryPoints);
+            Assert.AreEqual(13, started.VictoryPoints);
             Assert.IsTrue(started.Fishermen);
             Assert.IsFalse(hud.HotSeatSessionForTests.Clock.Enabled, "untimed table");
             Assert.IsFalse(hud.HotSeatSessionForTests.Match.ShenanigansOn);

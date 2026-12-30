@@ -244,7 +244,12 @@ namespace CatanRoguelike.Tests
             }
 
             Assert.AreEqual(3, Rate(CivilizationId.MerchantRepublic, resource));
-            Assert.AreEqual(BankTradeCalculator.BankRate, Rate(CivilizationId.MerchantRepublic, ResourceType.Wood));
+            Assert.AreEqual(3, Rate(CivilizationId.MerchantRepublic, ResourceType.Wood)); // v155: first trade, any resource
+            var merchant = CreateState(CivilizationId.MerchantRepublic);
+            merchant.Ports.Clear();
+            CivilizationRules.RecordBankTrade(merchant, PlayerId.Human);
+            Assert.AreEqual(BankTradeCalculator.BankRate,
+                BankTradeCalculator.GetGiveRateForResource(merchant, PlayerId.Human, ResourceType.Wood));
             Assert.AreEqual(BankTradeCalculator.BankRate, Rate(CivilizationId.NorthernRaiders, resource));
         }
 

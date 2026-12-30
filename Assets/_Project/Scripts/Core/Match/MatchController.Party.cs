@@ -187,15 +187,15 @@ namespace CatanRoguelike.Core.Match
                     chosen.Add(q);
             }
 
-            // A mix: one easier 1-VP quest, one harder 2-VP quest, then the next fitting one.
-            Take(plausible.Where(q => q.Points == 1));
-            Take(plausible.Where(q => q.Points >= 2));
+            // A mix: one easier quest, one harder quest, then the next fitting one (all 1 VP since v155).
+            Take(plausible.Where(q => !q.IsHarder));
+            Take(plausible.Where(q => q.IsHarder));
             Take(plausible);
             while (chosen.Count < MatchPartyLibrary.QuestOfferSize && defs.Any(q => !chosen.Contains(q)))
                 Take(defs);
 
             seat.QuestOffer.Clear();
-            seat.QuestOffer.AddRange(chosen.OrderBy(q => q.Points).ThenBy(q => deck.IndexOf(q.Id)).Select(q => q.Id));
+            seat.QuestOffer.AddRange(chosen.OrderBy(q => q.IsHarder).ThenBy(q => deck.IndexOf(q.Id)).Select(q => q.Id));
             foreach (var q in seat.QuestOffer)
                 deck.Remove(q);
 
@@ -247,7 +247,6 @@ namespace CatanRoguelike.Core.Match
                 var bonus = LeastHeld(first.Hand);
                 Give(first, bonus, 1);
                 AppendLog($"{first.Name} takes 1 {bonus} for going first.");
-                StartLeaderTurn();
             }
             else
             {

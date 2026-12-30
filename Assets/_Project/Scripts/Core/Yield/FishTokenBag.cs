@@ -73,10 +73,21 @@ namespace CatanRoguelike.Core.Yield
                 hand.RemoveAt(i);
                 state.FishDiscard.Add(discarded);
                 int replacement = Draw(state, runSeed);
-                return AcceptDraw(state, player, hand, replacement);
+                return AcceptDraw(state, player, hand, SeaFolkDraw(state, player, runSeed, replacement));
             }
 
-            return AcceptDraw(state, player, hand, Draw(state, runSeed));
+            return AcceptDraw(state, player, hand, SeaFolkDraw(state, player, runSeed, Draw(state, runSeed)));
+        }
+
+        /// <summary>v155: the human Sea Folk player re-rolls every fish token drawn; the boot and an empty supply stay as they are.</summary>
+        private static int SeaFolkDraw(GameState state, PlayerId player, int runSeed, int drawn)
+        {
+            if (drawn < 1 || drawn > 3 || player != PlayerId.Human || !FishermenRules.IsEnabled(state)
+                || Civilizations.CivilizationRules.Effective(state) != Civilizations.CivilizationId.SeaFolk)
+                return drawn;
+            var rng = new Match.MatchRng(runSeed, unchecked(0xF155UL + (ulong)(uint)state.SeaFolkFishDraws));
+            state.SeaFolkFishDraws++;
+            return FishermenTokens.SeaFolkValue(rng.Next(100));
         }
 
         private static int AcceptDraw(GameState state, PlayerId player, List<int> hand, int drawn)

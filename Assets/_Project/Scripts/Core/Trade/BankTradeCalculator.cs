@@ -21,6 +21,27 @@ namespace CatanRoguelike.Core.Trade
             return CivilizationRules.BankRate(state, player, give, BankRate);
         }
 
+        /// <summary>
+        /// Cards paid for receiving <paramref name="receiveAmount"/>. For the Merchant Republic only the first
+        /// exchanged card gets the daily 3:1 rate; further cards in the same trade use the normal or harbour rate.
+        /// </summary>
+        public static int GetPayAmount(GameState state, PlayerId player, ResourceType give, int receiveAmount)
+        {
+            int rate = GetGiveRateForResource(state, player, give);
+            if (receiveAmount <= 1 || !CivilizationRules.MerchantTradeAvailable(state, player))
+                return rate * receiveAmount;
+            int saved = state.MerchantBankTradeDay;
+            try
+            {
+                CivilizationRules.RecordBankTrade(state, player);
+                return rate + GetGiveRateForResource(state, player, give) * (receiveAmount - 1);
+            }
+            finally
+            {
+                state.MerchantBankTradeDay = saved;
+            }
+        }
+
         public static bool CanTrade(
             GameState state,
             PlayerId player,
@@ -31,8 +52,7 @@ namespace CatanRoguelike.Core.Trade
             if (receiveAmount <= 0 || give == receive)
                 return false;
 
-            int rate = GetGiveRateForResource(state, player, give);
-            int pay = rate * receiveAmount;
+            int pay = GetPayAmount(state, player, give, receiveAmount);
             var inv = player == PlayerId.Human ? state.PlayerInventory : state.AiInventory;
             return inv[give] >= pay;
         }
@@ -47,8 +67,8 @@ namespace CatanRoguelike.Core.Trade
             if (!CanTrade(state, player, give, receive, receiveAmount))
                 return false;
 
-            int rate = GetGiveRateForResource(state, player, give);
-            int pay = rate * receiveAmount;
+            int pay = GetPayAmount(state, player, give, receiveAmount);
+            CivilizationRules.RecordBankTrade(state, player);
 
             if (player == PlayerId.Human)
             {

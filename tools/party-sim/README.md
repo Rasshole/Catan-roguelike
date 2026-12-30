@@ -15,7 +15,7 @@ cd /workspace/balance-sim && python3 /path/to/tools/party-sim/analyse.py        
 - Stops a game at a win, `--round-cap` (80), 300k commands or `--timeout-ms` (30 s); exceptions and rejected
   AI commands are recorded as `end_reason`, never thrown.
 - `--quest-pick random` swaps only the quest pick for a uniform pick among the offered quests (the shipped AI
-  always takes a 1-VP quest), so 2-VP quests get data too.
+  chooses by its quest outlook), so all offered quests get data too.
 - Output: `games.csv` (one row per game), `seats.csv` (civ, trait, quest and offers, VP breakdown, rank),
   `events.csv` (each event card with the VP leader at that moment and the hand totals before/after the round),
   `shenanigans.csv` (votes, ballots, bids, auctions, bounties posted/claimed/returned, sabotage bought/played/

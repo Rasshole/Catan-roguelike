@@ -360,7 +360,10 @@ namespace CatanRoguelike.Core.Match
             var owner = MatchSeats.ToPlayerId(seat);
             var s = State.Seats[seat];
             int best = BankTradeRatio;
-            // v152: one leader-specific resource trades at 3:1; Market Day and harbours; Harbour Pilot.
+            // v155: Merchant Republic's first bank trade each turn is 3:1 with any resource; Shepherd Kingdom: Wool.
+            // Market Day and harbours; Harbour Pilot. The best available rate wins.
+            if (s.Civilization == CivilizationId.MerchantRepublic && s.BankTradesThisTurn == 0)
+                best = Math.Min(best, 3);
             var leaderTrade = LeaderAbilities.TradeResource(s.Civilization);
             if (leaderTrade.HasValue && leaderTrade.Value == give) best = Math.Min(best, 3);
             if (State.ActiveEvent == EventId.MarketDay) best = Math.Min(best, 3);
@@ -382,6 +385,24 @@ namespace CatanRoguelike.Core.Match
             if (s.Trait == MatchTraitId.HarbourPilot)
                 best = s.BankTradesThisTurn == 0 ? 2 : Math.Max(2, best - 1);
             return best;
+        }
+
+        /// <summary>Bank rate after <paramref name="planned"/> further bank trades this turn (AI planning; does not change state).</summary>
+        public int BankRatioAfter(int seat, ResourceType give, int planned)
+        {
+            if (planned <= 0)
+                return BankRatio(seat, give);
+            var s = State.Seats[seat];
+            int saved = s.BankTradesThisTurn;
+            try
+            {
+                s.BankTradesThisTurn = saved + planned;
+                return BankRatio(seat, give);
+            }
+            finally
+            {
+                s.BankTradesThisTurn = saved;
+            }
         }
 
         // v136: per-seat build costs (civilization + trait modifiers; the classic costs when party rules are off).
@@ -426,19 +447,6 @@ namespace CatanRoguelike.Core.Match
                 || (kind == LeaderBuild.City && c == CivilizationId.HighlandClans)
                 || (kind == LeaderBuild.DevCard && c == CivilizationId.Academy))
                 s.LeaderProgress++;
-        }
-
-        /// <summary>v152 Sea Folk: one random fish token at the start of each turn.</summary>
-        private void StartLeaderTurn()
-        {
-            var s = State.Current;
-            if (s.Civilization != CivilizationId.SeaFolk || !State.Config.Fishermen)
-                return;
-            if (s.FishTokenCount >= CatanRoguelike.Core.Yield.FishermenTokens.MaxHeld)
-                return;
-            int drawn = DrawFishToken(s.Index);
-            if (drawn > 0)
-                AppendLog($"{s.Name} (Sea Folk) draws a fish token.");
         }
 
         /// <summary>v136: hand size above which a 7 forces a discard (Granary raises it).</summary>
@@ -535,7 +543,6 @@ namespace CatanRoguelike.Core.Match
                 State.TurnNumber = 1;
                 State.Phase = MatchPhase.Roll;
                 AppendLog($"Setup complete. {State.Current.Name} rolls first.");
-                StartLeaderTurn();
             }
             else
             {
@@ -1237,7 +1244,6 @@ namespace CatanRoguelike.Core.Match
                 }
             }
 
-            StartLeaderTurn();
             return MatchCommandResult.Accepted;
         }
 

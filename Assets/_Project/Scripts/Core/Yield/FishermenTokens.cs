@@ -28,6 +28,14 @@ namespace CatanRoguelike.Core.Yield
             return list.ToArray();
         }
 
+        /// <summary>v155 Sea Folk: roll 0–99 → 25% one fish, 40% two, 35% three.</summary>
+        public static int SeaFolkValue(int roll)
+        {
+            if (roll < 25) return 1;
+            if (roll < 65) return 2;
+            return 3;
+        }
+
         /// <summary>
         /// A subset of <paramref name="tokens"/> whose fish sum is at least <paramref name="cost"/>,
         /// preferring an exact payment, then the smallest excess, then fewer tiles.

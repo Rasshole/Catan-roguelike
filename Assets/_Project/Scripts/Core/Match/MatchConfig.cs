@@ -38,7 +38,7 @@ namespace CatanRoguelike.Core.Match
     {
         public const int MinSeats = 2;
         public const int MaxSeats = 5;
-        public const int DefaultVictoryPoints = 10;
+        public const int DefaultVictoryPoints = 12;
 
         public List<SeatConfig> Seats { get; set; } = new();
         public MapSize MapSize { get; set; } = MapSize.Large;

@@ -1,5 +1,8 @@
 # Multiplayer party mode: 4–5 friends online (design plan, v133; decisions recorded a728fcc and v134)
 
+> **v155 update (supersedes older balance text below):** every secret quest awards **1 VP**. The seven previously 2-VP
+> quests were eased and remain the harder tier, so offers still mix easier and harder quests. The default win condition
+> is **12 VP** (13 for the old-boot holder); the lobby can still choose another target.
 > Status: **design only**. No netcode is implemented yet; this document scopes it.
 > Audience: Rasmus' Catan group. The goal is a 60–90 minute online evening with 4–5 friends that feels like
 > Catan plus a roguelike, with events, civilizations, and a lot of table talk and shenanigans.

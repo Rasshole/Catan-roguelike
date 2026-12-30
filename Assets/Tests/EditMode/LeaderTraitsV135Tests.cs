@@ -66,8 +66,8 @@ namespace CatanRoguelike.Tests
             var sea = State(CivilizationId.SeaFolk);
             sea.FishermenOfCatanEnabled = true;
             sea.FishBagRemaining = new System.Collections.Generic.List<int> { 2, 1 };
-            Assert.IsNotNull(LeaderTraits.OnMorning(sea));
-            CollectionAssert.AreEqual(new[] { 2 }, sea.PlayerFishTokens);
+            Assert.IsNull(LeaderTraits.OnMorning(sea));
+            Assert.AreEqual(0, sea.PlayerFishTokens.Count);
 
             foreach (var civ in CivilizationLibrary.Pool.Where(c => c.Id != CivilizationId.SeaFolk))
             {

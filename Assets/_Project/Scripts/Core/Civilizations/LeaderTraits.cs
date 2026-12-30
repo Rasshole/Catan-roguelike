@@ -63,21 +63,8 @@ namespace CatanRoguelike.Core.Civilizations
             return trait == null || trait.IsArchetypePassive;
         }
 
-        /// <summary>Morning gains, applied once per day before production. Returns a log line or null.</summary>
-        public static string OnMorning(GameState state)
-        {
-            if (state == null || state.Civilization != CivilizationId.SeaFolk
-                || !CatanRoguelike.Core.Yield.FishermenRules.IsEnabled(state))
-                return null;
-            CatanRoguelike.Core.Yield.FishTokenBag.EnsureInitialized(state, state.FishermenRunSeed);
-            int drawn = CatanRoguelike.Core.Yield.FishTokenBag.TryGiveToken(state, PlayerId.Human,
-                state.FishermenRunSeed, allowReplace: false);
-            if (drawn < 0)
-                return null;
-            if (drawn == 0)
-                return "Tide-Queen Maren fished up the old boot.";
-            return $"Tide-Queen Maren: drew a {drawn}-fish token.";
-        }
+        /// <summary>v155: Sea Folk no longer draw a free token in the morning; their normal fish draws are re-rolled.</summary>
+        public static string OnMorning(GameState state) => null;
 
         /// <summary>v152: leader bonuses no longer stack on 7s.</summary>
         public static string OnSevenRolled(GameState state) => null;

@@ -19,6 +19,9 @@ namespace CatanRoguelike.Core.Net
             if (view == null)
                 throw new System.ArgumentNullException(nameof(view));
             var state = new MatchState(view.Config, board ?? new BoardState());
+            // Clients need the same harbours as the host to show the best bank rate (2:1 ports beat the Merchant's 3:1).
+            if (board != null)
+                state.Ports.AddRange(CatanRoguelike.Core.Shop.PortAccess.DiscoverPorts(board));
             Apply(state, view);
             return MatchController.ForDisplay(state);
         }

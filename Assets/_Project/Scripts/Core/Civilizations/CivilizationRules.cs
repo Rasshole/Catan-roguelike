@@ -87,8 +87,21 @@ namespace CatanRoguelike.Core.Civilizations
         {
             if (state == null || player != PlayerId.Human)
                 return defaultRate;
+            if (MerchantTradeAvailable(state, player))
+                return Math.Min(defaultRate, MerchantBankRate);
             var trade = LeaderAbilities.TradeResource(Effective(state));
             return trade.HasValue && trade.Value == give ? Math.Min(defaultRate, MerchantBankRate) : defaultRate;
+        }
+
+        /// <summary>v155: the Merchant Republic's first bank trade of each day may use 3:1 with any resource.</summary>
+        public static bool MerchantTradeAvailable(GameState state, PlayerId player) =>
+            Has(state, player, CivilizationId.MerchantRepublic) && state.Board != null
+            && state.MerchantBankTradeDay != state.Board.DayNumber + 1;
+
+        public static void RecordBankTrade(GameState state, PlayerId player)
+        {
+            if (MerchantTradeAvailable(state, player))
+                state.MerchantBankTradeDay = state.Board.DayNumber + 1;
         }
 
         /// <summary>Academy: one extra card every third night. Called once per night.</summary>

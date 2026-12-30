@@ -754,6 +754,8 @@ namespace CatanRoguelike.Core
                 return false;
             }
 
+            // Capture the payment before the trade: the Merchant Republic's rate changes after the first one.
+            int pay = BankTradeCalculator.GetPayAmount(State, PlayerId.Human, give, receiveAmount);
             if (!State.Bank.TryWithdraw(receive, receiveAmount))
             {
                 HudToastBuffer.Push(State, "Banken har ikke nok af den ressource.");
@@ -769,8 +771,6 @@ namespace CatanRoguelike.Core
                 return false;
             }
 
-            int rate = BankTradeCalculator.GetGiveRateForResource(State, PlayerId.Human, give);
-            int pay = rate * receiveAmount;
             State.Bank.Deposit(give, pay);
 
             GameLog.Append(State, $"Bank trade: {pay} {give} → {receiveAmount} {receive}.");

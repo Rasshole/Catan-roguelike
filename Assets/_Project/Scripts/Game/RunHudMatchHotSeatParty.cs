@@ -286,7 +286,7 @@ namespace CatanRoguelike.Game
                 new Vector2(0.5f, 1f), new Vector2(0f, -132f), new Vector2(1100f, 24f), ColonistUiKit.InkMuted,
                 FontStyle.Italic);
 
-            HsText(card, "QuestHead", "QUEST  ·  pick one (its points stay secret)", 18, new Vector2(0.5f, 1f),
+            HsText(card, "QuestHead", "QUEST  ·  pick one (each is worth 1 VP, kept secret)", 18, new Vector2(0.5f, 1f),
                 new Vector2(0f, -176f), new Vector2(900f, 24f), ColonistUiKit.Ink, FontStyle.Bold);
             var quests = seat.QuestOffer;
             for (int i = 0; i < quests.Count; i++)
@@ -301,7 +301,7 @@ namespace CatanRoguelike.Game
                     new Vector2(372f, 220f), true, chosen, () => _hsQuestChoice = id);
                 var rt = (RectTransform)b.transform;
                 var ink = chosen ? ColonistUiKit.Cream : ColonistUiKit.Ink;
-                var badge = CreateDisc(rt, "Badge", q.Points >= 2 ? new Color(0.78f, 0.48f, 0.1f, 1f) : new Color(0.3f, 0.5f, 0.25f, 1f), 58f);
+                var badge = CreateDisc(rt, "Badge", q.IsHarder ? new Color(0.78f, 0.48f, 0.1f, 1f) : new Color(0.3f, 0.5f, 0.25f, 1f), 58f);
                 SetRect(badge.rectTransform, new Vector2(0f, 1f), new Vector2(46f, -44f), new Vector2(58f, 58f));
                 var pts = RunHudUiFactory.CreateText(badge.rectTransform, "Pts", $"{q.Points}\nVP", 16, TextAnchor.MiddleCenter,
                     ColonistUiKit.Cream, FontStyle.Bold);
@@ -309,7 +309,7 @@ namespace CatanRoguelike.Game
                 Stretch(pts.rectTransform);
                 HsText(rt, "Name", q.Name, 23, new Vector2(0f, 1f), new Vector2(214f, -44f), new Vector2(270f, 30f), ink,
                     FontStyle.Bold, TextAnchor.MiddleLeft);
-                HsText(rt, "Kind", q.Points >= 2 ? "harder" : "easier", 15, new Vector2(0f, 1f), new Vector2(214f, -68f),
+                HsText(rt, "Kind", q.IsHarder ? "harder" : "easier", 15, new Vector2(0f, 1f), new Vector2(214f, -68f),
                     new Vector2(270f, 20f), chosen ? ColonistUiKit.Cream : ColonistUiKit.InkMuted, FontStyle.Italic,
                     TextAnchor.MiddleLeft);
                 HsText(rt, "Desc", q.Description, 18, new Vector2(0.5f, 0.5f), new Vector2(0f, -14f), new Vector2(330f, 72f),

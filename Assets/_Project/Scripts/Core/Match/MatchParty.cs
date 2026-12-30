@@ -15,7 +15,7 @@ namespace CatanRoguelike.Core.Match
     public enum MatchQuestId
     {
         None = 0,
-        // 1 VP (easier)
+        // easier
         Harbourmaster = 1,
         RoadBuilder = 2,
         Knighthood = 3,
@@ -25,7 +25,7 @@ namespace CatanRoguelike.Core.Match
         Diverse = 7,
         TownPlanner = 8,
         Trader = 9,
-        // 2 VP (harder)
+        // harder (all quests are 1 VP since v155)
         TwinHarbours = 20,
         GrandArmy = 21,
         Metropolis = 22,
@@ -55,6 +55,8 @@ namespace CatanRoguelike.Core.Match
         public string Name { get; }
         public string Description { get; }
         public int Points { get; }
+        /// <summary>Difficulty tier, kept separate from the reward so offers still mix easier and harder quests.</summary>
+        public bool IsHarder => (int)Id >= (int)MatchQuestId.TwinHarbours;
         /// <summary>Target for the progress readout ("2/3").</summary>
         public int Target { get; }
         internal Func<MatchController, int, int> Progress { get; }
@@ -141,22 +143,22 @@ namespace CatanRoguelike.Core.Match
             new MatchQuestDefinition(MatchQuestId.Trader, "Trader", "Complete 5 trades with other players.", 1, 5,
                 (m, s) => m.State.Seats[s].PlayerTrades),
 
-            new MatchQuestDefinition(MatchQuestId.TwinHarbours, "Harbour Road", "Own a harbour and a continuous road of 5.", 2, 6,
-                (m, s) => Math.Min(1, OwnedHarbours(m, s)) + Math.Min(5, LongestRoad(m, s)), (m, s) => HarbourWithin(m, s, 3)),
-            new MatchQuestDefinition(MatchQuestId.GrandArmy, "Grand Army", "Play 2 Knights.", 2, 2,
-                (m, s) => m.State.Seats[s].KnightsPlayed),
-            new MatchQuestDefinition(MatchQuestId.Metropolis, "Metropolis", "Own 3 cities and 1 more settlement or city.", 2, 7,
-                (m, s) => Math.Min(3, m.CountCities(s)) + Math.Min(4, Buildings(m, s))),
-            new MatchQuestDefinition(MatchQuestId.Highway, "Highway", "Build a continuous road of 6 or more.", 2, 6,
-                (m, s) => LongestRoad(m, s)),
+            new MatchQuestDefinition(MatchQuestId.TwinHarbours, "Harbour Road", "Own a harbour and a continuous road of 4.", 1, 5,
+                (m, s) => Math.Min(1, OwnedHarbours(m, s)) + Math.Min(4, LongestRoad(m, s)), (m, s) => HarbourWithin(m, s, 3)),
+            new MatchQuestDefinition(MatchQuestId.GrandArmy, "Grand Army", "Play 2 Knights, or play 1 while holding another.", 1, 2,
+                (m, s) => GrandArmyProgress(m, s)),
+            new MatchQuestDefinition(MatchQuestId.Metropolis, "Metropolis", "Own 2 cities and 2 more settlements or cities.", 1, 6,
+                (m, s) => Math.Min(2, m.CountCities(s)) + Math.Min(4, Buildings(m, s))),
+            new MatchQuestDefinition(MatchQuestId.Highway, "Highway", "Own 6 roads or ships (need not be continuous).", 1, 6,
+                (m, s) => m.CountRoads(s) + m.CountShips(s)),
             new MatchQuestDefinition(MatchQuestId.OreEmpire, "Ore Empire",
-                "Own 3 settlements or cities on Ore, at least one of them a city.", 2, 4,
-                (m, s) => Math.Min(3, BuildingsBordering(m, s, ResourceType.Stone))
+                "Own 2 settlements or cities on Ore, at least one of them a city.", 1, 3,
+                (m, s) => Math.Min(2, BuildingsBordering(m, s, ResourceType.Stone))
                           + Math.Min(1, CitiesBordering(m, s, ResourceType.Stone)), (m, s) => Bordered(m, s, ResourceType.Stone) >= 1),
-            new MatchQuestDefinition(MatchQuestId.MerchantPrince, "Merchant Prince", "Complete 7 trades with other players.", 2, 7,
+            new MatchQuestDefinition(MatchQuestId.MerchantPrince, "Merchant Prince", "Complete 6 trades with other players.", 1, 6,
                 (m, s) => m.State.Seats[s].PlayerTrades),
-            new MatchQuestDefinition(MatchQuestId.Sprawl, "Sprawl", "Own 6 settlements or cities and a continuous road of 5.", 2, 11,
-                (m, s) => Math.Min(6, Buildings(m, s)) + Math.Min(5, LongestRoad(m, s))),
+            new MatchQuestDefinition(MatchQuestId.Sprawl, "Sprawl", "Own 6 settlements or cities and a continuous road of 4.", 1, 10,
+                (m, s) => Math.Min(6, Buildings(m, s)) + Math.Min(4, LongestRoad(m, s))),
         };
 
         public static readonly IReadOnlyList<MatchTraitDefinition> Traits = new[]
@@ -196,6 +198,16 @@ namespace CatanRoguelike.Core.Match
         public static MatchEventDefinition Event(EventId id) => Events.FirstOrDefault(e => e.Id == id);
 
         // ---------- board helpers ----------
+
+        /// <summary>v155 Grand Army: at least one played Knight, plus a second that is played or held.</summary>
+        private static int GrandArmyProgress(MatchController m, int seat)
+        {
+            var p = m.State.Seats[seat];
+            if (p.KnightsPlayed >= 2) return 2;
+            int held = p.DevCards.Count(c => c == MatchDevCard.Knight) + p.NewDevCards.Count(c => c == MatchDevCard.Knight);
+            if (p.KnightsPlayed == 1) return held > 0 ? 2 : 1;
+            return Math.Min(1, held);
+        }
 
         public static int Buildings(MatchController m, int seat) => m.CountSettlements(seat) + m.CountCities(seat);
 

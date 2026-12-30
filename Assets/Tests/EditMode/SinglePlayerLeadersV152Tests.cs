@@ -18,7 +18,7 @@ using Edge = CatanRoguelike.Core.Hex.HexMath.Edge;
 namespace CatanRoguelike.Tests
 {
     /// <summary>v152 single-player: one small ability per leader, no stacked old passives.</summary>
-    public class SinglePlayerLeadersV152Tests
+    public partial class SinglePlayerLeadersV152Tests
     {
         private static readonly ResourceBundle Rich = new() { Wood = 20, Brick = 20, Wheat = 20, Sheep = 20, Stone = 20 };
 
@@ -122,14 +122,14 @@ namespace CatanRoguelike.Tests
         }
 
         [Test]
-        public void SeaFolk_MorningDrawsOneRandomFish_WithLimitAndFallback()
+        public void SeaFolk_NoLongerDrawsFishInTheMorning()
         {
             var g = Game(CivilizationId.SeaFolk);
             var s = g.State;
             s.FishermenOfCatanEnabled = true;
             s.FishBagRemaining = new List<int> { 3, 2 };
-            Assert.IsNotNull(LeaderTraits.OnMorning(s));
-            CollectionAssert.AreEqual(new[] { 3 }, s.PlayerFishTokens);
+            Assert.IsNull(LeaderTraits.OnMorning(s));
+            Assert.AreEqual(0, s.PlayerFishTokens.Count);
             Assert.AreEqual(0, CivilizationRules.FishCatchBonus(s, PlayerId.Human, 2), "old extra fish per catch is gone");
             AssertRates(g, null);
 
@@ -137,7 +137,7 @@ namespace CatanRoguelike.Tests
                 s.PlayerFishTokens.Clear();
             s.PlayerFishTokens.AddRange(new[] { 1, 1, 1, 1, 1, 1, 1 });
             Assert.IsNull(LeaderTraits.OnMorning(s));
-            CollectionAssert.AreEqual(new[] { 2 }, s.FishBagRemaining);
+            CollectionAssert.AreEqual(new[] { 3, 2 }, s.FishBagRemaining);
 
             s.FishermenOfCatanEnabled = false;
             s.PlayerFishTokens.Clear();
@@ -158,10 +158,16 @@ namespace CatanRoguelike.Tests
         }
 
         [Test]
-        public void MerchantRepublic_TradesOnlyGrainThreeToOne_NoShopDiscount()
+        public void MerchantRepublic_FirstDailyTradeIsThreeToOne_NoShopDiscount()
         {
             var g = Game(CivilizationId.MerchantRepublic);
-            AssertRates(g, ResourceType.Wheat);
+            foreach (var r in ResourceTypes.Productive)
+            {
+                Assert.AreEqual(3, BankTradeCalculator.GetGiveRateForResource(g.State, PlayerId.Human, r), r.ToString());
+                Assert.AreEqual(4, BankTradeCalculator.GetGiveRateForResource(g.State, PlayerId.Ai, r), "AI " + r);
+            }
+            Assert.IsTrue(g.TryBankTrade(ResourceType.Wood, ResourceType.Stone));
+            AssertRates(g, null);
             Assert.AreEqual(4, ModifierService.GetShopGiveAmount(g.State, PlayerId.Human, 4, ResourceType.Wood));
             AssertNoFreeGains(g.State);
         }

@@ -7,11 +7,11 @@ namespace CatanRoguelike.Core.Civilizations
     {
         public static string Describe(CivilizationId civ, bool singlePlayer = false) => civ switch
         {
-            CivilizationId.SeaFolk => singlePlayer
-                ? "Each morning, draw 1 random fish token (max 7 held)."
-                : "Start of your turn: draw 1 random fish token (max 7 held).",
+            CivilizationId.SeaFolk => "Your fish tokens: 25% one, 40% two, 35% three fish.",
             CivilizationId.ForestFolk => "Every second road you build after setup costs 1 less Lumber.",
-            CivilizationId.MerchantRepublic => "Trade Grain with the bank at 3:1, even without a harbour.",
+            CivilizationId.MerchantRepublic => singlePlayer
+                ? "Your first bank trade each day is 3:1 with any resource (better harbour rates still apply)."
+                : "Your first bank trade each turn is 3:1 with any resource (better harbour rates still apply).",
             CivilizationId.SteppeNomads => "The first two settlements you build after setup cost 1 less Brick.",
             CivilizationId.HighlandClans => "Your first city costs 1 less Ore.",
             CivilizationId.ShepherdKingdom => "Trade Wool with the bank at 3:1, even without a harbour.",
@@ -62,7 +62,6 @@ namespace CatanRoguelike.Core.Civilizations
 
         public static ResourceType? TradeResource(CivilizationId civ) => civ switch
         {
-            CivilizationId.MerchantRepublic => ResourceType.Wheat,
             CivilizationId.ShepherdKingdom => ResourceType.Sheep,
             _ => (ResourceType?)null
         };

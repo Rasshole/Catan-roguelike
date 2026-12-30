@@ -143,6 +143,15 @@ namespace CatanRoguelike.Core.Match
                 return 0;
             }
 
+            // v155 Sea Folk: the token still comes from the supply (so supply and boot rules are unchanged),
+            // but a fish token's value is re-rolled with the saved match RNG. The boot is never re-rolled.
+            // The token keeps its new value, including when it is later spent or discarded and recycled.
+            if (State.Config.Fishermen && State.Seats[seat].Civilization == CatanRoguelike.Core.Civilizations.CivilizationId.SeaFolk)
+            {
+                State.FishRng ??= new MatchRng(State.Config.Seed, 0xF15E);
+                token = FishermenTokens.SeaFolkValue(State.FishRng.Next(100));
+            }
+
             State.Seats[seat].FishTokens.Add(token);
             return token;
         }

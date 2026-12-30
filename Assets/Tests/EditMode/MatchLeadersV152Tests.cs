@@ -13,7 +13,7 @@ using Vertex = CatanRoguelike.Core.Hex.HexMath.Vertex;
 namespace CatanRoguelike.Tests
 {
     /// <summary>v152: every match leader has one small ability; the old powerful passives are gone.</summary>
-    public class MatchLeadersV152Tests
+    public partial class MatchLeadersV152Tests
     {
         private static readonly ResourceBundle Rich = new() { Wood = 5, Brick = 5, Wheat = 5, Sheep = 5, Stone = 5 };
 
@@ -146,44 +146,32 @@ namespace CatanRoguelike.Tests
         }
 
         [Test]
-        public void SeaFolk_DrawsOneFishAtTurnStart_RespectsCap_AndFallsBackWithoutFishermen()
+        public void SeaFolk_NoLongerDrawsFishAtTurnStart_AndHasNoTradeBonus()
         {
-            var m = Raw(true);
-            // Whatever seat started first, if it is Sea Folk it began with exactly one draw.
-            var first = m.State.Seats[0];
-            if (first.Civilization == CivilizationId.SeaFolk)
-                Assert.IsTrue(first.FishTokens.Count == 1 || m.State.OldBootSeat == 0);
-
-            foreach (var s in m.State.Seats)
-            {
-                s.Civilization = CivilizationId.None;
-                s.Trait = MatchTraitId.None;
-                s.FishTokens.Clear();
-            }
-            m.State.CurrentSeat = 2;
-            m.State.Phase = MatchPhase.Main;
-            first.Civilization = CivilizationId.SeaFolk;
-            m.State.FishBag.Add(3);
+            var m = Game(CivilizationId.SeaFolk, true);
+            int seat = m.State.CurrentSeat;
+            var first = m.State.Current;
+            first.FishTokens.Clear();
             int bag = m.State.FishBag.Count;
-            PassToNextTurnOf(m, 0);
-            CollectionAssert.AreEqual(new[] { 3 }, first.FishTokens);
-            Assert.AreEqual(bag - 1, m.State.FishBag.Count);
+            PassToNextTurnOf(m, seat);
+            Assert.AreEqual(0, first.FishTokens.Count, "v155: no free fish at the start of the turn");
+            Assert.AreEqual(bag, m.State.FishBag.Count);
 
             first.SetFishTokens(1, 1, 1, 1, 1, 1, 1);
             m.State.Phase = MatchPhase.Main;
-            PassToNextTurnOf(m, 0);
+            PassToNextTurnOf(m, seat);
             Assert.AreEqual(7, first.FishTokens.Count);
 
             m.State.Ports.Clear();
             foreach (var r in MatchController.AllResources)
-                Assert.AreEqual(4, m.BankRatio(0, r), "old Sea Folk 3:1 on everything is gone");
+                Assert.AreEqual(4, m.BankRatio(seat, r), "old Sea Folk 3:1 on everything is gone");
 
             var dry = Game(CivilizationId.SeaFolk, false);
-            int seat = dry.State.CurrentSeat;
-            PassToNextTurnOf(dry, seat);
-            Assert.AreEqual(0, dry.State.Seats[seat].FishTokens.Count);
+            int other = dry.State.CurrentSeat;
+            PassToNextTurnOf(dry, other);
+            Assert.AreEqual(0, dry.State.Seats[other].FishTokens.Count);
             foreach (var r in MatchController.AllResources)
-                Assert.AreEqual(4, dry.BankRatio(seat, r));
+                Assert.AreEqual(4, dry.BankRatio(other, r));
         }
 
         [Test]
@@ -203,17 +191,29 @@ namespace CatanRoguelike.Tests
         }
 
         [Test]
-        public void MerchantRepublic_OnlyGrainTradesThreeToOne()
+        public void MerchantRepublic_FirstBankTradeEachTurnIsThreeToOne()
         {
-            var m = Game(CivilizationId.MerchantRepublic);
-            int seat = m.State.CurrentSeat;
-            foreach (var r in MatchController.AllResources)
-                Assert.AreEqual(r == ResourceType.Wheat ? 3 : 4, m.BankRatio(seat, r), r.ToString());
-            m.State.Current.Hand = new ResourceBundle { Wheat = 6 };
-            Ok(m, MatchCommand.Trade(seat, ResourceType.Wheat, ResourceType.Stone));
-            Assert.AreEqual(3, m.State.Current.Hand.Wheat);
-            Ok(m, MatchCommand.Trade(seat, ResourceType.Wheat, ResourceType.Stone));
-            Assert.AreEqual(2, m.State.Current.Hand.Stone);
+            foreach (var give in MatchController.AllResources)
+            {
+                var m = Game(CivilizationId.MerchantRepublic);
+                int seat = m.State.CurrentSeat;
+                var receive = give == ResourceType.Stone ? ResourceType.Wood : ResourceType.Stone;
+                foreach (var r in MatchController.AllResources)
+                    Assert.AreEqual(3, m.BankRatio(seat, r), r.ToString());
+                var hand = new ResourceBundle();
+                hand.Add(give, 7);
+                m.State.Current.Hand = hand;
+                Ok(m, MatchCommand.Trade(seat, give, receive));
+                Assert.AreEqual(4, m.State.Current.Hand[give]);
+                foreach (var r in MatchController.AllResources)
+                    Assert.AreEqual(4, m.BankRatio(seat, r), "only the first bank trade: " + r);
+                Ok(m, MatchCommand.Trade(seat, give, receive));
+                Assert.AreEqual(0, m.State.Current.Hand[give]);
+                Assert.AreEqual(2, m.State.Current.Hand[receive]);
+
+                PassToNextTurnOf(m, seat);
+                Assert.AreEqual(3, m.BankRatio(seat, give), "the next own turn restores 3:1");
+            }
         }
 
         [Test]

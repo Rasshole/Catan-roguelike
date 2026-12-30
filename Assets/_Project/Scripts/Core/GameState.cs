@@ -136,6 +136,10 @@ namespace CatanRoguelike.Core
         public bool PioneerFreeRoadAvailable { get; set; }
         /// <summary>v152: progress of the chosen leader's ability (roads, settlements, nights or raids).</summary>
         public int LeaderProgress { get; set; }
+        /// <summary>v155: Sea Folk fish re-rolls so far, for a deterministic roll that survives saving.</summary>
+        public int SeaFolkFishDraws { get; set; }
+        /// <summary>v155: day + 1 on which the Merchant Republic made its first bank trade (0 = never).</summary>
+        public int MerchantBankTradeDay { get; set; }
         public int FreeRoadCharges { get; set; }
         public bool FirstCityBuiltThisRun { get; set; }
 
@@ -233,6 +237,8 @@ namespace CatanRoguelike.Core
 
             PioneerFreeRoadAvailable = false;
             LeaderProgress = 0;
+            SeaFolkFishDraws = 0;
+            MerchantBankTradeDay = 0;
             FreeRoadCharges = 0;
             FirstCityBuiltThisRun = false;
             MonasteryUsed = false;

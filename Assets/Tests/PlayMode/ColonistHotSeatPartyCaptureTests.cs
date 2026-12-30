@@ -276,7 +276,9 @@ namespace CatanRoguelike.Tests.PlayMode
             var offer = state.Seats[2].QuestOffer.ToList();
             Assert.AreEqual(3, offer.Count);
             var points = offer.Select(q => MatchPartyLibrary.Quest(q).Points).ToList();
-            Assert.IsTrue(points.Contains(1) && points.Contains(2), "mix of easier 1 VP and harder 2 VP");
+            Assert.IsTrue(points.All(p => p == 1), "every quest is worth 1 VP (v155)");
+            Assert.IsTrue(offer.Any(q => MatchPartyLibrary.Quest(q).IsHarder) && offer.Any(q => !MatchPartyLibrary.Quest(q).IsHarder),
+                "mix of easier and harder quests");
             Assert.IsFalse(FindButton(root, "QuestConfirm").interactable);
             FindButton(root, "Quest_" + BestQuest(s, 2)).onClick.Invoke();
             FindButton(root, "Trait_0").onClick.Invoke();
