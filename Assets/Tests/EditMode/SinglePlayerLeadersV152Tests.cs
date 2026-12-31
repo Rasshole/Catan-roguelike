@@ -152,6 +152,7 @@ namespace CatanRoguelike.Tests
             var g = Game(CivilizationId.ForestFolk);
             Eq(BalanceConfig.RoadCost, Road(g));
             Eq(BalanceConfig.RoadCost, Road(g));
+            Eq(BalanceConfig.RoadCost, Road(g));
             Eq(new ResourceBundle { Brick = 1 }, Road(g));
             Assert.IsFalse(g.State.PioneerFreeRoadAvailable);
             AssertNoFreeGains(g.State);
@@ -245,10 +246,10 @@ namespace CatanRoguelike.Tests
             var s = Game(CivilizationId.NorthernRaiders).State;
             s.PlayerInventory = ResourceBundle.Zero;
             s.AiInventory = new ResourceBundle { Wheat = 5 };
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < 5; i++)
                 CivilizationRules.OnSevenRolled(s, new Random(i));
-            Assert.AreEqual(3, s.PlayerInventory.Wheat, "v159: up to 3 raids per run");
-            Assert.AreEqual(2, s.AiInventory.Wheat);
+            Assert.AreEqual(4, s.PlayerInventory.Wheat, "v161: up to 4 raids per run");
+            Assert.AreEqual(1, s.AiInventory.Wheat);
             Assert.AreEqual(1, ModifierService.GetKnightStealAmount(s, PlayerId.Human));
         }
 
@@ -290,6 +291,7 @@ namespace CatanRoguelike.Tests
             pioneer.State.Leader = LeaderId.Pioneer;
             Eq(BalanceConfig.RoadCost, Road(pioneer));
             Eq(BalanceConfig.RoadCost, Road(pioneer));
+            Eq(BalanceConfig.RoadCost, Road(pioneer));
             Eq(new ResourceBundle { Brick = 1 }, Road(pioneer));
         }
 
@@ -299,8 +301,9 @@ namespace CatanRoguelike.Tests
             var g = Game(CivilizationId.ForestFolk);
             Road(g);
             Road(g);
+            Road(g);
             var restored = SaveGame.RestoreState(SaveGame.Parse(SaveGame.Serialize(g)));
-            Assert.AreEqual(2, restored.LeaderProgress);
+            Assert.AreEqual(3, restored.LeaderProgress);
             var cost = CivilizationRules.ApplyCostModifiers(restored, PlayerId.Human, BalanceConfig.RoadCost, false, false, true);
             Assert.AreEqual(0, cost.Wood);
 

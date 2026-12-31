@@ -105,7 +105,9 @@ namespace CatanRoguelike.Game
                 Title = seat.Name,
                 SeatColor = PlayerPieceVisuals.ColorForSeat(seatIndex),
                 Portrait = ColonistRoguelikeArt.GetCivilizationPortrait(seat.Civilization),
-                Passive = MatchCivRules.Passive(seat.Civilization),
+                Passive = MatchPartyLibrary.LeaderCounterDetail(seat) is string lc
+                    ? $"[{lc}]\n{MatchCivRules.Passive(seat.Civilization)}"
+                    : MatchCivRules.Passive(seat.Civilization),
                 Drawback = MatchCivRules.Drawback(seat.Civilization)
             };
             if (CivilizationLibrary.TryGet(seat.Civilization, out var def))
@@ -116,7 +118,10 @@ namespace CatanRoguelike.Game
 
             // v146: traits are public (everyone sees every seat's trait); only the quest stays secret.
             var trait = MatchPartyLibrary.Trait(seat.Trait);
-            content.Sections.Add(("Trait", "TRAIT" + (trait != null ? "  ·  " + trait.Name.ToUpperInvariant() : ""),
+            var tcnt = MatchPartyLibrary.TraitCounterBadge(seat);
+            string traitHead = "TRAIT" + (trait != null ? "  ·  " + trait.Name.ToUpperInvariant() : "")
+                + (tcnt.HasValue ? $"  ·  {tcnt.Value.text}" + (tcnt.Value.ready ? " (NEXT FREE!)" : "") : "");
+            content.Sections.Add(("Trait", traitHead,
                 trait != null ? trait.Description : "Picked after placement.", trait != null ? ColonistUiKit.Ink : ColonistUiKit.InkMuted));
             if (reveal)
             {

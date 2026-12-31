@@ -17,8 +17,8 @@ namespace CatanRoguelike.Core.Match
     {
         /// <summary>v159: traits are chosen at the start of round 3 (State.Round == 2, display Round 3).</summary>
         public const int TraitPickRound = 2;
-        /// <summary>v160: from round 6 (State.Round >= 5), Prospector also triggers on other players' rolls.</summary>
-        public const int ProspectorAnyTurnRound = 5;
+        /// <summary>v161: from round 7 (State.Round >= 6), Prospector also triggers on other players' rolls.</summary>
+        public const int ProspectorAnyTurnRound = 6;
 
         /// <summary>v160: Sun Kingdom cannot pair with Tough Hide, and Forest Folk cannot pair with Road Crew.</summary>
         public static bool IsTraitAllowedFor(CivilizationId civ, MatchTraitId trait) =>
@@ -293,12 +293,6 @@ namespace CatanRoguelike.Core.Match
                 Give(seat, ResourceType.Sheep, 1);
                 Give(seat, ResourceType.Stone, 1);
             }
-            if (trait == MatchTraitId.Quartermaster && State.LargestArmySeat == seat.Index && !seat.QuartermasterArmyGrainTaken)
-            {
-                seat.QuartermasterArmyGrainTaken = true;
-                Give(seat, ResourceType.Wheat, 1);
-                AppendLog($"{seat.Name}'s Quartermaster brings 1 Grain.");
-            }
 
             AppendLog($"{seat.Name} chose {MatchPartyLibrary.Trait(trait)?.Name ?? trait.ToString()}.");
             State.PickStep++;
@@ -330,7 +324,7 @@ namespace CatanRoguelike.Core.Match
                     Give(seat, ResourceType.Wheat, 1);
                 if (seat.Trait == MatchTraitId.ToughHide && ToughHidePaysOn(State.SevensRolled))
                 {
-                    var r = LeastHeldRandom(seat.Hand, State.PartyRng);
+                    var r = RandomTraitResource();
                     Give(seat, r, 1);
                     AppendLog($"{seat.Name}'s Tough Hide finds 1 {r}.");
                 }
@@ -347,7 +341,7 @@ namespace CatanRoguelike.Core.Match
                     {
                         var target = State.Seats.Where(o => o.Index != seat.Index && o.CardCount > 0 && !IsStealProtected(o.Index))
                             .OrderByDescending(o => o.CardCount).ThenBy(o => o.Index).FirstOrDefault();
-                        if (target != null && seat.LeaderProgress < 3)
+                        if (target != null && seat.LeaderProgress < 4)
                         {
                             TakeRandom(target, seat);
                             seat.LeaderProgress++;
@@ -366,7 +360,7 @@ namespace CatanRoguelike.Core.Match
             {
                 bool own = seat.Index == State.CurrentSeat;
                 if (seat.Trait == MatchTraitId.LuckyDice && LuckyDiceTriggers(roll, own))
-                    Give(seat, RandomTraitResource(), 1);
+                    Give(seat, LeastHeldRandom(seat.Hand, State.PartyRng), 1);
                 if (seat.Trait == MatchTraitId.HarbourPilot && (roll == 2 || roll == 3 || roll == 11 || roll == 12))
                     PayHarbourPilot(seat);
                 bool prospectorEligible = own || State.Round >= ProspectorAnyTurnRound;

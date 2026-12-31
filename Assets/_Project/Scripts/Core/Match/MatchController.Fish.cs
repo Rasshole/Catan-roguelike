@@ -127,7 +127,9 @@ namespace CatanRoguelike.Core.Match
             && to >= 0 && to < State.Seats.Count && to != seat
             && State.Seats[to].PublicVictoryPoints >= State.Seats[seat].PublicVictoryPoints;
 
-        private int DrawFishToken(int seat)
+        private int DrawFishToken(int seat) => DrawFishTokenCore(seat, isBonus: false);
+
+        private int DrawFishTokenCore(int seat, bool isBonus)
         {
             if (State.FishBag.Count == 0)
                 ReshuffleFishDiscard();
@@ -143,16 +145,21 @@ namespace CatanRoguelike.Core.Match
                 return 0;
             }
 
-            // v155 Sea Folk: the token still comes from the supply (so supply and boot rules are unchanged),
-            // but a fish token's value is re-rolled with the saved match RNG. The boot is never re-rolled.
-            // The token keeps its new value, including when it is later spent or discarded and recycled.
-            if (State.Config.Fishermen && State.Seats[seat].Civilization == CatanRoguelike.Core.Civilizations.CivilizationId.SeaFolk)
+            // v161 Sea Folk: 50/50 two or three fish, and every 2nd fish draw gives 1 extra fish token.
+            bool isSeaFolk = State.Config.Fishermen && State.Seats[seat].Civilization == CatanRoguelike.Core.Civilizations.CivilizationId.SeaFolk;
+            if (isSeaFolk)
             {
                 State.FishRng ??= new MatchRng(State.Config.Seed, 0xF15E);
                 token = FishermenTokens.SeaFolkValue(State.FishRng.Next(100));
             }
 
             State.Seats[seat].FishTokens.Add(token);
+            if (isSeaFolk && !isBonus)
+            {
+                State.Seats[seat].LeaderProgress++;
+                if (State.Seats[seat].LeaderProgress % 2 == 0 && State.Seats[seat].FishTokenCount < FishermenTokens.MaxHeld)
+                    DrawFishTokenCore(seat, isBonus: true);
+            }
             return token;
         }
 

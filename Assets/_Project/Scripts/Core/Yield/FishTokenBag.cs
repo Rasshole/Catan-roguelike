@@ -58,10 +58,14 @@ namespace CatanRoguelike.Core.Yield
         /// Returns the drawn value (0 boot, 1–3 fish, -1 none / stopped without a draw).
         /// </summary>
         public static int TryGiveToken(GameState state, PlayerId player, int runSeed, bool allowReplace = true)
+            => TryGiveTokenInternal(state, player, runSeed, allowReplace, isBonus: false);
+
+        private static int TryGiveTokenInternal(GameState state, PlayerId player, int runSeed, bool allowReplace, bool isBonus)
         {
             var hand = state.FishTokensFor(player);
             if (hand == null)
                 return -1;
+            int result;
             if (hand.Count >= FishermenTokens.MaxHeld)
             {
                 if (!allowReplace)
@@ -73,10 +77,23 @@ namespace CatanRoguelike.Core.Yield
                 hand.RemoveAt(i);
                 state.FishDiscard.Add(discarded);
                 int replacement = Draw(state, runSeed);
-                return AcceptDraw(state, player, hand, SeaFolkDraw(state, player, runSeed, replacement));
+                result = AcceptDraw(state, player, hand, SeaFolkDraw(state, player, runSeed, replacement));
+            }
+            else
+            {
+                result = AcceptDraw(state, player, hand, SeaFolkDraw(state, player, runSeed, Draw(state, runSeed)));
             }
 
-            return AcceptDraw(state, player, hand, SeaFolkDraw(state, player, runSeed, Draw(state, runSeed)));
+            // v161 Sea Folk: every 2nd fish draw gives 1 extra fish token (if under hand cap).
+            if (!isBonus && result >= 1 && result <= 3 && player == PlayerId.Human && FishermenRules.IsEnabled(state)
+                && Civilizations.CivilizationRules.Effective(state) == Civilizations.CivilizationId.SeaFolk)
+            {
+                state.LeaderProgress++;
+                if (state.LeaderProgress % 2 == 0 && hand.Count < FishermenTokens.MaxHeld)
+                    TryGiveTokenInternal(state, player, runSeed, allowReplace: false, isBonus: true);
+            }
+
+            return result;
         }
 
         /// <summary>v155: the human Sea Folk player re-rolls every fish token drawn; the boot and an empty supply stay as they are.</summary>

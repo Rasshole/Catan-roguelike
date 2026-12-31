@@ -200,7 +200,7 @@ namespace CatanRoguelike.Tests.PlayMode
                 var chip = root.Find($"SeatStrip/Seat_{i}/{RunHudController.TraitChipName}");
                 Assert.IsNotNull(chip, "trait chip on seat " + i);
                 var name = MatchPartyLibrary.Trait(s.State.Seats[i].Trait).Name;
-                Assert.AreEqual(name, chip.GetComponentInChildren<Text>(true).text);
+                StringAssert.StartsWith(name, chip.GetComponentInChildren<Text>(true).text);
             }
 
             hud.ShowTraitTooltipForTests(1);

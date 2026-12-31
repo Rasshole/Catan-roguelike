@@ -42,14 +42,14 @@ quests are unchanged.
 
 | Civilization | Single-player | Pass-and-play / online |
 |---|---|---|
-| **The Sea Folk** | Only with Fishermen of Catan: every drawn fish token is 50% two fish, 50% three fish (no 1-fish result). | Same. |
-| **The Forest Folk** | Roads and settlements built after setup share one counter; every 3rd costs no Lumber. | Same (cannot combine with Road Crew). |
-| **Merchant Republic** | First bank trade each day is 3:1 for any resource. With 2+ harbours (any type), all bank trades are 2:1. | Same, each turn. |
+| **The Sea Folk** | Only with Fishermen of Catan: every drawn fish token is 50% two, 50% three fish; every 2nd fish draw gives 1 extra token. | Same. |
+| **The Forest Folk** | Roads and settlements built after setup share one counter; every 4th costs no Lumber. | Same (cannot combine with Road Crew). |
+| **Merchant Republic** | Days 1–5: first bank trade is 3:1. From day 6: first trade is 2:1, further trades 3:1. | Same (rounds 1–5 / from round 6). |
 | **Steppe Nomads** | The first two settlements after setup cost 1 less Brick. | Same. |
 | **Highland Clans** | The first city costs 1 less Ore. | Same. |
 | **Shepherd Kingdom** | First Wool bank trade each day is 2:1; further Wool trades are 3:1. | Same, each turn. |
 | **The Academy** | Every third night, draw 1 extra card. | The 2nd and 4th development cards bought cost 1 less Grain. |
-| **Northern Raiders** | Up to 3 times per game, when a 7 is rolled, steal 1 random resource from the opponent. | Up to 3 times per game, when anyone rolls a 7, steal from the opponent with the most resource cards. |
+| **Northern Raiders** | Up to 4 times per game, when a 7 is rolled, steal 1 random resource from the opponent. | Up to 4 times per game, when anyone rolls a 7, steal from the opponent with the most resource cards. |
 | **Sun Kingdom** | If the robber blocks your city on a matching roll, gain 1 of that resource, once per morning at most. | The same, once per roll at most (cannot combine with Tough Hide; robber immunity combo removed). |
 
 Legacy single-player runs without a civilization use the matching ability: Merchant → Merchant Republic,

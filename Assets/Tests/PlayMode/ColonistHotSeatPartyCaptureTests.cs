@@ -198,7 +198,7 @@ namespace CatanRoguelike.Tests.PlayMode
                     s.State.Seats[0].CivOffer.Add(CivilizationId.SeaFolk);
                     hud.RefreshHotSeatNow();
                     yield return Settle(hud);
-                    MaybeWrite(hud, "v160-leader-cards.png");
+                    MaybeWrite(hud, "v161-leader-cards.png");
                 }
             }
         }
@@ -305,12 +305,12 @@ namespace CatanRoguelike.Tests.PlayMode
             yield return Settle(hud);
             var savedQuestOffer = state.Seats[0].QuestOffer.ToList();
             state.Seats[0].QuestOffer.Clear();
-            state.Seats[0].QuestOffer.Add(MatchQuestId.GrandArmy);
             state.Seats[0].QuestOffer.Add(MatchQuestId.Harbourmaster);
-            state.Seats[0].QuestOffer.Add(MatchQuestId.Knighthood);
+            state.Seats[0].QuestOffer.Add(MatchQuestId.OreBaron);
+            state.Seats[0].QuestOffer.Add(MatchQuestId.Highway);
             hud.RefreshHotSeatNow();
             yield return Settle(hud);
-            MaybeWrite(hud, "v160-quest-card-collector.png");
+            MaybeWrite(hud, "v161-renamed-quests.png");
             state.Seats[0].QuestOffer.Clear();
             state.Seats[0].QuestOffer.AddRange(savedQuestOffer);
             hud.RefreshHotSeatNow();
@@ -366,6 +366,24 @@ namespace CatanRoguelike.Tests.PlayMode
             var myQuest = MatchPartyLibrary.Quest(state.Seats[me].Quest).Name;
             Assert.IsTrue(popup.GetComponentsInChildren<Text>(true).Any(t => t.text.Contains(myQuest)), "own quest shown");
             Assert.IsTrue(popup.GetComponentsInChildren<Text>(true).Any(t => t.text.Contains("SECRET QUEST")));
+            // v161: capture visual counters on SeatStrip + CivInfoPopup (Forest Folk 3/4, Road Crew 2/3, Academy 1/4, Sea Folk 1/2).
+            var savedCiv0 = state.Seats[me].Civilization;
+            var savedProg0 = state.Seats[me].LeaderProgress;
+            var savedTrait0 = state.Seats[me].Trait;
+            var savedRc0 = state.Seats[me].RoadCrewProgress;
+            state.Seats[me].Civilization = CivilizationId.ForestFolk;
+            state.Seats[me].LeaderProgress = 3;
+            state.Seats[me].Trait = MatchTraitId.RoadCrew;
+            state.Seats[me].RoadCrewProgress = 2;
+            hud.RefreshHotSeatNow();
+            yield return Settle(hud);
+            MaybeWrite(hud, "v161-counters-popup.png");
+            state.Seats[me].Civilization = savedCiv0;
+            state.Seats[me].LeaderProgress = savedProg0;
+            state.Seats[me].Trait = savedTrait0;
+            state.Seats[me].RoadCrewProgress = savedRc0;
+            hud.RefreshHotSeatNow();
+            yield return Settle(hud);
             MaybeWrite(hud, "popup-own.png");
             hud.ClickHotSeatPortraitForTests(me);
             yield return Settle(hud);

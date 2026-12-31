@@ -16,7 +16,7 @@ namespace CatanRoguelike.Core.Trade
             var blocked = state.EventBlockedPortVertex;
             if (PortAccess.HasSpecificPort(state.Board, player, give, state.Ports, blocked))
                 return SpecificPortRate;
-            if (CivilizationRules.MerchantHasTwoGenericPorts(state, player))
+            if (CivilizationRules.MerchantFirstTradeTwoToOne(state, player))
                 return SpecificPortRate;
             if (give == ResourceType.Sheep && CivilizationRules.ShepherdFirstWoolAvailable(state, player))
                 return SpecificPortRate;

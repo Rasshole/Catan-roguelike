@@ -72,15 +72,15 @@ namespace CatanRoguelike.Tests
             me.DevCards.Add(MatchDevCard.Knight);
             me.NewDevCards.Add(MatchDevCard.Knight);
             Assert.IsTrue(Done(MatchQuestId.Knighthood), "v160: 2 Knights in hand completes Knighthood");
+            me.DevCardsBought = 2;
+            Assert.IsFalse(Done(MatchQuestId.GrandArmy), "v161: Card Collector needs 3 dev cards bought");
             me.DevCardsBought = 3;
-            Assert.IsFalse(Done(MatchQuestId.GrandArmy), "v160: Card Collector needs 4 dev cards bought");
-            me.DevCardsBought = 4;
             Assert.IsTrue(Done(MatchQuestId.GrandArmy));
 
-            me.PlayerTrades = 4;
+            me.PlayerTrades = 6;
             Assert.IsFalse(Done(MatchQuestId.Trader));
-            me.PlayerTrades = 5;
-            Assert.IsTrue(Done(MatchQuestId.Trader), "original 1-VP Trader is unchanged");
+            me.PlayerTrades = 7;
+            Assert.IsTrue(Done(MatchQuestId.Trader), "v161: Trader needs 7 trades");
             Assert.IsNull(MatchPartyLibrary.Quest(MatchQuestId.MerchantPrince), "v160: Merchant Prince removed");
 
             var board = m.State.Board;
@@ -98,10 +98,10 @@ namespace CatanRoguelike.Tests
             for (int i = 1; i < 6; i++)
                 board.VertexBuildings[vs[i]] = (BuildingType.Settlement, me.Owner);
             Assert.IsNull(MatchPartyLibrary.Quest(MatchQuestId.Sprawl), "v160: Sprawl removed");
-            LayRoadV155(m, seat, 5);
-            Assert.IsTrue(Done(MatchQuestId.RoadBuilder));
+            LayRoadV155(m, seat, 6);
+            Assert.IsTrue(Done(MatchQuestId.RoadBuilder), "v161: Highway (continuous road) needs 6");
 
-            // Eight separate roads (v160 Highway = 8).
+            // Ten separate roads (v161 Road Builder = 10).
             board.Roads.Clear();
             board.Ships.Clear();
             var used = new HashSet<Vertex>();
@@ -113,15 +113,15 @@ namespace CatanRoguelike.Tests
                 used.Add(a);
                 used.Add(c);
                 board.Roads[MatchController.NormalizeEdge(new HexMath.Edge(a, c))] = me.Owner;
-                if (board.Roads.Count == 7)
+                if (board.Roads.Count == 9)
                 {
                     Assert.IsFalse(Done(MatchQuestId.Highway));
                 }
-                if (board.Roads.Count == 8) break;
+                if (board.Roads.Count == 10) break;
             }
-            Assert.AreEqual(8, board.Roads.Count);
+            Assert.AreEqual(10, board.Roads.Count);
             Assert.AreEqual(1, MatchPartyLibrary.LongestRoad(m, seat));
-            Assert.IsTrue(Done(MatchQuestId.Highway), "v160: eight separate roads");
+            Assert.IsTrue(Done(MatchQuestId.Highway), "v161: Road Builder needs 10 roads/ships");
         }
 
         [Test]

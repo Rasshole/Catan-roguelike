@@ -821,13 +821,11 @@ namespace CatanRoguelike.Tests
             var c = Place(m, me, BuildingType.Settlement, ResourceType.Stone);
             Assert.IsFalse(Done(m, me), "3 VP on ore is not enough");
             var d = Place(m, me, BuildingType.City, ResourceType.Stone);
-            Assert.IsTrue(Done(m, me), "5 VP on ore (2 cities + 1 settlement)");
+            Assert.IsFalse(Done(m, me), "5 VP on ore is not enough in v161");
             Assert.AreEqual(1, MatchPartyLibrary.Quest(MatchQuestId.OreEmpire).Points);
-            m.State.Board.VertexBuildings[a] = (BuildingType.Settlement, m.State.Seats[me].Owner);
-            Assert.IsFalse(Done(m, me), "4 VP on ore is not enough");
             Assert.Greater(MatchAi.QuestBuildGain(m, me, c, BuildingType.City), 0, "the AI values upgrading on ore");
             m.State.Board.VertexBuildings[c] = (BuildingType.City, m.State.Seats[me].Owner);
-            Assert.IsTrue(Done(m, me));
+            Assert.IsTrue(Done(m, me), "v161: 6 VP on ore (3 cities)");
         }
 
         [Test]

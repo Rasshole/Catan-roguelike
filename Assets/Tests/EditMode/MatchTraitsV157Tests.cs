@@ -71,9 +71,9 @@ namespace CatanRoguelike.Tests
             Roll(m, 7);
             Eq(new ResourceBundle { Wood = 1, Brick = 1, Wheat = 1, Sheep = 1, Stone = 0 }, holder.Hand, "first 7");
             Roll(m, 7);
-            Eq(new ResourceBundle { Wood = 1, Brick = 1, Wheat = 1, Sheep = 1, Stone = 1 }, holder.Hand, "second 7");
+            Assert.AreEqual(5, holder.Hand.Total, "v161: second 7 gives 1 random resource");
 
-            for (int seed = 1; seed <= 30; seed++)
+            for (int seed = 1; seed <= 60; seed++)
             {
                 m = Game(CivilizationId.None);
                 holder = m.State.Current;
@@ -83,10 +83,11 @@ namespace CatanRoguelike.Tests
                 m.State.PartyRng = new MatchRng(seed);
                 Roll(m, 7);
                 Assert.AreEqual(4, holder.Hand.Total);
-                Assert.AreEqual(1, holder.Hand.Sheep + holder.Hand.Stone);
-                seen.Add(holder.Hand.Sheep == 1 ? ResourceType.Sheep : ResourceType.Stone);
+                foreach (var r in MatchController.AllResources)
+                    if (holder.Hand[r] > (r == ResourceType.Wood || r == ResourceType.Brick || r == ResourceType.Wheat ? 1 : 0))
+                        seen.Add(r);
             }
-            Assert.AreEqual(2, seen.Count);
+            Assert.AreEqual(5, seen.Count, "v161: Tough Hide gives any random resource");
         }
 
         [TestCase(false)]
@@ -219,7 +220,9 @@ namespace CatanRoguelike.Tests
             Roll(m, 8);
             Assert.AreEqual(3, me.Hand.Stone, "first production is paid in full");
             m.State.Board.VertexBuildings[Corner(h, 4)] = (BuildingType.City, me.Owner);
-            Assert.IsTrue(q.IsComplete(m, me.Index), "v159: 2 cities + 1 settlement = 5 VP on ore");
+            Assert.IsFalse(q.IsComplete(m, me.Index), "v161: 5 VP is not enough");
+            m.State.Board.VertexBuildings[Corner(h, 2)] = (BuildingType.City, me.Owner);
+            Assert.IsTrue(q.IsComplete(m, me.Index), "v161: 3 cities = 6 VP on ore");
         }
 
         [TestCase(false)]
@@ -376,7 +379,7 @@ namespace CatanRoguelike.Tests
                 sun.Hand = new ResourceBundle { Wood = 1, Brick = 1, Wheat = 1, Sheep = 1 };
                 m.State.SevensRolled = 1;
                 RollOnline(7);
-                Assert.AreEqual(1, sun.Hand.Stone, "Tough Hide gives the missing resource");
+                Assert.AreEqual(5, sun.Hand.Total, "v161: Tough Hide gives 1 random resource");
                 m.State.PendingDiscards.Clear();
 
                 m.State.Phase = MatchPhase.Main;

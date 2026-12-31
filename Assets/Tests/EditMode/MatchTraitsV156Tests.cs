@@ -269,9 +269,10 @@ namespace CatanRoguelike.Tests
                     m.State.CurrentSeat = (holder.Index + 1) % 3;
                 Roll(m, roll);
                 bool pays = roll == 2 || roll == 12 || (!otherRoller && (roll == 3 || roll == 11));
-                Assert.AreEqual(pays ? 5 : 4, holder.Hand.Total, $"roll {roll}");
+                Eq(new ResourceBundle { Wood = pays ? 1 : 0, Brick = 1, Wheat = 1, Sheep = 1, Stone = 1 },
+                    holder.Hand, $"roll {roll}");
             }
-            for (int seed = 1; seed <= 60; seed++)
+            for (int seed = 1; seed <= 30; seed++)
             {
                 var m = Game(CivilizationId.None);
                 IsolateTile(m, ResourceType.Wood, 8);
@@ -281,11 +282,10 @@ namespace CatanRoguelike.Tests
                 Roll(m, 12);
                 var hand = m.State.Current.Hand;
                 Assert.AreEqual(4, hand.Total);
-                foreach (var r in MatchController.AllResources)
-                    if (hand[r] > (r == ResourceType.Wood || r == ResourceType.Brick || r == ResourceType.Wheat ? 1 : 0))
-                        ties.Add(r);
+                Assert.AreEqual(1, hand.Sheep + hand.Stone);
+                ties.Add(hand.Sheep == 1 ? ResourceType.Sheep : ResourceType.Stone);
             }
-            Assert.AreEqual(5, ties.Count, "v160: Lucky Dice gives any random resource");
+            Assert.AreEqual(2, ties.Count, "v161: Lucky Dice gives least-held (ties random)");
         }
 
         private static void V156Arrange(MatchController m)

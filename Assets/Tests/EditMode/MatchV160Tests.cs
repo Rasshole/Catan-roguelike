@@ -55,12 +55,12 @@ namespace CatanRoguelike.Tests
             Assert.AreEqual(1, m.RoadCostFor(seat).Wood, "2nd build normal");
             Assert.AreEqual(1, m.SettlementCostFor(seat).Wood, "2nd build normal");
             s.LeaderProgress = 2;
-            Assert.AreEqual(0, m.RoadCostFor(seat).Wood, "3rd build road costs no Lumber");
-            Assert.AreEqual(0, m.SettlementCostFor(seat).Wood, "3rd build settlement costs no Lumber");
+            Assert.AreEqual(1, m.RoadCostFor(seat).Wood, "3rd build normal in v161");
             s.LeaderProgress = 3;
-            Assert.AreEqual(1, m.RoadCostFor(seat).Wood, "4th build normal");
-            s.LeaderProgress = 5;
-            Assert.AreEqual(0, m.SettlementCostFor(seat).Wood, "6th build settlement costs no Lumber");
+            Assert.AreEqual(0, m.RoadCostFor(seat).Wood, "4th build road costs no Lumber (v161)");
+            Assert.AreEqual(0, m.SettlementCostFor(seat).Wood, "4th build settlement costs no Lumber (v161)");
+            s.LeaderProgress = 7;
+            Assert.AreEqual(0, m.SettlementCostFor(seat).Wood, "8th build settlement costs no Lumber (v161)");
         }
 
         [Test]
@@ -83,8 +83,11 @@ namespace CatanRoguelike.Tests
             Assert.AreEqual(4, m.BankRatio(seat, ResourceType.Stone), "only 1 harbour is not enough for non-matching resource");
 
             m.State.Board.VertexBuildings[p2.Vertex] = (BuildingType.Settlement, s.Owner);
+            // v161: 2+ harbours rule removed; round 6+ gives 2:1 first trade and 3:1 further trades.
+            m.State.Round = 5;
+            s.BankTradesThisTurn = 0;
             foreach (var r in MatchController.AllResources)
-                Assert.AreEqual(2, m.BankRatio(seat, r), $"2 harbours of any type -> 2:1 for {r}");
+                Assert.AreEqual(2, m.BankRatio(seat, r), $"v161 round 6+ first trade -> 2:1 for {r}");
         }
 
         [Test]
@@ -97,15 +100,15 @@ namespace CatanRoguelike.Tests
             m.State.Seats[holder].Trait = MatchTraitId.Prospector;
             m.State.Seats[holder].Hand = ResourceBundle.Zero;
 
-            m.State.Round = 4;
-            m.State.CurrentSeat = other;
-            Roll(m, 9);
-            Assert.AreEqual(0, m.State.Seats[holder].Hand.Total, "round 5 rival roll does not trigger");
-
             m.State.Round = 5;
             m.State.CurrentSeat = other;
             Roll(m, 9);
-            Assert.AreEqual(1, m.State.Seats[holder].Hand.Total, "round 6 rival roll triggers Prospector");
+            Assert.AreEqual(0, m.State.Seats[holder].Hand.Total, "v161: round 6 rival roll does not trigger");
+
+            m.State.Round = 6;
+            m.State.CurrentSeat = other;
+            Roll(m, 9);
+            Assert.AreEqual(1, m.State.Seats[holder].Hand.Total, "v161: round 7 rival roll triggers Prospector");
             Roll(m, 9);
             Assert.AreEqual(1, m.State.Seats[holder].Hand.Total, "still at most once per round");
         }
@@ -142,17 +145,17 @@ namespace CatanRoguelike.Tests
             Assert.IsTrue(Done(MatchQuestId.Knighthood), "2 in hand completes Knighthood");
 
             s.DevCardsBought = 0;
-            s.Hand = new ResourceBundle { Sheep = 3, Wheat = 3, Stone = 3 };
-            for (int i = 0; i < 3; i++)
+            s.Hand = new ResourceBundle { Sheep = 2, Wheat = 2, Stone = 2 };
+            for (int i = 0; i < 2; i++)
                 Ok(m, MatchCommand.Simple(MatchCommandType.BuyDevCard, seat));
-            Assert.AreEqual(3, s.DevCardsBought);
+            Assert.AreEqual(2, s.DevCardsBought);
             Assert.IsFalse(Done(MatchQuestId.GrandArmy));
             s.SetFishTokens(3, 3, 2);
             Ok(m, MatchCommand.SpendFish(seat, MatchController.FishSpendDevCard));
-            Assert.AreEqual(4, s.DevCardsBought);
-            Assert.IsTrue(Done(MatchQuestId.GrandArmy), "fish-bought dev card counts for Card Collector");
+            Assert.AreEqual(3, s.DevCardsBought);
+            Assert.IsTrue(Done(MatchQuestId.GrandArmy), "v161: 3 dev cards (including fish) completes Card Collector");
 
-            Assert.AreEqual(8, MatchPartyLibrary.Quest(MatchQuestId.Highway).Target);
+            Assert.AreEqual(10, MatchPartyLibrary.Quest(MatchQuestId.Highway).Target);
         }
     }
 }

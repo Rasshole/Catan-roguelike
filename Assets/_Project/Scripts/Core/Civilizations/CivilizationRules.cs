@@ -37,7 +37,7 @@ namespace CatanRoguelike.Core.Civilizations
         {
             if (state == null)
                 return null;
-            if (Has(state, PlayerId.Human, CivilizationId.NorthernRaiders) && state.LeaderProgress < 3)
+            if (Has(state, PlayerId.Human, CivilizationId.NorthernRaiders) && state.LeaderProgress < 4)
             {
                 var ai = state.AiInventory;
                 var owned = ResourceTypes.Productive.Where(r => ai[r] > 0).ToList();
@@ -87,31 +87,28 @@ namespace CatanRoguelike.Core.Civilizations
         {
             if (state == null || player != PlayerId.Human)
                 return defaultRate;
-            if (MerchantTradeAvailable(state, player))
-                return Math.Min(defaultRate, MerchantBankRate);
+            if (Has(state, player, CivilizationId.MerchantRepublic) && state.Board != null)
+            {
+                if (state.Board.DayNumber >= 5)
+                    return Math.Min(defaultRate, MerchantTradeAvailable(state, player) ? 2 : 3);
+                if (MerchantTradeAvailable(state, player))
+                    return Math.Min(defaultRate, MerchantBankRate);
+            }
             var trade = LeaderAbilities.TradeResource(Effective(state));
             return trade.HasValue && trade.Value == give ? Math.Min(defaultRate, MerchantBankRate) : defaultRate;
         }
 
-        /// <summary>v155: the Merchant Republic's first bank trade of each day may use 3:1 with any resource.</summary>
+        /// <summary>v161: Merchant Republic first bank trade of each day is 3:1 (days 1-5) or 2:1 (from day 6).</summary>
         public static bool MerchantTradeAvailable(GameState state, PlayerId player) =>
             Has(state, player, CivilizationId.MerchantRepublic) && state.Board != null
             && state.MerchantBankTradeDay != state.Board.DayNumber + 1;
 
-        /// <summary>v160: Merchant Republic with two or more unblocked harbours (any type) trades any resource at 2:1.</summary>
-        public static bool MerchantHasTwoGenericPorts(GameState state, PlayerId player)
-        {
-            if (!Has(state, player, CivilizationId.MerchantRepublic) || state.Board == null || state.Ports == null)
-                return false;
-            var blocked = state.EventBlockedPortVertex;
-            int count = 0;
-            foreach (var port in state.Ports)
-            {
-                if (Shop.PortAccess.PlayerControlsPort(state.Board, player, port) && (!blocked.HasValue || !port.Vertex.Equals(blocked.Value)))
-                    count++;
-            }
-            return count >= 2;
-        }
+        /// <summary>v161: from day 6 (DayNumber >= 5), Merchant Republic's first daily bank trade is 2:1 for any resource.</summary>
+        public static bool MerchantFirstTradeTwoToOne(GameState state, PlayerId player) =>
+            MerchantTradeAvailable(state, player) && state.Board.DayNumber >= 5;
+
+        /// <summary>v161: removed 2+ harbours -> 2:1 rule; kept as false for legacy callers.</summary>
+        public static bool MerchantHasTwoGenericPorts(GameState state, PlayerId player) => false;
 
         /// <summary>v159: Shepherd Kingdom's first Wool bank trade each day is 2:1.</summary>
         public static bool ShepherdFirstWoolAvailable(GameState state, PlayerId player) =>

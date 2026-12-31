@@ -363,31 +363,32 @@ namespace CatanRoguelike.Core.Match
             var owner = MatchSeats.ToPlayerId(seat);
             var s = State.Seats[seat];
             int best = BankTradeRatio;
-            // v159: Merchant Republic first trade 3:1 (+ 2:1 all if owning 2+ 3:1 harbours);
+            // v161: Merchant Republic rounds 1-5 first trade 3:1; from round 6 (State.Round >= 5) first trade 2:1, further trades 3:1.
             // Shepherd Kingdom first Wool trade each turn 2:1, further Wool trades 3:1.
-            if (s.Civilization == CivilizationId.MerchantRepublic && s.BankTradesThisTurn == 0)
-                best = Math.Min(best, 3);
+            if (s.Civilization == CivilizationId.MerchantRepublic)
+            {
+                if (State.Round >= 5)
+                    best = Math.Min(best, s.BankTradesThisTurn == 0 ? 2 : 3);
+                else if (s.BankTradesThisTurn == 0)
+                    best = Math.Min(best, 3);
+            }
             if (s.Civilization == CivilizationId.ShepherdKingdom && give == ResourceType.Sheep)
                 best = Math.Min(best, s.WoolBankTradesThisTurn == 0 ? 2 : 3);
             if (State.ActiveEvent == EventId.MarketDay) best = Math.Min(best, 3);
             const int generic = 3;
             // v142 Harbour Tariff decree: the harbours are closed today.
             bool closed = State.ActiveDecree == MatchDecreeId.PortsThreeToOne;
-            int portsOwned = 0;
             foreach (var port in State.Ports)
             {
                 if (closed)
                     break;
                 if (!PortAccess.PlayerControlsPort(State.Board, owner, port))
                     continue;
-                portsOwned++;
                 if (port.SpecificResource == give)
                     best = Math.Min(best, 2);
                 if (port.IsGeneric)
                     best = Math.Min(best, generic);
             }
-            if (s.Civilization == CivilizationId.MerchantRepublic && portsOwned >= 2)
-                best = Math.Min(best, 2);
 
             return best;
         }
@@ -837,6 +838,13 @@ namespace CatanRoguelike.Core.Match
             {
                 case MatchDevCard.Knight:
                     seat.KnightsPlayed++;
+                    if (PartyRules && seat.Trait == MatchTraitId.Quartermaster)
+                    {
+                        var qmPool = new[] { ResourceType.Stone, ResourceType.Wheat, ResourceType.Sheep };
+                        var qr = qmPool[State.PartyRng.Next(qmPool.Length)];
+                        Give(seat, qr, 1);
+                        AppendLog($"{seat.Name}'s Quartermaster brings 1 {EventText.ResourceName(qr)}.");
+                    }
                     State.ResumePhase = resume;
                     State.Phase = MatchPhase.MoveRobber;
                     AppendLog($"{seat.Name} played a Knight.");
@@ -1332,16 +1340,7 @@ namespace CatanRoguelike.Core.Match
             }
 
             if (army != State.LargestArmySeat && army.HasValue)
-            {
-                var armySeat = State.Seats[army.Value];
-                AppendLog($"{armySeat.Name} takes Largest Army.");
-                if (PartyRules && armySeat.Trait == MatchTraitId.Quartermaster && !armySeat.QuartermasterArmyGrainTaken)
-                {
-                    armySeat.QuartermasterArmyGrainTaken = true;
-                    Give(armySeat, ResourceType.Wheat, 1);
-                    AppendLog($"{armySeat.Name}'s Quartermaster brings 1 Grain.");
-                }
-            }
+                AppendLog($"{State.Seats[army.Value].Name} takes Largest Army.");
             State.LargestArmySeat = army;
 
             foreach (var seat in State.Seats)

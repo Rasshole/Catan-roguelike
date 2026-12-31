@@ -1,5 +1,14 @@
 # Multiplayer party mode: 4–5 friends online (design plan, v133; decisions recorded a728fcc and v134)
 
+> **v161 balance update (supersedes older trait/quest/leader text below):**
+>
+> - **Forest Folk:** every 4th road or settlement after setup costs no Lumber (shared counter); visual counters shown on SeatStrip, TraitChip and CivInfoPopup.
+> - **Merchant Republic:** rounds 1–5 first bank trade 3:1; from round 6 first trade 2:1, further trades 3:1 (2+ harbours rule removed).
+> - **Sea Folk:** 50/50 two/three fish + every 2nd fish draw gives 1 extra token. AI now scores coastal fish grounds and the lake.
+> - **Northern Raiders:** up to 4 times per game on any 7.
+> - **Traits:** Prospector triggers on rival rolls from round 7; Tough Hide every 2nd 7 gives 1 random resource; Lucky Dice back to least-held resource; Quartermaster gives 1 random Ore/Grain/Wool per Knight played (Largest Army Grain removed).
+> - **Quests (14 total, all 1 VP):** Ore Empire = 6 VP on Ore; Trader = 7 trades; Harbourmaster → **Sea Master** = 2 buildings on water (coast/harbour/lake/fish); Card Collector = 3 dev cards; Road Builder & Highway swapped (**Highway** = 6 continuous roads, **Road Builder** = 10 total roads/ships); Ore Baron → **Development Expert** = border Wool, Grain & Ore with 2 hexes of one.
+>
 > **v160 balance update (supersedes older trait/quest/combo text below):**
 >
 > - **Excluded trait combos:** Sun Kingdom is never offered Tough Hide (the robber-immunity and >6-card discard combo is removed completely); Forest Folk is never offered Road Crew.

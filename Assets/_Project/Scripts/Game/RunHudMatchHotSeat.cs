@@ -426,6 +426,20 @@ namespace CatanRoguelike.Game
                     Stretch(tag.rectTransform);
                     if (revealed && Core.Civilizations.CivilizationLibrary.TryGet(seat.Civilization, out var civDef))
                         civLabel = civDef.Name;
+                    if (revealed && !state.IsPicking)
+                    {
+                        var cnt = MatchPartyLibrary.LeaderCounterBadge(seat);
+                        if (cnt.HasValue)
+                        {
+                            var pill = CreateImage(row.rectTransform, "LeaderCounter", null);
+                            pill.preserveAspect = false;
+                            pill.color = cnt.Value.ready ? new Color(0.18f, 0.56f, 0.24f, 0.96f) : new Color(0.24f, 0.17f, 0.10f, 0.92f);
+                            SetRect(pill.rectTransform, new Vector2(0f, 0.5f), new Vector2(76f, 28f), new Vector2(44f, 20f));
+                            var ct = RunHudUiFactory.CreateText(pill.rectTransform, "Text", cnt.Value.text, 12,
+                                TextAnchor.MiddleCenter, Color.white, FontStyle.Bold);
+                            Stretch(ct.rectTransform);
+                        }
+                    }
                 }
                 else
                 {

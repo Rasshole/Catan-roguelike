@@ -471,10 +471,20 @@ namespace CatanRoguelike.Core.Match
                 if (match.PartyRules && state.Seats[seat].Trait == MatchTraitId.HarbourPilot
                     && !PortAccess.PlayerControlsPort(state.Board, owner, port))
                     score += 6;
-                // v160 Merchant Republic: owning 2+ harbours (any type) unlocks 2:1 on all bank trades.
-                if (match.PartyRules && state.Seats[seat].Civilization == CatanRoguelike.Core.Civilizations.CivilizationId.MerchantRepublic
-                    && !PortAccess.PlayerControlsPort(state.Board, owner, port))
-                    score += 8;
+            }
+
+            // v161 AI fix: score coastal fish grounds and the lake when Fishermen is enabled
+            // (previously scored 0 for every leader, leaving Sea Folk blind to fish tiles).
+            if (state.Config.Fishermen)
+            {
+                int fishMult = match.PartyRules && state.Seats[seat].Civilization == CatanRoguelike.Core.Civilizations.CivilizationId.SeaFolk ? 3 : 1;
+                if (match.LakeCorners().Contains(cv))
+                    score += 5 * fishMult;
+                foreach (var kv in state.Board.SeaFishGrounds)
+                {
+                    if (kv.Value.IsFishTile && MatchController.FishingCorners(state.Board, kv.Key).Contains(cv))
+                        score += NumberTokenLibrary.GetPipWeight(kv.Value.NumberToken ?? 0) * fishMult;
+                }
             }
 
             return score;
@@ -604,8 +614,8 @@ namespace CatanRoguelike.Core.Match
                 return false;
             return me.Quest switch
             {
-                MatchQuestId.RoadBuilder => MatchPartyLibrary.LongestRoad(match, seat) < 5,
-                MatchQuestId.Highway => match.CountRoads(seat) + match.CountShips(seat) < 8,
+                MatchQuestId.RoadBuilder => MatchPartyLibrary.LongestRoad(match, seat) < 6,
+                MatchQuestId.Highway => match.CountRoads(seat) + match.CountShips(seat) < 10,
                 MatchQuestId.TwinHarbours => MatchPartyLibrary.LongestRoad(match, seat) < 4,
                 _ => false
             };

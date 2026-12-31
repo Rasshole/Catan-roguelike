@@ -181,8 +181,8 @@ namespace CatanRoguelike.Tests
             var cheap = new ResourceBundle { Brick = 1 };
             Eq(MatchController.RoadCost, Road(m), "first road");
             Eq(MatchController.RoadCost, Road(m), "second road");
-            Eq(cheap, Road(m), "third road (v160)");
-            Eq(MatchController.RoadCost, Road(m), "fourth road");
+            Eq(MatchController.RoadCost, Road(m), "third road");
+            Eq(cheap, Road(m), "fourth road (v161)");
             IsolateTile(m, ResourceType.Wood, 8);
             Roll(m, 2);
             Assert.AreEqual(0, m.State.Current.Hand.Total, "no free Lumber on 2");
@@ -306,10 +306,10 @@ namespace CatanRoguelike.Tests
             Roll(m, 7);
             Assert.AreEqual(1, m.State.Seats[seat].Hand.Wheat, "v160: raids on rival 7 too");
             m.State.CurrentSeat = seat;
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < 5; i++)
                 Roll(m, 7);
-            Assert.AreEqual(3, m.State.Seats[seat].Hand.Wheat, "v160: still up to 3 raids per game");
-            Assert.AreEqual(2, m.State.Seats[other].Hand.Wheat);
+            Assert.AreEqual(4, m.State.Seats[seat].Hand.Wheat, "v161: up to 4 raids per game");
+            Assert.AreEqual(1, m.State.Seats[other].Hand.Wheat);
         }
 
         [Test]

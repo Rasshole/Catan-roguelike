@@ -91,10 +91,14 @@ namespace CatanRoguelike.Tests
             s.BankTradesThisTurn = 1;
             Assert.AreEqual(3, m.BankRatio(seat, ResourceType.Wood));
 
-            // With 2 generic harbours: all bank trades are 2:1 even after first trade
-            m.State.Board.VertexBuildings[PortAccess.ServedVertices(m.State.Board, genericPorts[1])[0]] = (BuildingType.Settlement, s.Owner);
+            // v161: 2+ harbours rule removed; from round 6 (State.Round >= 5), first trade is 2:1 and further trades are 3:1.
+            m.State.Round = 5;
+            s.BankTradesThisTurn = 0;
             foreach (var r in MatchController.AllResources)
-                Assert.AreEqual(2, m.BankRatio(seat, r), r.ToString());
+                Assert.AreEqual(2, m.BankRatio(seat, r), "round 6+ first trade 2:1: " + r);
+            s.BankTradesThisTurn = 1;
+            foreach (var r in MatchController.AllResources)
+                Assert.AreEqual(3, m.BankRatio(seat, r), "round 6+ further trades 3:1: " + r);
         }
 
         [Test]
@@ -110,25 +114,19 @@ namespace CatanRoguelike.Tests
             // Dev card still costs no Wool
             Assert.AreEqual(0, m.DevCardCostFor(seat).Sheep);
 
-            // Playing 1st and 2nd knights gives NO Grain
-            for (int i = 0; i < 2; i++)
+            // v161: each Knight played gives 1 random Ore, Grain or Wool (Largest Army Grain removed).
+            for (int i = 0; i < 3; i++)
             {
+                int before = s.Hand.Total;
                 s.DevCards.Add(MatchDevCard.Knight);
                 s.PlayedDevCardThisTurn = false;
                 Ok(m, MatchCommand.Simple(MatchCommandType.PlayKnight, seat));
                 m.State.Phase = MatchPhase.Main;
                 m.RecomputeScores();
-                Assert.AreEqual(0, s.Hand.Wheat, $"knight {i + 1} gives no Grain");
+                Assert.AreEqual(before + 1, s.Hand.Total, $"v161: knight {i + 1} gives 1 Ore/Grain/Wool");
             }
-
-            // 3rd knight gains Largest Army -> 1 Grain!
-            s.DevCards.Add(MatchDevCard.Knight);
-            s.PlayedDevCardThisTurn = false;
-            Ok(m, MatchCommand.Simple(MatchCommandType.PlayKnight, seat));
-            m.State.Phase = MatchPhase.Main;
-            m.RecomputeScores();
             Assert.AreEqual(seat, m.State.LargestArmySeat);
-            Assert.AreEqual(1, s.Hand.Wheat, "1 Grain on first Largest Army");
+            Assert.AreEqual(3, s.Hand.Stone + s.Hand.Wheat + s.Hand.Sheep, "only Ore, Grain or Wool");
 
             // Losing and regaining Largest Army does NOT give another Grain
             int other = (seat + 1) % m.State.Seats.Count;
@@ -138,7 +136,7 @@ namespace CatanRoguelike.Tests
             s.KnightsPlayed = 5;
             m.RecomputeScores();
             Assert.AreEqual(seat, m.State.LargestArmySeat);
-            Assert.AreEqual(1, s.Hand.Wheat, "only once per game");
+            Assert.AreEqual(3, s.Hand.Total, "v161: regaining Largest Army adds nothing extra");
         }
 
         [Test]

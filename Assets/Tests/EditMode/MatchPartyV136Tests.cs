@@ -113,7 +113,7 @@ namespace CatanRoguelike.Tests
                     int seat = match.State.ActingSeat;
                     foreach (var q in match.State.Seats[seat].QuestOffer)
                     {
-                        if (q is MatchQuestId.OreBaron or MatchQuestId.OreEmpire
+                        if (q is MatchQuestId.OreEmpire
                             && MatchPartyLibrary.Bordered(match, seat, ResourceType.Stone) == 0)
                         {
                             // Allowed only as a fallback when nothing plausible is left: the 2 plausible picks come first.
@@ -204,10 +204,10 @@ namespace CatanRoguelike.Tests
             Assert.AreEqual(MatchController.SettlementCost.Wheat, match.SettlementCostFor(1).Wheat, "v152: no Academy drawback");
             s.Civilization = CivilizationId.ForestFolk;
             s.Trait = MatchTraitId.None;
-            s.LeaderProgress = 2;
+            s.LeaderProgress = 3;
             Assert.AreEqual(1, match.RoadCostFor(1).Brick);
             Assert.AreEqual(1, match.RoadCostFor(1).Total,
-                "v160: Forest Folk saves 1 Wood on every 3rd road or settlement");
+                "v161: Forest Folk saves 1 Wood on every 4th road or settlement");
 
             s.Civilization = CivilizationId.SunKingdom;
             s.Trait = MatchTraitId.None;

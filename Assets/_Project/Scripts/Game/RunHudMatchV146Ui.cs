@@ -69,7 +69,11 @@ namespace CatanRoguelike.Game
             var edge = chip.gameObject.AddComponent<Outline>();
             edge.effectColor = new Color(0.45f, 0.28f, 0.08f, 0.9f);
             edge.effectDistance = new Vector2(1.5f, -1.5f);
-            var t = RunHudUiFactory.CreateText(chip.rectTransform, "Text", trait.Name, 13, TextAnchor.MiddleCenter,
+            var tcnt = MatchPartyLibrary.TraitCounterBadge(state.Seats[i]);
+            string chipLabel = tcnt.HasValue ? $"{trait.Name} · {tcnt.Value.text}" : trait.Name;
+            if (tcnt.HasValue && tcnt.Value.ready)
+                chip.color = new Color(0.68f, 0.92f, 0.58f, 1f);
+            var t = RunHudUiFactory.CreateText(chip.rectTransform, "Text", chipLabel, 13, TextAnchor.MiddleCenter,
                 new Color(0.25f, 0.15f, 0.05f, 1f), FontStyle.Bold);
             t.raycastTarget = false;
             t.resizeTextForBestFit = true;

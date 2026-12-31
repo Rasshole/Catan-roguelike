@@ -215,7 +215,7 @@ namespace CatanRoguelike.Tests
         public void CostModifiers_FlowThroughModifierService()
         {
             var state = CreateState(CivilizationId.ForestFolk);
-            state.LeaderProgress = 2;
+            state.LeaderProgress = 3;
             var cost = ModifierService.ApplyLeaderCostModifiers(state, PlayerId.Human, BalanceConfig.RoadCost,
                 isSettlement: false, isCity: false, isRoad: true);
             Assert.AreEqual(BalanceConfig.RoadCost.Wood - 1, cost.Wood);
@@ -312,11 +312,11 @@ namespace CatanRoguelike.Tests
         public void Raiders_StealOneFromOpponentOnSeven()
         {
             var state = CreateState(CivilizationId.NorthernRaiders);
-            state.AiInventory = new ResourceBundle { Wheat = 4 };
-            for (int i = 0; i < 4; i++)
+            state.AiInventory = new ResourceBundle { Wheat = 5 };
+            for (int i = 0; i < 5; i++)
                 CivilizationRules.OnSevenRolled(state, new Random(1));
-            Assert.AreEqual(1, state.AiInventory.Wheat, "up to three raids per game (v159)");
-            Assert.AreEqual(3, state.PlayerInventory.Wheat);
+            Assert.AreEqual(1, state.AiInventory.Wheat, "up to four raids per game (v161)");
+            Assert.AreEqual(4, state.PlayerInventory.Wheat);
 
             var broke = CreateState(CivilizationId.NorthernRaiders);
             Assert.That(CivilizationRules.OnSevenRolled(broke, new Random(1)), Does.Contain("nothing"));
