@@ -342,7 +342,7 @@ namespace CatanRoguelike.Core.Match
                 {
                     case CivilizationId.NorthernRaiders:
                     {
-                        var target = State.Seats.Where(o => o.Index != seat.Index && o.CardCount > 0 && !IsStealProtected(o.Index))
+                        var target = State.Seats.Where(o => o.Index != seat.Index && o.CardCount > 0)
                             .OrderByDescending(o => o.CardCount).ThenBy(o => o.Index).FirstOrDefault();
                         if (target != null && seat.LeaderProgress < 5)
                         {

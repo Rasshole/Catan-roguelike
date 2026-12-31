@@ -1,6 +1,10 @@
 # Multiplayer party mode: 4–5 friends online (design plan, v133; decisions recorded a728fcc and v134)
 
-> **v165 balance update (supersedes older trait/quest/leader text below):**
+> **v166 balance update (supersedes older trait/quest/leader text below):**
+> - **Sun Kingdom:** can be stolen from. Blocked cities still yield 1 resource once per turn (50/50 if two resources). A blocked settlement is 50/50 to yield 1 or 0.
+> - **Development Expert:** cities together must border Ore, Grain and Wool. One city touching all three counts, and so do separate cities that each touch one.
+>
+> **v165 balance update (archived):**
 > - **Sun Kingdom:** nobody can steal from this player. Blocked cities still yield 1 resource, at most once per turn; if those cities touch two different resources, the payout is 50/50.
 > - **Forest Folk:** 2:1 Lumber bank trade unlocks at 8 roads.
 > - **Sea Folk:** fish reroll 28% one, 37% two, 35% three.

@@ -58,6 +58,31 @@ namespace CatanRoguelike.Core.Yield
                 }
             }
 
+            // v166 Sun Kingdom: blocked settlements are 50/50 to yield 1 or 0.
+            if (CivilizationRules.Is(state, player, CivilizationId.SunKingdom))
+            {
+                int n = 0;
+                foreach (var kvp in board.VertexBuildings)
+                {
+                    if (kvp.Value.owner != player || kvp.Value.type != BuildingType.Settlement) continue;
+                    foreach (var hex in VertexGraph.GetHexesForVertex(kvp.Key))
+                    {
+                        if (!board.TryGetTile(hex, out var tile)) continue;
+                        if (tile.IsDesert || tile.IsFishTile || !tile.NumberToken.HasValue) continue;
+                        if (!IsBlocked(state, hex, player)) continue;
+                        if (state.EventStormTile.HasValue && state.EventStormTile.Value.Equals(hex)) continue;
+                        if (!resourceRolls.TryGetValue(tile.Resource, out _)) continue;
+                        int hits = CountDiceHits(tile.NumberToken.Value, diceRolls);
+                        if (hits <= 0) continue;
+                        int seed = state.FishermenRunSeed ^ (state.Board.DayNumber * 911) ^ n ^ tile.NumberToken.Value;
+                        if (new Random(seed).Next(2) == 0)
+                            production.Add(tile.Resource, hits);
+                        n++;
+                        break;
+                    }
+                }
+            }
+
             // v165 Sun Kingdom: blocked cities yield 1 resource total per turn. Two resources are 50/50.
             if (CivilizationRules.Is(state, player, CivilizationId.SunKingdom))
             {

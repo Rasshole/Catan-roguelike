@@ -320,16 +320,19 @@ namespace CatanRoguelike.Tests
             m.State.Board.PlaceRobber(h);
             m.State.Board.VertexBuildings[Corner(h, 0)] = (BuildingType.Settlement, owner);
             Roll(m, 8);
-            Assert.AreEqual(0, m.State.Current.Hand.Total, "the robber now blocks settlements");
+            Assert.LessOrEqual(m.State.Current.Hand.Total, 1, "v166: a blocked Sun Kingdom settlement yields 0 or 1");
+            if (m.State.Current.Hand.Total == 1)
+                Assert.AreEqual(1, m.State.Current.Hand.Brick);
 
+            m.State.Current.Hand = ResourceBundle.Zero;
             m.State.Board.VertexBuildings[Corner(h, 0)] = (BuildingType.City, owner);
             m.State.Board.VertexBuildings[Corner(h, 3)] = (BuildingType.City, owner);
             Roll(m, 8);
             Assert.AreEqual(1, m.State.Current.Hand.Brick, "only 1 resource per roll");
 
             m.State.Current.Hand = new ResourceBundle { Wheat = 1 };
-            Assert.IsFalse(m.RobberVictims((m.State.CurrentSeat + 1) % 3, h).Contains(m.State.CurrentSeat),
-                "v165: Sun Kingdom cannot be stolen from");
+            Assert.IsTrue(m.RobberVictims((m.State.CurrentSeat + 1) % 3, h).Contains(m.State.CurrentSeat),
+                "v166: Sun Kingdom can be stolen from");
         }
 
         [Test]

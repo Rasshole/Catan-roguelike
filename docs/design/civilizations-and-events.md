@@ -50,7 +50,7 @@ quests are unchanged.
 | **Shepherd Kingdom** | First Wool bank trade each day is 2:1; further Wool trades are 3:1. | Same, each turn. |
 | **The Academy** | Every third night, draw 1 extra card. | The 2nd and 3rd development cards bought cost 1 less Grain. |
 | **Northern Raiders** | Up to 5 times per game, when a 7 is rolled, steal 1 random resource from the opponent. | Up to 5 times per game, when anyone rolls a 7, steal from the opponent with the most resource cards. |
-| **Sun Kingdom** | Nobody can steal from this player. Blocked cities yield 1 resource, once per turn; two different resources are 50/50. | Same. |
+| **Sun Kingdom** | Can be stolen from. Blocked cities yield 1 resource once per turn; two resources are 50/50. A blocked settlement is 50/50 to yield 1 or 0. | Same. |
 
 Legacy single-player runs without a civilization use the matching ability: Merchant → Merchant Republic,
 Pioneer → Forest Folk, Warlord → Northern Raiders, Architect → Highland Clans.

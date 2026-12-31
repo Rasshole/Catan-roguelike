@@ -284,12 +284,12 @@ namespace CatanRoguelike.Tests
             m.State.Seats[1].HasTakenFirstTurn = true;
 
             m.State.Seats[1].Civilization = CatanRoguelike.Core.Civilizations.CivilizationId.SunKingdom;
-            CollectionAssert.IsEmpty(m.PirateVictims(0, sea).ToList(), "v165: the pirate cannot steal from Sun Kingdom");
+            CollectionAssert.AreEqual(new[] { 1 }, m.PirateVictims(0, sea).ToList(), "v166: the pirate can steal from Sun Kingdom");
             bool party = m.State.Config.PartyRules;
             var trait = m.State.Seats[1].Trait;
             m.State.Config.PartyRules = true;
             m.State.Seats[1].Trait = MatchTraitId.ToughHide;
-            CollectionAssert.IsEmpty(m.PirateVictims(0, sea).ToList(), "v165: Sun Kingdom still cannot be stolen from");
+            CollectionAssert.AreEqual(new[] { 1 }, m.PirateVictims(0, sea).ToList(), "v166: Sun Kingdom can be stolen from");
             m.State.Seats[1].Trait = trait;
             m.State.Config.PartyRules = party;
             m.State.Seats[1].Civilization = CatanRoguelike.Core.Civilizations.CivilizationId.None;

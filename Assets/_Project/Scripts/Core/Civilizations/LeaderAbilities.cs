@@ -25,9 +25,8 @@ namespace CatanRoguelike.Core.Civilizations
             CivilizationId.NorthernRaiders => singlePlayer
                 ? "Up to 5 times per game: when a 7 is rolled, steal 1 random resource from your opponent."
                 : "Up to 5 times per game: on any 7, steal 1 random card from the richest opponent.",
-            CivilizationId.SunKingdom => singlePlayer
-                ? "Nobody can steal from you. Blocked cities yield 1 resource once per turn; two resources are 50/50."
-                : "Nobody can steal from you. Blocked cities yield 1 resource once per turn; two resources are 50/50.",
+            CivilizationId.SunKingdom =>
+                "Blocked cities yield 1 once per turn (50/50 if two resources). A blocked settlement is 50/50 for 1 or 0.",
             _ => ""
         };
 

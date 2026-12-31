@@ -105,17 +105,16 @@ namespace CatanRoguelike.Tests
             if (m.State.Phase == MatchPhase.Discard)
                 m.State.PendingDiscards.Clear();
             m.State.Phase = MatchPhase.MoveRobber;
-            CollectionAssert.DoesNotContain(m.RobberVictims(thief, h).ToList(), sun.Index);
-            Ok(m, MatchCommand.Robber(thief, h, -1));
-            Assert.AreEqual(3, sun.Hand.Wood, "v165: robber cannot steal from Sun Kingdom");
+            CollectionAssert.Contains(m.RobberVictims(thief, h).ToList(), sun.Index);
+            Ok(m, MatchCommand.Robber(thief, h, sun.Index));
+            Assert.AreEqual(2, sun.Hand.Wood, "v166: robber can steal from Sun Kingdom");
 
             m.State.Phase = MatchPhase.Main;
             m.State.Current.DevCards.Add(MatchDevCard.Knight);
             Ok(m, MatchCommand.Simple(MatchCommandType.PlayKnight, thief));
-            var knightHex = m.State.Board.Tiles.Keys.First(t => !t.Equals(m.State.Board.RobberTile.Value));
-            CollectionAssert.DoesNotContain(m.RobberVictims(thief, knightHex).ToList(), sun.Index);
-            Ok(m, MatchCommand.Robber(thief, knightHex, -1));
-            Assert.AreEqual(3, sun.Hand.Wood, "Knight cannot steal from Sun Kingdom");
+            var knightHex = m.State.Board.Tiles.Keys.First(t => !t.Equals(h) && m.RobberVictims(thief, t).Contains(sun.Index));
+            Ok(m, MatchCommand.Robber(thief, knightHex, sun.Index));
+            Assert.AreEqual(1, sun.Hand.Wood, "Knight can steal from Sun Kingdom");
         }
 
         [Test]
@@ -173,10 +172,9 @@ namespace CatanRoguelike.Tests
             m.State.Seats[thief].Hand = ResourceBundle.Zero;
             m.State.Phase = MatchPhase.MoveRobber;
             m.State.ResumePhase = MatchPhase.Main;
-            CollectionAssert.DoesNotContain(m.RobberVictims(thief, h).ToList(), sun.Index);
-            Ok(m, MatchCommand.Robber(thief, h, -1));
-            Assert.AreEqual(1, sun.Hand.Brick);
-            Assert.AreEqual(1, sun.Hand.Wood);
+            CollectionAssert.Contains(m.RobberVictims(thief, h).ToList(), sun.Index);
+            Ok(m, MatchCommand.Robber(thief, h, sun.Index));
+            Assert.AreEqual(1, sun.Hand.Total, "v166: robber steals one card from Sun Kingdom");
             Assert.AreEqual(MatchPhase.Main, m.State.Phase);
         }
 
@@ -211,7 +209,7 @@ namespace CatanRoguelike.Tests
             Assert.AreEqual(5, MatchPartyLibrary.Quest(MatchQuestId.RoadBuilder).Target);
             Assert.AreEqual(4, MatchPartyLibrary.Quest(MatchQuestId.GrandArmy).Target);
             Assert.AreEqual(4, MatchPartyLibrary.Quest(MatchQuestId.Metropolis).Target);
-            Assert.AreEqual(6, MatchPartyLibrary.Quest(MatchQuestId.OreBaron).Target);
+            Assert.AreEqual(3, MatchPartyLibrary.Quest(MatchQuestId.OreBaron).Target);
 
             var m = Game(CivilizationId.ForestFolk, fishermen: true);
             int seat = m.State.CurrentSeat;
@@ -265,7 +263,7 @@ namespace CatanRoguelike.Tests
             var hex = st.Board.Tiles.Values.First(t => !t.IsDesert).Coord;
             st.Board.VertexBuildings.Clear();
             st.Board.VertexBuildings[VertexGraph.Canonicalize(new HexMath.Vertex(hex, 0))] = (BuildingType.Settlement, PlayerId.Human);
-            CollectionAssert.DoesNotContain(RobberSteal.GetVictimsOnHex(st, hex, PlayerId.Ai).ToList(), PlayerId.Human);
+            CollectionAssert.Contains(RobberSteal.GetVictimsOnHex(st, hex, PlayerId.Ai).ToList(), PlayerId.Human);
         }
     }
 }

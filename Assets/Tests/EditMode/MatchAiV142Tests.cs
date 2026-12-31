@@ -340,7 +340,7 @@ namespace CatanRoguelike.Tests
                 if (match.State.LastRoll != 7)
                     continue;
                 Assert.AreEqual(1, match.State.Seats[granary].Hand.Wheat, "Granary: 1 Grain on every 7");
-                Assert.AreEqual(3, match.State.Seats[raider].Hand.Total, "v165: Northern Raiders cannot steal from Sun Kingdom");
+                Assert.AreEqual(4, match.State.Seats[raider].Hand.Total, "v166: Northern Raiders can steal from Sun Kingdom");
                 return;
             }
 
@@ -775,7 +775,7 @@ namespace CatanRoguelike.Tests
             Settle(m, me, ResourceType.Stone, BuildingType.Settlement, ResourceType.Sheep);
             Assert.IsFalse(Done(m, me), "two ore without a wool hex is not enough");
             Settle(m, me, ResourceType.Sheep);
-            Assert.IsFalse(Done(m, me), "v163: Development Expert also needs a city touching Ore, Grain and Wool");
+            Assert.IsFalse(Done(m, me), "v166: Development Expert needs cities bordering Ore, Grain and Wool");
         }
 
         /// <summary>Puts a building of seat on a free corner (optionally one touching <paramref name="touching"/>) not already counted.</summary>

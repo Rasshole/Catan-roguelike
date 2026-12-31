@@ -257,7 +257,7 @@ namespace CatanRoguelike.Tests
         {
             var s = Game(CivilizationId.SunKingdom).State;
             var h = Tile(s, ResourceType.Brick);
-            Assert.AreEqual(0, Produce(s, h, BuildingType.Settlement, robbed: true).Total);
+            Assert.LessOrEqual(Produce(s, h, BuildingType.Settlement, robbed: true).Total, 1);
             Assert.IsTrue(ModifierService.IsRobberBlocking(s, h, PlayerId.Human));
             var gained = Produce(s, h, BuildingType.City, robbed: true, second: BuildingType.City);
             Assert.AreEqual(1, gained.Brick);
@@ -266,9 +266,9 @@ namespace CatanRoguelike.Tests
 
             s.PlayerInventory = new ResourceBundle { Wheat = 2 };
             s.AiInventory = new ResourceBundle();
-            CollectionAssert.DoesNotContain(RobberSteal.GetVictimsOnHex(s, h, PlayerId.Ai).ToList(), PlayerId.Human);
-            Assert.AreEqual(0, RobberSteal.StealFromHex(s, h, PlayerId.Ai, new Random(1)));
-            Assert.AreEqual(2, s.PlayerInventory.Total, "v165: Sun Kingdom cannot be robbed");
+            CollectionAssert.Contains(RobberSteal.GetVictimsOnHex(s, h, PlayerId.Ai).ToList(), PlayerId.Human);
+            Assert.AreEqual(1, RobberSteal.StealFromHex(s, h, PlayerId.Ai, new Random(1)));
+            Assert.AreEqual(1, s.PlayerInventory.Total, "v166: Sun Kingdom can be robbed");
         }
 
         [Test]

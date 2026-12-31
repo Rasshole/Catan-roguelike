@@ -351,10 +351,8 @@ namespace CatanRoguelike.Core.Match
             return victims;
         }
 
-        /// <summary>v165: nobody can steal from Sun Kingdom.</summary>
-        public bool IsStealProtected(int seat) =>
-            seat >= 0 && seat < State.Seats.Count
-            && State.Seats[seat].Civilization == CivilizationId.SunKingdom;
+        /// <summary>v166: Sun Kingdom can be stolen from again.</summary>
+        public bool IsStealProtected(int seat) => false;
 
         /// <summary>v160: Sun Kingdom + Tough Hide combo removed; no seat is immune to the robber.</summary>
         public bool IsRobberImmune(int seat) => false;
@@ -653,6 +651,13 @@ namespace CatanRoguelike.Core.Match
                     bool tough = PartyRules && State.Seats[seat].Trait == MatchTraitId.ToughHide;
                     bool blocked = tile.HasRobber && !IsRobberImmune(seat);
                     bool sun = civ == CivilizationId.SunKingdom;
+                    if (blocked && sun && b.type == BuildingType.Settlement)
+                    {
+                        // v166: a blocked Sun Kingdom settlement is 50/50 to yield 1 or 0.
+                        if (State.Rng.Next(2) == 0)
+                            gains[seat].Add(tile.Resource, 1);
+                        continue;
+                    }
                     if (blocked && (b.type != BuildingType.City || (!tough && !sun)))
                         continue;
                     // v141 Blight: this hex produces nothing for the target on this roll.
@@ -774,16 +779,6 @@ namespace CatanRoguelike.Core.Match
             var victim = State.Seats[victimSeat];
             if (IsStealProtected(victimSeat))
                 return;
-            if (victim.Civilization == CivilizationId.SunKingdom && via != "pirate" && DistinctHeld(victim.Hand) > 1)
-            {
-                State.PendingStealVictim = victimSeat;
-                State.PendingStealThief = seat;
-                State.PendingStealVia = via;
-                State.StealResumePhase = State.Phase == MatchPhase.MoveRobber ? State.ResumePhase : State.Phase;
-                State.Phase = MatchPhase.StealPick;
-                AppendLog($"{victim.Name} chooses which card is stolen.");
-                return;
-            }
             var vHand = victim.Hand;
             int pick = State.Rng.Next(vHand.Total);
             foreach (var r in AllResources)

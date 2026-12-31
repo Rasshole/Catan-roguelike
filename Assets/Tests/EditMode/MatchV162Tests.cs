@@ -174,7 +174,7 @@ namespace CatanRoguelike.Tests
             Assert.IsNull(MatchPartyLibrary.Quest(MatchQuestId.TownPlanner), "Town Planner removed.");
             Assert.AreEqual(13, MatchPartyLibrary.Quests.Count);
             Assert.AreEqual(3, MatchPartyLibrary.Quest(MatchQuestId.Harbourmaster).Target);
-            Assert.AreEqual(6, MatchPartyLibrary.Quest(MatchQuestId.OreBaron).Target);
+            Assert.AreEqual(3, MatchPartyLibrary.Quest(MatchQuestId.OreBaron).Target);
             Assert.AreEqual(2, MatchPartyLibrary.Quest(MatchQuestId.TwinHarbours).Target);
             Assert.AreEqual(4, MatchPartyLibrary.Quest(MatchQuestId.Metropolis).Target);
             Assert.AreEqual(8, MatchPartyLibrary.Quest(MatchQuestId.Highway).Target);

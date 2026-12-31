@@ -43,7 +43,7 @@ namespace CatanRoguelike.Tests
             Assert.AreEqual("Road Builder", MatchPartyLibrary.Quest(MatchQuestId.Highway).Name);
             Assert.AreEqual(8, MatchPartyLibrary.Quest(MatchQuestId.Highway).Target);
             Assert.AreEqual("Development Expert", MatchPartyLibrary.Quest(MatchQuestId.OreBaron).Name);
-            Assert.AreEqual(6, MatchPartyLibrary.Quest(MatchQuestId.OreBaron).Target);
+            Assert.AreEqual(3, MatchPartyLibrary.Quest(MatchQuestId.OreBaron).Target);
             Assert.AreEqual(5, MatchPartyLibrary.Quest(MatchQuestId.OreEmpire).Target);
             Assert.AreEqual(7, MatchPartyLibrary.Quest(MatchQuestId.Trader).Target);
             Assert.AreEqual(4, MatchPartyLibrary.Quest(MatchQuestId.GrandArmy).Target);

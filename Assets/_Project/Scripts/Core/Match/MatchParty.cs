@@ -132,7 +132,7 @@ namespace CatanRoguelike.Core.Match
             new MatchQuestDefinition(MatchQuestId.Expansion, "Expansion", "Own 6 settlements or cities.", 1, 6,
                 (m, s) => Buildings(m, s)),
             new MatchQuestDefinition(MatchQuestId.OreBaron, "Development Expert",
-                "Border 5 distinct hexes that produce Ore, Grain or Wool (any mix), and have one city that touches at least 2 of those resources.", 1, 6,
+                "Your cities together border Ore, Grain and Wool. One city touching all three counts, and so do separate cities that each touch one.", 1, 3,
                 (m, s) => DevExpertProgress(m, s),
                 (m, s) => Bordered(m, s, ResourceType.Stone) + Bordered(m, s, ResourceType.Wheat) + Bordered(m, s, ResourceType.Sheep) >= 1),
             new MatchQuestDefinition(MatchQuestId.Breadbasket, "Breadbasket", "Border 2 different Grain hexes and a Brick hex.", 1, 3,
@@ -349,10 +349,25 @@ namespace CatanRoguelike.Core.Match
             return false;
         }
 
-        /// <summary>v165 Development Expert: 5 distinct Ore/Grain/Wool hexes, plus 1 if a city touches at least 2 of them.</summary>
+        /// <summary>v166 Development Expert: how many of Ore, Grain and Wool are bordered by at least one city.</summary>
         public static int DevExpertProgress(MatchController m, int seat) =>
-            Math.Min(5, Bordered(m, seat, ResourceType.Stone) + Bordered(m, seat, ResourceType.Wheat) + Bordered(m, seat, ResourceType.Sheep))
-            + (CityTouchesTwoDevResources(m, seat) ? 1 : 0);
+            (CitiesBorderResource(m, seat, ResourceType.Stone) ? 1 : 0)
+            + (CitiesBorderResource(m, seat, ResourceType.Wheat) ? 1 : 0)
+            + (CitiesBorderResource(m, seat, ResourceType.Sheep) ? 1 : 0);
+
+        private static bool CitiesBorderResource(MatchController m, int seat, ResourceType resource)
+        {
+            var owner = MatchSeats.ToPlayerId(seat);
+            foreach (var kv in m.State.Board.VertexBuildings)
+            {
+                if (kv.Value.owner != owner || kv.Value.type != BuildingType.City)
+                    continue;
+                foreach (var hex in VertexGraph.GetHexesForVertex(kv.Key))
+                    if (m.State.Board.TryGetTile(hex, out var t) && !t.IsDesert && t.Resource == resource)
+                        return true;
+            }
+            return false;
+        }
 
         /// <summary>v165: true when one of the seat's cities touches at least two of Ore, Grain and Wool.</summary>
         public static bool CityTouchesTwoDevResources(MatchController m, int seat)

@@ -107,7 +107,7 @@ namespace CatanRoguelike.Tests
             m.State.Board.VertexBuildings[Corner(h, 0)] = (BuildingType.Settlement, sun.Owner);
             m.State.Board.VertexBuildings[Corner(h, 3)] = (BuildingType.City, sun.Owner);
             Roll(m, 8);
-            Assert.AreEqual(1, sun.Hand.Brick, "v160: blocked city saves 1 resource (no combo)");
+            Assert.That(sun.Hand.Brick, Is.EqualTo(1).Or.EqualTo(2), "v166: blocked city yields 1; blocked settlement may add 1");
 
             if (combo)
             {
@@ -116,8 +116,8 @@ namespace CatanRoguelike.Tests
                 other.Hand = ResourceBundle.Zero;
                 m.State.SevensRolled = 0;
                 Roll(m, 7);
-                Assert.AreEqual(0, m.State.Current.LeaderProgress, "v165: Northern Raiders cannot raid Sun Kingdom");
-                Assert.AreEqual(6, sun.Hand.Wood);
+                Assert.AreEqual(1, m.State.Current.LeaderProgress, "v166: Northern Raiders can raid Sun Kingdom");
+                Assert.AreEqual(5, sun.Hand.Wood);
                 return;
             }
 
@@ -127,8 +127,8 @@ namespace CatanRoguelike.Tests
                 sun.Hand = new ResourceBundle { Wood = 6 };
                 other.Hand = ResourceBundle.Zero;
                 Roll(m, 7);
-                Assert.AreEqual(0, m.State.Current.LeaderProgress, "v165: Northern Raiders cannot raid Sun Kingdom");
-                Assert.AreEqual(6, sun.Hand.Wood, "not raided");
+                Assert.AreEqual(1, m.State.Current.LeaderProgress, "v166: Northern Raiders can raid Sun Kingdom");
+                Assert.AreEqual(5, sun.Hand.Wood, "raided 1 Wood");
 
                 var tile = m.State.Board.Tiles.Values.First(t => !t.Coord.Equals(h) && t.HasRobber == false).Coord;
                 m.State.Board.PlaceRobber(tile);
@@ -136,24 +136,24 @@ namespace CatanRoguelike.Tests
                 sun.Hand = new ResourceBundle { Wood = 4 };
                 m.State.Phase = MatchPhase.MoveRobber;
                 m.State.ResumePhase = MatchPhase.Main;
-                CollectionAssert.DoesNotContain(m.RobberVictims(thief, h).ToList(), sun.Index);
-                Ok(m, MatchCommand.Robber(thief, h, -1));
-                Assert.AreEqual(4, sun.Hand.Wood, "v165: robber cannot steal from Sun Kingdom");
+                CollectionAssert.Contains(m.RobberVictims(thief, h).ToList(), sun.Index);
+                Ok(m, MatchCommand.Robber(thief, h, sun.Index));
+                Assert.AreEqual(3, sun.Hand.Wood, "v166: robber can steal from Sun Kingdom");
 
                 m.State.Board.PlaceRobber(tile);
                 m.State.Current.DevCards.Add(MatchDevCard.Knight);
                 m.State.Phase = MatchPhase.Main;
                 Ok(m, MatchCommand.Simple(MatchCommandType.PlayKnight, thief));
                 Assert.AreEqual(MatchPhase.MoveRobber, m.State.Phase);
-                CollectionAssert.DoesNotContain(m.RobberVictims(thief, h).ToList(), sun.Index);
-                Ok(m, MatchCommand.Robber(thief, h, -1));
-                Assert.AreEqual(4, sun.Hand.Wood, "Knight cannot steal from Sun Kingdom");
+                Ok(m, MatchCommand.Robber(thief, h, sun.Index));
+                Assert.AreEqual(2, sun.Hand.Wood, "Knight can steal from Sun Kingdom");
 
                 m.State.Phase = MatchPhase.Main;
                 other.Hand = ResourceBundle.Zero;
                 m.State.Current.SetFishTokens(3);
-                Assert.IsFalse(m.CanSpendFish(thief, MatchController.FishSpendSteal), "fish steal cannot target Sun Kingdom");
-                Assert.AreEqual(4, sun.Hand.Wood, "3 fish cannot steal from Sun Kingdom");
+                Assert.IsTrue(m.CanSpendFish(thief, MatchController.FishSpendSteal));
+                Ok(m, MatchCommand.SpendFish(thief, MatchController.FishSpendSteal, sun.Index));
+                Assert.AreEqual(1, sun.Hand.Wood, "3 fish can steal from Sun Kingdom");
                 return;
             }
 
@@ -371,10 +371,9 @@ namespace CatanRoguelike.Tests
                 m.State.Phase = MatchPhase.MoveRobber;
                 m.State.ResumePhase = MatchPhase.Main;
                 m.State.Board.PlaceRobber(away);
-                CollectionAssert.IsEmpty(m.RobberVictims(current, h).ToList(),
-                    "v165: Sun Kingdom cannot be robbed");
-                Send(MatchCommand.Robber(current, h, -1));
-                Assert.AreEqual(1, hide.Hand.Total, "online robber cannot steal from Sun Kingdom");
+                CollectionAssert.Contains(m.RobberVictims(current, h).ToList(), hide.Index);
+                Send(MatchCommand.Robber(current, h, hide.Index));
+                Assert.AreEqual(0, hide.Hand.Total, "online robber can steal from Sun Kingdom");
 
                 sun.Hand = new ResourceBundle { Wood = 1, Brick = 1, Wheat = 1, Sheep = 1 };
                 m.State.SevensRolled = 1;
