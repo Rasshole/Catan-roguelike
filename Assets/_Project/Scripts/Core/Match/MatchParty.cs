@@ -132,7 +132,7 @@ namespace CatanRoguelike.Core.Match
             new MatchQuestDefinition(MatchQuestId.Expansion, "Expansion", "Own 6 settlements or cities.", 1, 6,
                 (m, s) => Buildings(m, s)),
             new MatchQuestDefinition(MatchQuestId.OreBaron, "Development Expert",
-                "Border 5 distinct hexes that produce Ore, Grain or Wool (any mix), and have one city that touches Ore, Grain and Wool.", 1, 6,
+                "Border 5 distinct hexes that produce Ore, Grain or Wool (any mix), and have one city that touches at least one of those resources.", 1, 6,
                 (m, s) => DevExpertProgress(m, s),
                 (m, s) => Bordered(m, s, ResourceType.Stone) + Bordered(m, s, ResourceType.Wheat) + Bordered(m, s, ResourceType.Sheep) >= 1),
             new MatchQuestDefinition(MatchQuestId.Breadbasket, "Breadbasket", "Border 2 different Grain hexes and a Brick hex.", 1, 3,
@@ -168,7 +168,7 @@ namespace CatanRoguelike.Core.Match
             new MatchTraitDefinition(MatchTraitId.Granary, "Granary", "A 7 only makes you discard above 8 cards, and every 7 gives you 1 Grain."),
             new MatchTraitDefinition(MatchTraitId.RoadCrew, "Road Crew", "Every 3rd road you build after setup is free (no limit). Setup roads don't count; fish and other free roads do."),
             new MatchTraitDefinition(MatchTraitId.Quartermaster, "Quartermaster",
-                "Development cards cost you no Wool. The first Knight you play gives 1 Grain (once per game). If you already played a Knight when you take this trait, you get the Grain immediately."),
+                "Development cards cost you no Wool. Once per game, when you have played more Knights than every other player, gain 1 Grain. Playing the first Knight of the game counts."),
             new MatchTraitDefinition(MatchTraitId.Prospector, "Prospector",
                 "When your own roll gives you nothing (a 7 counts), take 1 random resource. From round 7, triggers on anyone's roll too. Once per round."),
         };
@@ -349,30 +349,26 @@ namespace CatanRoguelike.Core.Match
             return false;
         }
 
-        /// <summary>v163 Development Expert: 5 distinct Ore/Grain/Wool hexes, plus 1 if a city touches all three.</summary>
+        /// <summary>v164 Development Expert: 5 distinct Ore/Grain/Wool hexes, plus 1 if a city touches at least one of them.</summary>
         public static int DevExpertProgress(MatchController m, int seat) =>
             Math.Min(5, Bordered(m, seat, ResourceType.Stone) + Bordered(m, seat, ResourceType.Wheat) + Bordered(m, seat, ResourceType.Sheep))
-            + (CityTouchesOreGrainWool(m, seat) ? 1 : 0);
+            + (CityTouchesDevResource(m, seat) ? 1 : 0);
 
-        /// <summary>v163: true when one of the seat's cities touches at least one Ore, one Grain and one Wool hex.</summary>
-        public static bool CityTouchesOreGrainWool(MatchController m, int seat)
+        /// <summary>v164: true when one of the seat's cities touches at least one Ore, Grain or Wool hex.</summary>
+        public static bool CityTouchesDevResource(MatchController m, int seat)
         {
             var owner = MatchSeats.ToPlayerId(seat);
             foreach (var kv in m.State.Board.VertexBuildings)
             {
                 if (kv.Value.owner != owner || kv.Value.type != BuildingType.City)
                     continue;
-                bool ore = false, grain = false, wool = false;
                 foreach (var hex in VertexGraph.GetHexesForVertex(kv.Key))
                 {
                     if (!m.State.Board.TryGetTile(hex, out var t) || t.IsDesert)
                         continue;
-                    if (t.Resource == ResourceType.Stone) ore = true;
-                    else if (t.Resource == ResourceType.Wheat) grain = true;
-                    else if (t.Resource == ResourceType.Sheep) wool = true;
+                    if (t.Resource == ResourceType.Stone || t.Resource == ResourceType.Wheat || t.Resource == ResourceType.Sheep)
+                        return true;
                 }
-                if (ore && grain && wool)
-                    return true;
             }
             return false;
         }
@@ -387,7 +383,7 @@ namespace CatanRoguelike.Core.Match
                 CivilizationId.ForestFolk => roads >= 9
                     ? ($"{p % 3}/3 · 2:1", p % 3 == 2 || s.WoodBankTradesThisTurn == 0)
                     : (roads >= 0 ? ($"{p % 3}/3 · {roads}/9", p % 3 == 2) : ($"{p % 3}/3", p % 3 == 2)),
-                CivilizationId.Academy => p >= 4 ? ("4/4", false) : ($"{p}/4", p == 1 || p == 3),
+                CivilizationId.Academy => p >= 3 ? ("3/3", false) : ($"{p}/3", p == 1 || p == 2),
                 CivilizationId.NorthernRaiders => ($"{Math.Max(0, 5 - p)}/5", p < 5),
                 CivilizationId.SteppeNomads => ($"{Math.Min(p, 2)}/2", p < 2),
                 CivilizationId.HighlandClans => ($"{Math.Min(p, 2)}/2", p < 2),
@@ -406,7 +402,7 @@ namespace CatanRoguelike.Core.Match
                     + (roads >= 9
                         ? (s.WoodBankTradesThisTurn == 0 ? " · roads 9/9 (2:1 WOOD READY)" : " · roads 9/9 (2:1 WOOD USED)")
                         : (roads >= 0 ? $" · roads {roads}/9" : "")),
-                CivilizationId.Academy => p >= 4 ? "4/4 · USED" : (p == 1 || p == 3 ? $"{p}/4 · NEXT -1 GRAIN!" : $"{p}/4 · -1 GRAIN ON 2ND & 4TH"),
+                CivilizationId.Academy => p >= 3 ? "3/3 · USED" : (p == 1 || p == 2 ? $"{p}/3 · NEXT -1 GRAIN!" : $"{p}/3 · -1 GRAIN ON 2ND & 3RD"),
                 CivilizationId.NorthernRaiders => $"{Math.Max(0, 5 - p)}/5 RAIDS LEFT",
                 CivilizationId.SteppeNomads => p < 2 ? $"{p}/2 · NEXT -1 BRICK!" : "2/2 · USED",
                 CivilizationId.HighlandClans => p < 2 ? $"{p}/2 · NEXT CITY -1 ORE!" : "2/2 · USED",
@@ -619,7 +615,7 @@ namespace CatanRoguelike.Core.Match
         public static ResourceBundle DevCardCost(CivilizationId civ, MatchTraitId trait, int progress = 0)
         {
             var c = MatchController.DevCardCost;
-            if (civ == CivilizationId.Academy && (progress == 1 || progress == 3)) c.Wheat = Math.Max(0, c.Wheat - 1);
+            if (civ == CivilizationId.Academy && (progress == 1 || progress == 2)) c.Wheat = Math.Max(0, c.Wheat - 1);
             if (trait == MatchTraitId.Quartermaster) c.Set(ResourceType.Sheep, 0);
             return c;
         }

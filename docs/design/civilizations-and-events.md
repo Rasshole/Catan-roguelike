@@ -48,9 +48,9 @@ quests are unchanged.
 | **Steppe Nomads** | The first two settlements after setup cost 1 less Brick. | Same. |
 | **Highland Clans** | The first 2 cities cost 1 less Ore. | Same. |
 | **Shepherd Kingdom** | First Wool bank trade each day is 2:1; further Wool trades are 3:1. | Same, each turn. |
-| **The Academy** | Every third night, draw 1 extra card. | The 2nd and 4th development cards bought cost 1 less Grain. |
+| **The Academy** | Every third night, draw 1 extra card. | The 2nd and 3rd development cards bought cost 1 less Grain. |
 | **Northern Raiders** | Up to 5 times per game, when a 7 is rolled, steal 1 random resource from the opponent. | Up to 5 times per game, when anyone rolls a 7, steal from the opponent with the most resource cards. |
-| **Sun Kingdom** | If the robber blocks your city on a matching roll, gain 1 of that resource, once per morning at most. Nobody can steal from this player when a 7 is rolled. | The same, once per roll at most (cannot combine with Tough Hide; robber immunity combo removed). Knights, pirate and fish steals still work. |
+| **Sun Kingdom** | If the robber blocks your city on a matching roll, gain 1 of that resource, once per morning at most. When a robber, knight or fish steal hits this player, they choose which card is taken. | The same, once per roll at most. Pirate steals stay random. |
 
 Legacy single-player runs without a civilization use the matching ability: Merchant → Merchant Republic,
 Pioneer → Forest Folk, Warlord → Northern Raiders, Architect → Highland Clans.

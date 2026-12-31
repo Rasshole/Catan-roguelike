@@ -969,9 +969,9 @@ består, og at du er i gang med bonus-VP-buggen.
 
 ---
 
-# AKTUEL BALANCESTATUS (v163)
+# AKTUEL BALANCESTATUS (v164)
 
 - **9 ledere** (Brickwrights fjernet; Sea Folk kun med Fishermen of Catan). Default vinderkrav: **12 VP**, **13 quests** (alle **1 VP**; Town Planner fjernet), max **6 bosættelser** pr. spiller.
 - **Traits vælges ved start af runde 3** (`MatchPhase.TraitPick`, 1 trait pr. spiller af 2 tilbudte). **Ekskluderede kombinationer:** Sun Kingdom + Tough Hide og Forest Folk + Road Crew.
-- **Visuelle tællere** på SeatStrip, TraitChip og CivInfoPopup for tællende evner (Forest Folk `x/3 · roads y/9`, Highland Clans `x/2`, Road Crew `x/3`, Quartermaster `x/1`, Academy `x/4`, Northern Raiders `x/5`, Steppe Nomads `x/2`). Flydende `+N` skjules over popups/modaler.
-- Se `docs/design/civilizations-and-events.md` og `docs/design/multiplayer-party.md` for fuld v163-spec.
+- **Visuelle tællere** på SeatStrip, TraitChip og CivInfoPopup for tællende evner (Forest Folk `x/3 · roads y/9`, Highland Clans `x/2`, Road Crew `x/3`, Quartermaster `x/1`, Academy `x/3`, Northern Raiders `x/5`, Steppe Nomads `x/2`). Flydende `+N` skjules over popups/modaler.
+- Se `docs/design/civilizations-and-events.md` og `docs/design/multiplayer-party.md` for fuld v164-spec.

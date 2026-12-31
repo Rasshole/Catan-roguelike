@@ -171,8 +171,11 @@ namespace CatanRoguelike.Core.Match
             if (c.Victim >= 0)
                 StealOne(c.Seat, c.Victim, "pirate");
 
-            State.Phase = State.ResumePhase;
-            State.ResumePhase = MatchPhase.Main;
+            if (State.PendingStealVictim < 0)
+            {
+                State.Phase = State.ResumePhase;
+                State.ResumePhase = MatchPhase.Main;
+            }
             return MatchCommandResult.Accepted;
         }
 

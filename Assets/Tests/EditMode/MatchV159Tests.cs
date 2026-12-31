@@ -124,10 +124,10 @@ namespace CatanRoguelike.Tests
                 m.State.Phase = MatchPhase.Main;
                 m.RecomputeScores();
                 int expected = i == 0 ? before + 1 : before;
-                Assert.AreEqual(expected, s.Hand.Wheat, $"v163: only the first Knight gives 1 Grain (i={i})");
+                Assert.AreEqual(expected, s.Hand.Wheat, $"v164: Grain when uniquely ahead on Knights (i={i})");
             }
             Assert.AreEqual(seat, m.State.LargestArmySeat);
-            Assert.AreEqual(1, s.Hand.Wheat, "v163: first Knight gives 1 Grain once");
+            Assert.AreEqual(1, s.Hand.Wheat, "v164: Grain once when first to lead in Knights");
 
             // Losing and regaining Largest Army does NOT give another Grain
             int other = (seat + 1) % m.State.Seats.Count;

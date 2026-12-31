@@ -21,13 +21,13 @@ namespace CatanRoguelike.Core.Civilizations
                 : "First Wool bank trade each turn is 2:1; further Wool trades are 3:1.",
             CivilizationId.Academy => singlePlayer
                 ? "Every third night, draw 1 extra card."
-                : "Your 2nd and 4th development cards cost 1 less Grain.",
+                : "Your 2nd and 3rd development cards cost 1 less Grain.",
             CivilizationId.NorthernRaiders => singlePlayer
                 ? "Up to 5 times per game: when a 7 is rolled, steal 1 random resource from your opponent."
                 : "Up to 5 times per game: on any 7, steal 1 random card from the richest opponent.",
             CivilizationId.SunKingdom => singlePlayer
-                ? "Blocked city yields 1 on a match (once/morning). No steal from you on a 7."
-                : "Blocked city yields 1 on a match (once/roll). No steal from you on a 7.",
+                ? "Blocked city yields 1 on a match (once/morning). If robbed by robber, knight or fish, you choose the card."
+                : "Blocked city yields 1 on a match (once/roll). If robbed by robber, knight or fish, you choose the card.",
             _ => ""
         };
 

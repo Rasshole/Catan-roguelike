@@ -89,7 +89,9 @@ namespace CatanRoguelike.Core.Match
         /// </summary>
         ResolveFishOverflow = 37,
         /// <summary>v159: start of round 3 — Pick = the MatchTraitId (one of the seat's trait offer).</summary>
-        PickTrait = 38
+        PickTrait = 38,
+        /// <summary>v164: Sun Kingdom victim chooses the resource given up to a robber, knight or fish steal. Receive = that resource.</summary>
+        ChooseStolenResource = 39
     }
 
     /// <summary>
@@ -244,6 +246,9 @@ namespace CatanRoguelike.Core.Match
 
         public static MatchCommand HarbourPick(int seat, ResourceType r) =>
             new() { Type = MatchCommandType.ChooseHarbourPilotResource, Seat = seat, Receive = r };
+
+        public static MatchCommand StolenPick(int seat, ResourceType r) =>
+            new() { Type = MatchCommandType.ChooseStolenResource, Seat = seat, Receive = r };
 
         public static MatchCommand DiscardCards(int seat, ResourceBundle cards) =>
             new() { Type = MatchCommandType.Discard, Seat = seat, Offer = cards };

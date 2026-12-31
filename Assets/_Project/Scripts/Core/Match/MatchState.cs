@@ -33,7 +33,9 @@ namespace CatanRoguelike.Core.Match
         /// <summary>Night Market: each seat in <see cref="MatchState.PickOrder"/> places a sealed bid in private.</summary>
         Auction = 11,
         /// <summary>v159: start of round 3 — each seat picks 1 of 2 offered traits.</summary>
-        TraitPick = 12
+        TraitPick = 12,
+        /// <summary>v164: Sun Kingdom chooses which card a robber, knight or fish steal takes.</summary>
+        StealPick = 13
     }
 
     /// <summary>v135: classic development cards.</summary>
@@ -202,6 +204,14 @@ namespace CatanRoguelike.Core.Match
         public int LastRoll { get; set; }
         /// <summary>v163: the current robber move was caused by a 7 (Sun Kingdom cannot be stolen from).</summary>
         public bool RobberFromSeven { get; set; }
+        /// <summary>v164: seat that must choose the stolen card, or -1.</summary>
+        public int PendingStealVictim { get; set; } = -1;
+        /// <summary>v164: seat that receives the chosen stolen card.</summary>
+        public int PendingStealThief { get; set; } = -1;
+        /// <summary>v164: steal source label, or null for the robber/knight.</summary>
+        public string PendingStealVia { get; set; }
+        /// <summary>v164: phase to restore after the Sun Kingdom steal choice.</summary>
+        public MatchPhase StealResumePhase { get; set; } = MatchPhase.Main;
         /// <summary>v143: the two dice of <see cref="LastRoll"/> (presentation only; not part of the hash).</summary>
         public int LastDieA { get; set; }
         public int LastDieB { get; set; }
@@ -268,7 +278,8 @@ namespace CatanRoguelike.Core.Match
         /// v135: the seat that must act now. Usually <see cref="CurrentSeat"/>; during <see cref="MatchPhase.Discard"/>
         /// it is the lowest seat that still owes a discard.
         /// </summary>
-        public int ActingSeat => HarbourPickSeat >= 0 ? HarbourPickSeat
+        public int ActingSeat => PendingStealVictim >= 0 ? PendingStealVictim
+            : HarbourPickSeat >= 0 ? HarbourPickSeat
             : FishReplaceSeat >= 0 ? FishReplaceSeat
             : Phase == MatchPhase.Discard && PendingDiscards.Count > 0
             ? PendingDiscards.Keys.First()
@@ -309,6 +320,8 @@ namespace CatanRoguelike.Core.Match
             sb.Append(Phase).Append('|').Append(CurrentSeat).Append('|').Append(SetupStep).Append('|')
                 .Append(Round).Append('|').Append(TurnNumber).Append('|').Append(LastRoll).Append('|')
                 .Append(RobberFromSeven ? 1 : 0).Append('|')
+                .Append(PendingStealVictim).Append('|').Append(PendingStealThief).Append('|')
+                .Append(PendingStealVia ?? "-").Append('|').Append(StealResumePhase).Append('|')
                 .Append(LongestRoadSeat?.ToString() ?? "-").Append('|').Append(Winner?.ToString() ?? "-").Append('|')
                 .Append(Rng?.State ?? 0).Append('|');
             var robber = Board.RobberTile;

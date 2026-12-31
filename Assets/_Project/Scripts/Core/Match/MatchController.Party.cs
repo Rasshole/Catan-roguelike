@@ -375,12 +375,14 @@ namespace CatanRoguelike.Core.Match
             }
         }
 
-        /// <summary>v163 Quartermaster: the first Knight gives 1 Grain, once per game. Taking the trait after a Knight already played pays immediately.</summary>
+        /// <summary>v164 Quartermaster: once per game, 1 Grain when this seat has played more Knights than every other seat.</summary>
         private void TryQuartermasterGrain(MatchSeatState seat)
         {
             if (seat == null || seat.Trait != MatchTraitId.Quartermaster || seat.QuartermasterArmyGrainTaken)
                 return;
             if (seat.KnightsPlayed < 1)
+                return;
+            if (State.Seats.Any(o => o.Index != seat.Index && o.KnightsPlayed >= seat.KnightsPlayed))
                 return;
             Give(seat, ResourceType.Wheat, 1);
             seat.QuartermasterArmyGrainTaken = true;

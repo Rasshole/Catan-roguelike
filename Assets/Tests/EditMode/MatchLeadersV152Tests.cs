@@ -285,10 +285,10 @@ namespace CatanRoguelike.Tests
             var cheap = MatchController.DevCardCost;
             cheap.Wheat--;
             var buy = MatchCommand.Simple(MatchCommandType.BuyDevCard, seat);
-            Eq(MatchController.DevCardCost, Build(m, buy), "1st dev card is normal price (v160)");
-            Eq(cheap, Build(m, buy), "2nd dev card saves 1 Grain (v160)");
-            Eq(MatchController.DevCardCost, Build(m, buy), "3rd dev card is normal price (v160)");
-            Eq(cheap, Build(m, buy), "4th dev card saves 1 Grain (v160)");
+            Eq(MatchController.DevCardCost, Build(m, buy), "1st dev card is normal price");
+            Eq(cheap, Build(m, buy), "2nd dev card saves 1 Grain (v164)");
+            Eq(cheap, Build(m, buy), "3rd dev card saves 1 Grain (v164)");
+            Eq(MatchController.DevCardCost, Build(m, buy), "4th dev card is normal price (v164)");
         }
 
         [Test]

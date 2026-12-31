@@ -105,16 +105,16 @@ namespace CatanRoguelike.Tests
             if (m.State.Phase == MatchPhase.Discard)
                 m.State.PendingDiscards.Clear();
             m.State.Phase = MatchPhase.MoveRobber;
-            CollectionAssert.DoesNotContain(m.RobberVictims(thief, h).ToList(), sun.Index);
-            Ok(m, MatchCommand.Robber(thief, h, -1));
-            Assert.AreEqual(3, sun.Hand.Wood, "7-roll robber cannot steal from Sun Kingdom");
+            CollectionAssert.Contains(m.RobberVictims(thief, h).ToList(), sun.Index);
+            Ok(m, MatchCommand.Robber(thief, h, sun.Index));
+            Assert.AreEqual(2, sun.Hand.Wood, "v164: robber can steal from Sun Kingdom");
 
             m.State.Phase = MatchPhase.Main;
             m.State.Current.DevCards.Add(MatchDevCard.Knight);
             Ok(m, MatchCommand.Simple(MatchCommandType.PlayKnight, thief));
             var knightHex = m.State.Board.Tiles.Keys.First(t => !t.Equals(h) && m.RobberVictims(thief, t).Contains(sun.Index));
             Ok(m, MatchCommand.Robber(thief, knightHex, sun.Index));
-            Assert.AreEqual(2, sun.Hand.Wood, "Knight still steals from Sun Kingdom");
+            Assert.AreEqual(1, sun.Hand.Wood, "Knight still steals from Sun Kingdom");
         }
 
         [Test]
@@ -130,16 +130,17 @@ namespace CatanRoguelike.Tests
             s.DevCards.Add(MatchDevCard.Knight);
             m.State.Phase = MatchPhase.Main;
             Ok(m, MatchCommand.Simple(MatchCommandType.PlayKnight, seat));
-            Assert.AreEqual(1, s.Hand.Wheat);
+            Assert.AreEqual(1, s.Hand.Wheat, "first Knight of the game is uniquely most");
             m.State.Phase = MatchPhase.Main;
             s.PlayedDevCardThisTurn = false;
             Ok(m, MatchCommand.Simple(MatchCommandType.PlayKnight, seat));
-            Assert.AreEqual(1, s.Hand.Wheat, "second Knight gives nothing");
+            Assert.AreEqual(1, s.Hand.Wheat, "second Knight gives nothing more");
 
             var late = Game(CivilizationId.ForestFolk);
             var p = late.State.Current;
             p.Trait = MatchTraitId.None;
             p.KnightsPlayed = 1;
+            late.State.Seats[(p.Index + 1) % 3].KnightsPlayed = 1;
             p.Hand = ResourceBundle.Zero;
             p.TraitOffer.Clear();
             p.TraitOffer.Add(MatchTraitId.Quartermaster);
@@ -147,8 +148,38 @@ namespace CatanRoguelike.Tests
             late.State.Phase = MatchPhase.TraitPick;
             late.State.CurrentSeat = p.Index;
             Ok(late, MatchCommand.PickTrait(p.Index, MatchTraitId.Quartermaster));
-            Assert.AreEqual(1, p.Hand.Wheat, "already played a Knight: Grain on taking the trait");
+            Assert.AreEqual(0, p.Hand.Wheat, "tied for most Knights: no Grain yet");
+            Assert.IsFalse(p.QuartermasterArmyGrainTaken);
+            late.State.CurrentSeat = p.Index;
+            late.State.Phase = MatchPhase.Main;
+            p.DevCards.Add(MatchDevCard.Knight);
+            p.PlayedDevCardThisTurn = false;
+            Ok(late, MatchCommand.Simple(MatchCommandType.PlayKnight, p.Index));
+            Assert.AreEqual(1, p.Hand.Wheat, "pulling ahead on Knights gives 1 Grain");
             Assert.IsTrue(p.QuartermasterArmyGrainTaken);
+        }
+
+        [Test]
+        public void V164_SunKingdom_ChoosesStolenCard_WhenHandHasSeveralResources()
+        {
+            var m = Game(CivilizationId.ForestFolk);
+            int thief = m.State.CurrentSeat;
+            var sun = m.State.Seats[(thief + 1) % 3];
+            sun.Civilization = CivilizationId.SunKingdom;
+            var h = IsolateTile(m, ResourceType.Brick, 8);
+            m.State.Board.VertexBuildings[Corner(h, 0)] = (BuildingType.Settlement, sun.Owner);
+            sun.Hand = new ResourceBundle { Wood = 1, Brick = 1 };
+            m.State.Seats[thief].Hand = ResourceBundle.Zero;
+            m.State.Phase = MatchPhase.MoveRobber;
+            m.State.ResumePhase = MatchPhase.Main;
+            Ok(m, MatchCommand.Robber(thief, h, sun.Index));
+            Assert.AreEqual(MatchPhase.StealPick, m.State.Phase);
+            Assert.AreEqual(sun.Index, m.State.ActingSeat);
+            Ok(m, MatchCommand.StolenPick(sun.Index, ResourceType.Brick));
+            Assert.AreEqual(0, sun.Hand.Brick);
+            Assert.AreEqual(1, sun.Hand.Wood);
+            Assert.AreEqual(1, m.State.Seats[thief].Hand.Brick);
+            Assert.AreEqual(MatchPhase.Main, m.State.Phase);
         }
 
         [Test]
@@ -236,8 +267,6 @@ namespace CatanRoguelike.Tests
             var hex = st.Board.Tiles.Values.First(t => !t.IsDesert).Coord;
             st.Board.VertexBuildings.Clear();
             st.Board.VertexBuildings[VertexGraph.Canonicalize(new HexMath.Vertex(hex, 0))] = (BuildingType.Settlement, PlayerId.Human);
-            CollectionAssert.DoesNotContain(RobberSteal.GetVictimsOnHex(st, hex, PlayerId.Ai).ToList(), PlayerId.Human);
-            st.Phase = GamePhase.DayPlayerActions;
             CollectionAssert.Contains(RobberSteal.GetVictimsOnHex(st, hex, PlayerId.Ai).ToList(), PlayerId.Human);
         }
     }

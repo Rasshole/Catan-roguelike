@@ -47,6 +47,8 @@ namespace CatanRoguelike.Core.Match
                     return ChooseVote(match, seat);
                 case MatchPhase.Auction:
                     return ChooseBid(match, seat);
+                case MatchPhase.StealPick:
+                    return MatchCommand.StolenPick(seat, MostHeldSteal(state.Seats[seat].Hand));
                 case MatchPhase.Discard:
                     return MatchCommand.DiscardCards(seat,
                         MatchController.SuggestDiscard(state.Seats[seat].Hand, state.PendingDiscards[seat]));
@@ -81,6 +83,10 @@ namespace CatanRoguelike.Core.Match
                     return null;
             }
         }
+
+        /// <summary>v164: Sun Kingdom gives up the resource it holds most of.</summary>
+        private static ResourceType MostHeldSteal(ResourceBundle hand) =>
+            MatchController.AllResources.OrderByDescending(r => hand[r]).ThenBy(r => (int)r).First(r => hand[r] > 0);
 
         /// <summary>v139: default pick for the offerer's get wildcards when confirming with <paramref name="partner"/>.</summary>
         public static ResourceBundle ChooseConfirmWildcards(MatchController match, int partner)

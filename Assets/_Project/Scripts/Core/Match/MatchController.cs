@@ -160,6 +160,9 @@ namespace CatanRoguelike.Core.Match
             if (State.HarbourPickSeat >= 0 && command.Type != MatchCommandType.ChooseHarbourPilotResource
                 && command.Type != MatchCommandType.UseExtraTime)
                 return MatchCommandResult.Rejected($"{State.Seats[State.HarbourPickSeat].Name} picks a Harbour Pilot resource first.");
+            if (State.PendingStealVictim >= 0 && command.Type != MatchCommandType.ChooseStolenResource
+                && command.Type != MatchCommandType.UseExtraTime)
+                return MatchCommandResult.Rejected($"{State.Seats[State.PendingStealVictim].Name} chooses which card is stolen first.");
             if (command.Type == MatchCommandType.RespondTrade)
             {
                 // Any other seat may answer the open offer.
@@ -220,6 +223,7 @@ namespace CatanRoguelike.Core.Match
                 MatchCommandType.GuessSaboteur => ShenanigansOn ? GuessSaboteur(command) : NoShenanigans(),
                 MatchCommandType.RerollToken => RerollToken(command),
                 MatchCommandType.ChooseHarbourPilotResource => ChooseHarbourPilotResource(command),
+                MatchCommandType.ChooseStolenResource => ChooseStolenResource(command),
                 MatchCommandType.BuildShip => BuildShip(command),
                 MatchCommandType.MoveShip => MoveShip(command),
                 MatchCommandType.MovePirate => MovePirate(command),
@@ -347,11 +351,8 @@ namespace CatanRoguelike.Core.Match
             return victims;
         }
 
-        /// <summary>v163: Sun Kingdom cannot be stolen from by the robber after a 7. Knights, pirate and fish steals still work.</summary>
-        public bool IsStealProtected(int seat) =>
-            State.RobberFromSeven
-            && seat >= 0 && seat < State.Seats.Count
-            && State.Seats[seat].Civilization == CivilizationId.SunKingdom;
+        /// <summary>v164: Sun Kingdom is no longer immune to stealing.</summary>
+        public bool IsStealProtected(int seat) => false;
 
         /// <summary>v160: Sun Kingdom + Tough Hide combo removed; no seat is immune to the robber.</summary>
         public bool IsRobberImmune(int seat) => false;
@@ -740,8 +741,13 @@ namespace CatanRoguelike.Core.Match
                 StealOne(c.Seat, c.Victim, null);
 
             State.RobberFromSeven = false;
-            State.Phase = State.ResumePhase;
-            State.ResumePhase = MatchPhase.Main;
+            if (State.PendingStealVictim < 0)
+            {
+                State.Phase = State.ResumePhase;
+                State.ResumePhase = MatchPhase.Main;
+            }
+            else
+                State.StealResumePhase = State.ResumePhase;
             return MatchCommandResult.Accepted;
         }
 
@@ -751,6 +757,16 @@ namespace CatanRoguelike.Core.Match
             var victim = State.Seats[victimSeat];
             if (IsStealProtected(victimSeat))
                 return;
+            if (victim.Civilization == CivilizationId.SunKingdom && via != "pirate" && DistinctHeld(victim.Hand) > 1)
+            {
+                State.PendingStealVictim = victimSeat;
+                State.PendingStealThief = seat;
+                State.PendingStealVia = via;
+                State.StealResumePhase = State.Phase == MatchPhase.MoveRobber ? State.ResumePhase : State.Phase;
+                State.Phase = MatchPhase.StealPick;
+                AppendLog($"{victim.Name} chooses which card is stolen.");
+                return;
+            }
             var vHand = victim.Hand;
             int pick = State.Rng.Next(vHand.Total);
             foreach (var r in AllResources)
@@ -773,6 +789,41 @@ namespace CatanRoguelike.Core.Match
                 : $"{State.Seats[seat].Name}'s {via} robbed {victim.Name}.");
             if (PartyRules)
                 ClaimBounties(seat, victimSeat);
+        }
+
+        private static int DistinctHeld(ResourceBundle hand) =>
+            AllResources.Count(r => hand[r] > 0);
+
+        private MatchCommandResult ChooseStolenResource(MatchCommand c)
+        {
+            if (State.PendingStealVictim != c.Seat)
+                return MatchCommandResult.Rejected("You are not choosing a stolen card.");
+            var victim = State.Seats[c.Seat];
+            if (victim.Hand[c.Receive] <= 0)
+                return MatchCommandResult.Rejected("Choose a resource you hold.");
+            int thief = State.PendingStealThief;
+            string via = State.PendingStealVia;
+            var resume = State.StealResumePhase;
+            GiveCard(victim, c.Receive, -1);
+            GiveCard(State.Seats[thief], c.Receive, 1);
+            State.PendingStealVictim = -1;
+            State.PendingStealThief = -1;
+            State.PendingStealVia = null;
+            AppendLog(via == null
+                ? $"{State.Seats[thief].Name} robbed {victim.Name}."
+                : $"{State.Seats[thief].Name}'s {via} robbed {victim.Name}.");
+            if (PartyRules)
+                ClaimBounties(thief, victim.Index);
+            State.Phase = resume;
+            State.ResumePhase = MatchPhase.Main;
+            return MatchCommandResult.Accepted;
+        }
+
+        private static void GiveCard(MatchSeatState seat, ResourceType r, int n)
+        {
+            var h = seat.Hand;
+            h.Add(r, n);
+            seat.Hand = h;
         }
 
         private MatchCommandResult BuildRoad(MatchCommand c)

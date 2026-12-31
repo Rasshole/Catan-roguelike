@@ -39,6 +39,10 @@ namespace CatanRoguelike.Core.Net
             state.TurnNumber = view.TurnNumber;
             state.LastRoll = view.LastRoll;
             state.RobberFromSeven = view.RobberFromSeven;
+            state.PendingStealVictim = view.PendingStealVictim;
+            state.PendingStealThief = view.PendingStealThief;
+            state.PendingStealVia = view.PendingStealVia;
+            state.StealResumePhase = view.StealResumePhase;
             state.LastDieA = view.LastDieA;
             state.LastDieB = view.LastDieB;
             state.LongestRoadSeat = view.LongestRoadSeat;

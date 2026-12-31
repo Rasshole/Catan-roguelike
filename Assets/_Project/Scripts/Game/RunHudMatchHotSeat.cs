@@ -300,6 +300,7 @@ namespace CatanRoguelike.Game
             {
                 BuildTradeBoard();
                 BuildDiscardPicker();
+                BuildStealPicker();
                 BuildDevCardPicker();
                 BuildHarbourPilotPicker();
                 BuildVictimPicker();
@@ -339,6 +340,7 @@ namespace CatanRoguelike.Game
                 MatchPhase.Roll => "roll the dice",
                 MatchPhase.MoveRobber => _hotSeat.Match.SeafarersOn ? "move the robber or the pirate" : "move the robber (click a tile)",
                 MatchPhase.Discard => $"{state.Acting.Name} discards half (rolled 7)",
+                MatchPhase.StealPick => $"{state.Acting.Name} chooses which card is stolen",
                 MatchPhase.RoadBuilding => _hotSeat.Match.SeafarersOn
                     ? $"place {state.FreeRoadsLeft} free road{(state.FreeRoadsLeft == 1 ? "" : "s")} or ship{(state.FreeRoadsLeft == 1 ? "" : "s")}"
                     : $"place {state.FreeRoadsLeft} free road{(state.FreeRoadsLeft == 1 ? "" : "s")}",

@@ -325,6 +325,31 @@ namespace CatanRoguelike.Game
                 });
         }
 
+        /// <summary>v164: Sun Kingdom chooses which resource a robber, knight or fish steal takes.</summary>
+        private void BuildStealPicker()
+        {
+            var s = _hotSeat;
+            var state = s.State;
+            if (state.Phase != MatchPhase.StealPick || state.PendingStealVictim < 0)
+                return;
+            int seat = state.PendingStealVictim;
+            if (s.ViewSeat != seat || !s.IsHandVisible(seat))
+                return;
+            var hand = state.Seats[seat].Hand;
+            var card = HsModal("StealPicker", new Vector2(900f, 280f), HsModalOffset);
+            HsText(card, "StealTitle", "Choose which card is stolen", 22, new Vector2(0.5f, 1f), new Vector2(0f, -36f), new Vector2(820f, 40f),
+                ColonistUiKit.Ink, FontStyle.Bold);
+            float x = -320f;
+            foreach (var r in MatchController.AllResources)
+            {
+                if (hand[r] <= 0) continue;
+                var pick = r;
+                HsButton(card, "Steal_" + r, ResourceLabel(r) + " ×" + hand[r], new Vector2(0.5f, 0.5f), new Vector2(x, -20f),
+                    new Vector2(150f, 54f), true, true, () => _hotSeat.Apply(MatchCommand.StolenPick(seat, pick)));
+                x += 160f;
+            }
+        }
+
         // ---------- trade board (v138: icons + numbers; v139: leader portraits, "you get" on top, wildcards) ----------
 
         private int _hsTradeViewer = -1;
