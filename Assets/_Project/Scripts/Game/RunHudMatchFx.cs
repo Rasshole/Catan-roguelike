@@ -374,10 +374,22 @@ namespace CatanRoguelike.Game
             StartCoroutine(SimpleTweens.ScalePop(_fxDiceRoot, 0.22f, 1.12f));
         }
 
-        /// <summary>v146: a "+N" that floats up from a seat's row when it gains cards.</summary>
+        /// <summary>v162: hide any active floating "+N" gain numbers while a modal or player popup is open.</summary>
+        private void HideActiveGainPops()
+        {
+            if (_fxRoot == null) return;
+            for (int i = 0; i < _fxRoot.childCount; i++)
+            {
+                var ch = _fxRoot.GetChild(i);
+                if (ch.name.StartsWith("GainPop_"))
+                    ch.gameObject.SetActive(false);
+            }
+        }
+
+        /// <summary>v146/v162: a "+N" that floats up from a seat's row when it gains cards (suppressed under modals/popups).</summary>
         private void FloatGain(int seat, int n)
         {
-            if (_fxRoot == null || _hotSeatRoot == null || n <= 0)
+            if (_fxRoot == null || _hotSeatRoot == null || n <= 0 || _hsInfoSeat >= 0 || HotSeatBoardBlocked())
                 return;
             var row = _hotSeatRoot.Find("SeatStrip/Seat_" + seat);
             if (row == null)
@@ -419,6 +431,7 @@ namespace CatanRoguelike.Game
                 text.rectTransform.localPosition = start + new Vector3(-150f, 10f + 46f * SimpleTweens.EaseOutQuad(k), 0f);
                 float s = k < 0.18f ? Mathf.Lerp(0.6f, 1.25f, k / 0.18f) : Mathf.Lerp(1.25f, 1f, (k - 0.18f) / 0.82f);
                 text.rectTransform.localScale = new Vector3(s, s, 1f);
+                text.enabled = _hsInfoSeat < 0 && !HotSeatBoardBlocked();
                 text.color = new Color(c.r, c.g, c.b, k < 0.65f ? 1f : 1f - (k - 0.65f) / 0.35f);
                 t += Time.unscaledDeltaTime;
                 yield return null;

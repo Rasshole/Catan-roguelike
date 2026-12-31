@@ -1,6 +1,11 @@
 # Multiplayer party mode: 4–5 friends online (design plan, v133; decisions recorded a728fcc and v134)
 
-> **v161 balance update (supersedes older trait/quest/leader text below):**
+> **v162 balance update (supersedes older trait/quest/leader text below):**
+> - **Leaders:** Sea Folk = 20% 1 fish, 45% 2 fish, 35% 3 fish (extra fish every 2nd draw & counter removed; v161 AI fish valuation kept). Merchant Republic = rounds 1–6 first bank trade 3:1; from round 7 first trade 2:1 then 3:1. Highland Clans = first 2 cities cost 1 less Ore. Forest Folk = every 3rd road after setup costs no Lumber (roads only); at 10 roads (incl. setup) first Lumber bank trade each turn is 2:1 (shown in text & counter).
+> - **Traits:** Quartermaster = dev cards cost no Wool, and 1st & 3rd Knights played each give 1 Grain (random-resource-per-Knight removed).
+> - **Quests (13 total, all 1 VP; Town Planner removed):** Sea Master = 3 VP of buildings on water; Development Expert = border 5 distinct Ore/Grain/Wool hexes (any mix); Harbour Road = own a harbour building connected by own roads/ships to another own settlement/city; Metropolis = own 3 cities; Road Builder = 8 roads/ships total; Five Harvests = border all 5 resources + own a building on a fish/lake spot or 3:1 harbour; Ore Empire = 5 VP on Ore.
+>
+> **v161 balance update (archived):**
 >
 > - **Forest Folk:** every 4th road or settlement after setup costs no Lumber (shared counter); visual counters shown on SeatStrip, TraitChip and CivInfoPopup.
 > - **Merchant Republic:** rounds 1–5 first bank trade 3:1; from round 6 first trade 2:1, further trades 3:1 (2+ harbours rule removed).

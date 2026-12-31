@@ -41,7 +41,7 @@ namespace CatanRoguelike.Tests
         [Test]
         public void V155_EverySecretQuest_AwardsExactlyOneHiddenPoint()
         {
-            Assert.AreEqual(14, MatchPartyLibrary.Quests.Count);
+            Assert.AreEqual(13, MatchPartyLibrary.Quests.Count);
             foreach (var q in MatchPartyLibrary.Quests)
             {
                 Assert.AreEqual(1, q.Points, q.Name);
@@ -86,11 +86,15 @@ namespace CatanRoguelike.Tests
             var board = m.State.Board;
             board.VertexBuildings.Clear();
             var vs = VerticesV155(m);
-            board.VertexBuildings[vs[0]] = (BuildingType.Settlement, me.Owner);
-            m.State.Ports.Add(new PortDefinition(vs[0]));
-            LayRoadV155(m, seat, 3);
+            var h0 = VertexGraph.Canonicalize(vs[0]);
+            var h1 = VertexGraph.Canonicalize(VertexGraph.GetAdjacentVertices(h0).First());
+            var h2 = VertexGraph.Canonicalize(VertexGraph.GetAdjacentVertices(h1).First(v => !v.Equals(h0)));
+            board.VertexBuildings[h0] = (BuildingType.Settlement, me.Owner);
+            board.VertexBuildings[h2] = (BuildingType.Settlement, me.Owner);
+            m.State.Ports.Add(new PortDefinition(h0));
             Assert.IsFalse(Done(MatchQuestId.TwinHarbours));
-            LayRoadV155(m, seat, 4);
+            board.Roads[MatchController.NormalizeEdge(new HexMath.Edge(h0, h1))] = me.Owner;
+            board.Roads[MatchController.NormalizeEdge(new HexMath.Edge(h1, h2))] = me.Owner;
             Assert.IsTrue(Done(MatchQuestId.TwinHarbours));
             m.State.Ports.Clear();
             Assert.IsFalse(Done(MatchQuestId.TwinHarbours), "still needs a harbour");
@@ -113,15 +117,15 @@ namespace CatanRoguelike.Tests
                 used.Add(a);
                 used.Add(c);
                 board.Roads[MatchController.NormalizeEdge(new HexMath.Edge(a, c))] = me.Owner;
-                if (board.Roads.Count == 9)
+                if (board.Roads.Count == 7)
                 {
                     Assert.IsFalse(Done(MatchQuestId.Highway));
                 }
-                if (board.Roads.Count == 10) break;
+                if (board.Roads.Count == 8) break;
             }
-            Assert.AreEqual(10, board.Roads.Count);
+            Assert.AreEqual(8, board.Roads.Count);
             Assert.AreEqual(1, MatchPartyLibrary.LongestRoad(m, seat));
-            Assert.IsTrue(Done(MatchQuestId.Highway), "v161: Road Builder needs 10 roads/ships");
+            Assert.IsTrue(Done(MatchQuestId.Highway), "v162: Road Builder needs 8 roads/ships");
         }
 
         [Test]
@@ -175,7 +179,7 @@ namespace CatanRoguelike.Tests
         {
             var mapping = new int[4];
             for (int i = 0; i < 100; i++) mapping[FishermenTokens.SeaFolkValue(i)]++;
-            CollectionAssert.AreEqual(new[] { 0, 0, 50, 50 }, mapping);
+            CollectionAssert.AreEqual(new[] { 0, 20, 45, 35 }, mapping);
 
             var m = Game(CivilizationId.SeaFolk, true);
             int seat = m.State.CurrentSeat;
@@ -191,9 +195,9 @@ namespace CatanRoguelike.Tests
                 CollectionAssert.AreEqual(new[] { v }, me.FishTokens);
                 counts[v]++;
             }
-            Assert.AreEqual(0, counts[1], "v160: no 1-fish result");
-            Assert.AreEqual(0.50, counts[2] / (double)n, 0.03);
-            Assert.AreEqual(0.50, counts[3] / (double)n, 0.03);
+            Assert.AreEqual(0.20, counts[1] / (double)n, 0.03);
+            Assert.AreEqual(0.45, counts[2] / (double)n, 0.03);
+            Assert.AreEqual(0.35, counts[3] / (double)n, 0.03);
 
             me.FishTokens.Clear();
             m.State.FishBag.Add(2);

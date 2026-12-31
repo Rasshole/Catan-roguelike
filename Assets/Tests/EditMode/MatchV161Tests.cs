@@ -20,15 +20,11 @@ namespace CatanRoguelike.Tests
             m.State.FishBag.Clear();
             for (int i = 0; i < 10; i++) m.State.FishBag.Add(1);
 
-            // 1st draw: 1 token
+            // v162: extra fish token every 2nd draw removed; 1 token per draw
             CallV155(m, "DrawFishToken", seat);
-            Assert.AreEqual(1, s.FishTokenCount, "1st fish draw gives 1 token");
-            Assert.AreEqual(1, s.LeaderProgress);
-
-            // 2nd draw: 2 tokens (1 normal + 1 bonus!)
+            Assert.AreEqual(1, s.FishTokenCount);
             CallV155(m, "DrawFishToken", seat);
-            Assert.AreEqual(3, s.FishTokenCount, "2nd fish draw gives 1 extra token (total 3)");
-            Assert.AreEqual(2, s.LeaderProgress);
+            Assert.AreEqual(2, s.FishTokenCount);
 
             // AI placement values lake/fish higher for Sea Folk than another leader
             var lakeV = m.LakeCorners().First();
@@ -45,10 +41,10 @@ namespace CatanRoguelike.Tests
             Assert.AreEqual("Highway", MatchPartyLibrary.Quest(MatchQuestId.RoadBuilder).Name);
             Assert.AreEqual(6, MatchPartyLibrary.Quest(MatchQuestId.RoadBuilder).Target);
             Assert.AreEqual("Road Builder", MatchPartyLibrary.Quest(MatchQuestId.Highway).Name);
-            Assert.AreEqual(10, MatchPartyLibrary.Quest(MatchQuestId.Highway).Target);
+            Assert.AreEqual(8, MatchPartyLibrary.Quest(MatchQuestId.Highway).Target);
             Assert.AreEqual("Development Expert", MatchPartyLibrary.Quest(MatchQuestId.OreBaron).Name);
-            Assert.AreEqual(4, MatchPartyLibrary.Quest(MatchQuestId.OreBaron).Target);
-            Assert.AreEqual(6, MatchPartyLibrary.Quest(MatchQuestId.OreEmpire).Target);
+            Assert.AreEqual(5, MatchPartyLibrary.Quest(MatchQuestId.OreBaron).Target);
+            Assert.AreEqual(5, MatchPartyLibrary.Quest(MatchQuestId.OreEmpire).Target);
             Assert.AreEqual(7, MatchPartyLibrary.Quest(MatchQuestId.Trader).Target);
             Assert.AreEqual(3, MatchPartyLibrary.Quest(MatchQuestId.GrandArmy).Target);
 
@@ -60,13 +56,13 @@ namespace CatanRoguelike.Tests
             var lake = m.LakeCorners();
             m.State.Board.VertexBuildings[lake[0]] = (BuildingType.Settlement, s.Owner);
             Assert.IsFalse(MatchPartyLibrary.Quest(MatchQuestId.Harbourmaster).IsComplete(m, seat));
-            m.State.Board.VertexBuildings[lake[2]] = (BuildingType.Settlement, s.Owner);
-            Assert.IsTrue(MatchPartyLibrary.Quest(MatchQuestId.Harbourmaster).IsComplete(m, seat), "2 water/lake buildings complete Sea Master");
+            m.State.Board.VertexBuildings[lake[2]] = (BuildingType.City, s.Owner);
+            Assert.IsTrue(MatchPartyLibrary.Quest(MatchQuestId.Harbourmaster).IsComplete(m, seat), "3 VP on water completes Sea Master");
 
             // Visual counters
-            s.LeaderProgress = 3;
+            s.LeaderProgress = 2;
             var badge = MatchPartyLibrary.LeaderCounterBadge(s);
-            Assert.IsTrue(badge.HasValue && badge.Value.text == "3/4" && badge.Value.ready);
+            Assert.IsTrue(badge.HasValue && badge.Value.text == "2/3" && badge.Value.ready);
             s.Trait = MatchTraitId.RoadCrew;
             s.RoadCrewProgress = 2;
             var tbadge = MatchPartyLibrary.TraitCounterBadge(s);

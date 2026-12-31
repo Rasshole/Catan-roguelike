@@ -7,13 +7,15 @@ namespace CatanRoguelike.Core.Civilizations
     {
         public static string Describe(CivilizationId civ, bool singlePlayer = false) => civ switch
         {
-            CivilizationId.SeaFolk => "Your fish tokens: 50% two, 50% three fish. Every 2nd fish draw gives 1 extra token.",
-            CivilizationId.ForestFolk => "Every 4th road or settlement you build after setup costs no Lumber.",
+            CivilizationId.SeaFolk => "Your fish tokens: 20% one, 45% two, 35% three fish.",
+            CivilizationId.ForestFolk => singlePlayer
+                ? "Every 3rd road after setup costs no Lumber. At 10 roads, first Lumber bank trade each day is 2:1."
+                : "Every 3rd road after setup costs no Lumber. At 10 roads, first Lumber bank trade each turn is 2:1.",
             CivilizationId.MerchantRepublic => singlePlayer
-                ? "Days 1–5: first bank trade each day is 3:1. From day 6: first trade is 2:1, further trades 3:1."
-                : "Rounds 1–5: first bank trade each turn is 3:1. From round 6: first trade is 2:1, further trades 3:1.",
+                ? "Days 1–6: first bank trade each day is 3:1. From day 7: first trade is 2:1, further trades 3:1."
+                : "Rounds 1–6: first bank trade each turn is 3:1. From round 7: first trade is 2:1, further trades 3:1.",
             CivilizationId.SteppeNomads => "The first two settlements you build after setup cost 1 less Brick.",
-            CivilizationId.HighlandClans => "Your first city costs 1 less Ore.",
+            CivilizationId.HighlandClans => "Your first 2 cities cost 1 less Ore.",
             CivilizationId.ShepherdKingdom => singlePlayer
                 ? "First Wool bank trade each day is 2:1; further Wool trades are 3:1."
                 : "First Wool bank trade each turn is 2:1; further Wool trades are 3:1.",
@@ -47,15 +49,13 @@ namespace CatanRoguelike.Core.Civilizations
         /// <summary>Discount for the next road. <paramref name="progress"/> counts roads+settlements after setup for Forest Folk.</summary>
         public static ResourceBundle Road(CivilizationId civ, int progress, ResourceBundle c)
         {
-            if (civ == CivilizationId.ForestFolk && progress % 4 == 3)
+            if (civ == CivilizationId.ForestFolk && progress % 3 == 2)
                 c.Wood = 0;
             return c;
         }
 
         public static ResourceBundle Settlement(CivilizationId civ, int progress, ResourceBundle c)
         {
-            if (civ == CivilizationId.ForestFolk && progress % 4 == 3)
-                c.Wood = 0;
             if (civ == CivilizationId.SteppeNomads && progress < 2)
                 c.Brick = Less(c.Brick);
             return c;

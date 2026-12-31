@@ -181,8 +181,7 @@ namespace CatanRoguelike.Tests
             var cheap = new ResourceBundle { Brick = 1 };
             Eq(MatchController.RoadCost, Road(m), "first road");
             Eq(MatchController.RoadCost, Road(m), "second road");
-            Eq(MatchController.RoadCost, Road(m), "third road");
-            Eq(cheap, Road(m), "fourth road (v161)");
+            Eq(cheap, Road(m), "third road (v162)");
             IsolateTile(m, ResourceType.Wood, 8);
             Roll(m, 2);
             Assert.AreEqual(0, m.State.Current.Hand.Total, "no free Lumber on 2");
@@ -254,7 +253,7 @@ namespace CatanRoguelike.Tests
             var first = MatchController.CityCost;
             first.Stone--;
             Eq(first, Build(m, MatchCommand.AtVertex(MatchCommandType.BuildCity, seat, m.UpgradableSettlements(seat).First())));
-            Eq(MatchController.CityCost,
+            Eq(first,
                 Build(m, MatchCommand.AtVertex(MatchCommandType.BuildCity, seat, m.UpgradableSettlements(seat).First())));
 
             var h = IsolateTile(m, ResourceType.Stone, 8);

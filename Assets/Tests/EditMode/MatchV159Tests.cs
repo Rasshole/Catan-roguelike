@@ -92,7 +92,7 @@ namespace CatanRoguelike.Tests
             Assert.AreEqual(3, m.BankRatio(seat, ResourceType.Wood));
 
             // v161: 2+ harbours rule removed; from round 6 (State.Round >= 5), first trade is 2:1 and further trades are 3:1.
-            m.State.Round = 5;
+            m.State.Round = 6;
             s.BankTradesThisTurn = 0;
             foreach (var r in MatchController.AllResources)
                 Assert.AreEqual(2, m.BankRatio(seat, r), "round 6+ first trade 2:1: " + r);
@@ -117,16 +117,17 @@ namespace CatanRoguelike.Tests
             // v161: each Knight played gives 1 random Ore, Grain or Wool (Largest Army Grain removed).
             for (int i = 0; i < 3; i++)
             {
-                int before = s.Hand.Total;
+                int before = s.Hand.Wheat;
                 s.DevCards.Add(MatchDevCard.Knight);
                 s.PlayedDevCardThisTurn = false;
                 Ok(m, MatchCommand.Simple(MatchCommandType.PlayKnight, seat));
                 m.State.Phase = MatchPhase.Main;
                 m.RecomputeScores();
-                Assert.AreEqual(before + 1, s.Hand.Total, $"v161: knight {i + 1} gives 1 Ore/Grain/Wool");
+                int expected = (i == 0 || i == 2) ? before + 1 : before;
+                Assert.AreEqual(expected, s.Hand.Wheat, $"v162: 1st & 3rd knight give 1 Grain (i={i})");
             }
             Assert.AreEqual(seat, m.State.LargestArmySeat);
-            Assert.AreEqual(3, s.Hand.Stone + s.Hand.Wheat + s.Hand.Sheep, "only Ore, Grain or Wool");
+            Assert.AreEqual(2, s.Hand.Wheat, "v162: 1st and 3rd Knights give 1 Grain each");
 
             // Losing and regaining Largest Army does NOT give another Grain
             int other = (seat + 1) % m.State.Seats.Count;
@@ -136,7 +137,7 @@ namespace CatanRoguelike.Tests
             s.KnightsPlayed = 5;
             m.RecomputeScores();
             Assert.AreEqual(seat, m.State.LargestArmySeat);
-            Assert.AreEqual(3, s.Hand.Total, "v161: regaining Largest Army adds nothing extra");
+            Assert.AreEqual(2, s.Hand.Total, "v162: regaining Largest Army adds nothing extra");
         }
 
         [Test]
@@ -183,7 +184,8 @@ namespace CatanRoguelike.Tests
             var owner = m.State.Seats[seat].Owner;
             m.State.Board.VertexBuildings.Clear();
 
-            var tp = MatchPartyLibrary.Quest(MatchQuestId.TownPlanner);
+            Assert.IsNull(MatchPartyLibrary.Quest(MatchQuestId.TownPlanner), "v162: Town Planner removed");
+            var tp = MatchPartyLibrary.Quest(MatchQuestId.Metropolis);
             var ex = MatchPartyLibrary.Quest(MatchQuestId.Expansion);
             Assert.AreEqual(3, tp.Target);
             Assert.AreEqual(6, ex.Target);

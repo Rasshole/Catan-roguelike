@@ -297,6 +297,7 @@ namespace CatanRoguelike.Core
             if (!TryPay(player, cost)) return false;
 
             State.Board.VertexBuildings[vertex] = (BuildingType.City, player);
+            CivilizationRules.RecordCityBuild(State, player);
             if (player == PlayerId.Human && cost.Total > 0)
                 HumanBuildCostPaid?.Invoke(cost);
 

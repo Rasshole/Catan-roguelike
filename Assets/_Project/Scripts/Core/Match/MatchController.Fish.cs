@@ -154,12 +154,6 @@ namespace CatanRoguelike.Core.Match
             }
 
             State.Seats[seat].FishTokens.Add(token);
-            if (isSeaFolk && !isBonus)
-            {
-                State.Seats[seat].LeaderProgress++;
-                if (State.Seats[seat].LeaderProgress % 2 == 0 && State.Seats[seat].FishTokenCount < FishermenTokens.MaxHeld)
-                    DrawFishTokenCore(seat, isBonus: true);
-            }
             return token;
         }
 

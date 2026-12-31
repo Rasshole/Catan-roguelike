@@ -84,15 +84,6 @@ namespace CatanRoguelike.Core.Yield
                 result = AcceptDraw(state, player, hand, SeaFolkDraw(state, player, runSeed, Draw(state, runSeed)));
             }
 
-            // v161 Sea Folk: every 2nd fish draw gives 1 extra fish token (if under hand cap).
-            if (!isBonus && result >= 1 && result <= 3 && player == PlayerId.Human && FishermenRules.IsEnabled(state)
-                && Civilizations.CivilizationRules.Effective(state) == Civilizations.CivilizationId.SeaFolk)
-            {
-                state.LeaderProgress++;
-                if (state.LeaderProgress % 2 == 0 && hand.Count < FishermenTokens.MaxHeld)
-                    TryGiveTokenInternal(state, player, runSeed, allowReplace: false, isBonus: true);
-            }
-
             return result;
         }
 

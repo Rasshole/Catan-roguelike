@@ -142,6 +142,7 @@ namespace CatanRoguelike.Core
         public int MerchantBankTradeDay { get; set; }
         /// <summary>v159: day + 1 on which the Shepherd Kingdom made its first Wool bank trade (0 = never).</summary>
         public int ShepherdWoolTradeDay { get; set; }
+        public int ForestWoodTradeDay { get; set; }
         public int FreeRoadCharges { get; set; }
         public bool FirstCityBuiltThisRun { get; set; }
 
@@ -242,6 +243,7 @@ namespace CatanRoguelike.Core
             SeaFolkFishDraws = 0;
             MerchantBankTradeDay = 0;
             ShepherdWoolTradeDay = 0;
+            ForestWoodTradeDay = 0;
             FreeRoadCharges = 0;
             FirstCityBuiltThisRun = false;
             MonasteryUsed = false;

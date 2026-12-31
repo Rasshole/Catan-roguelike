@@ -105,7 +105,7 @@ namespace CatanRoguelike.Game
                 Title = seat.Name,
                 SeatColor = PlayerPieceVisuals.ColorForSeat(seatIndex),
                 Portrait = ColonistRoguelikeArt.GetCivilizationPortrait(seat.Civilization),
-                Passive = MatchPartyLibrary.LeaderCounterDetail(seat) is string lc
+                Passive = MatchPartyLibrary.LeaderCounterDetail(seat, s.Match.CountRoads(seatIndex)) is string lc
                     ? $"[{lc}]\n{MatchCivRules.Passive(seat.Civilization)}"
                     : MatchCivRules.Passive(seat.Civilization),
                 Drawback = MatchCivRules.Drawback(seat.Civilization)
@@ -120,7 +120,7 @@ namespace CatanRoguelike.Game
             var trait = MatchPartyLibrary.Trait(seat.Trait);
             var tcnt = MatchPartyLibrary.TraitCounterBadge(seat);
             string traitHead = "TRAIT" + (trait != null ? "  ·  " + trait.Name.ToUpperInvariant() : "")
-                + (tcnt.HasValue ? $"  ·  {tcnt.Value.text}" + (tcnt.Value.ready ? " (NEXT FREE!)" : "") : "");
+                + (tcnt.HasValue ? $"  ·  {tcnt.Value.text}" + (tcnt.Value.ready ? (seat.Trait == MatchTraitId.Quartermaster ? " (NEXT +1 GRAIN!)" : " (NEXT FREE!)") : "") : "");
             content.Sections.Add(("Trait", traitHead,
                 trait != null ? trait.Description : "Picked after placement.", trait != null ? ColonistUiKit.Ink : ColonistUiKit.InkMuted));
             if (reveal)
@@ -140,6 +140,8 @@ namespace CatanRoguelike.Game
             else
                 content.Footer = "Their secret quest stays hidden until the game ends.";
 
+            // v162: hide any floating "+N" gain numbers so they never draw on top of the popup.
+            HideActiveGainPops();
             // Click-outside catcher (transparent), then the strip above it so another portrait switches cards.
             var catcher = CreateImage(_hotSeatRoot, "CivInfoCatcher", null);
             catcher.color = new Color(0f, 0f, 0f, 0.001f);

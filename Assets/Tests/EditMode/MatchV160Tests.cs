@@ -55,12 +55,8 @@ namespace CatanRoguelike.Tests
             Assert.AreEqual(1, m.RoadCostFor(seat).Wood, "2nd build normal");
             Assert.AreEqual(1, m.SettlementCostFor(seat).Wood, "2nd build normal");
             s.LeaderProgress = 2;
-            Assert.AreEqual(1, m.RoadCostFor(seat).Wood, "3rd build normal in v161");
-            s.LeaderProgress = 3;
-            Assert.AreEqual(0, m.RoadCostFor(seat).Wood, "4th build road costs no Lumber (v161)");
-            Assert.AreEqual(0, m.SettlementCostFor(seat).Wood, "4th build settlement costs no Lumber (v161)");
-            s.LeaderProgress = 7;
-            Assert.AreEqual(0, m.SettlementCostFor(seat).Wood, "8th build settlement costs no Lumber (v161)");
+            Assert.AreEqual(0, m.RoadCostFor(seat).Wood, "3rd road costs no Lumber in v162");
+            Assert.AreEqual(1, m.SettlementCostFor(seat).Wood, "settlements do not get discount in v162");
         }
 
         [Test]
@@ -84,7 +80,7 @@ namespace CatanRoguelike.Tests
 
             m.State.Board.VertexBuildings[p2.Vertex] = (BuildingType.Settlement, s.Owner);
             // v161: 2+ harbours rule removed; round 6+ gives 2:1 first trade and 3:1 further trades.
-            m.State.Round = 5;
+            m.State.Round = 6;
             s.BankTradesThisTurn = 0;
             foreach (var r in MatchController.AllResources)
                 Assert.AreEqual(2, m.BankRatio(seat, r), $"v161 round 6+ first trade -> 2:1 for {r}");
@@ -116,7 +112,7 @@ namespace CatanRoguelike.Tests
         [Test]
         public void V160_Quests_Harbourmaster_Knighthood_CardCollector_Highway_Metropolis_AndRemoved()
         {
-            Assert.AreEqual(14, MatchPartyLibrary.Quests.Count);
+            Assert.AreEqual(13, MatchPartyLibrary.Quests.Count);
             Assert.IsNull(MatchPartyLibrary.Quest(MatchQuestId.Sprawl));
             Assert.IsNull(MatchPartyLibrary.Quest(MatchQuestId.MerchantPrince));
             Assert.AreEqual("Card Collector", MatchPartyLibrary.Quest(MatchQuestId.GrandArmy).Name);
@@ -155,7 +151,7 @@ namespace CatanRoguelike.Tests
             Assert.AreEqual(3, s.DevCardsBought);
             Assert.IsTrue(Done(MatchQuestId.GrandArmy), "v161: 3 dev cards (including fish) completes Card Collector");
 
-            Assert.AreEqual(10, MatchPartyLibrary.Quest(MatchQuestId.Highway).Target);
+            Assert.AreEqual(8, MatchPartyLibrary.Quest(MatchQuestId.Highway).Target);
         }
     }
 }

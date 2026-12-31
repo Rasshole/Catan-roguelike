@@ -64,8 +64,7 @@ namespace CatanRoguelike.Core.Civilizations
             var civ = Effective(state);
             if (isRoad) cost = LeaderAbilities.Road(civ, state.LeaderProgress, cost);
             if (isSettlement) cost = LeaderAbilities.Settlement(civ, state.LeaderProgress, cost);
-            if (isCity && civ == CivilizationId.HighlandClans && !state.FirstCityBuiltThisRun
-                && state.Board.CountBuildings(player, BuildingType.City) == 0)
+            if (isCity && civ == CivilizationId.HighlandClans && state.LeaderProgress < 2 && state.Board.CountBuildings(player, BuildingType.City) < 2)
                 cost.Stone = Math.Max(0, cost.Stone - 1);
             return cost;
         }
@@ -75,7 +74,7 @@ namespace CatanRoguelike.Core.Civilizations
         {
             if (player != PlayerId.Human || state == null) return;
             var civ = Effective(state);
-            if (((isRoad || isSettlement) && civ == CivilizationId.ForestFolk)
+            if ((isRoad && civ == CivilizationId.ForestFolk)
                 || (isSettlement && civ == CivilizationId.SteppeNomads))
                 state.LeaderProgress++;
         }
@@ -89,7 +88,7 @@ namespace CatanRoguelike.Core.Civilizations
                 return defaultRate;
             if (Has(state, player, CivilizationId.MerchantRepublic) && state.Board != null)
             {
-                if (state.Board.DayNumber >= 5)
+                if (state.Board.DayNumber >= 6)
                     return Math.Min(defaultRate, MerchantTradeAvailable(state, player) ? 2 : 3);
                 if (MerchantTradeAvailable(state, player))
                     return Math.Min(defaultRate, MerchantBankRate);
@@ -103,9 +102,21 @@ namespace CatanRoguelike.Core.Civilizations
             Has(state, player, CivilizationId.MerchantRepublic) && state.Board != null
             && state.MerchantBankTradeDay != state.Board.DayNumber + 1;
 
-        /// <summary>v161: from day 6 (DayNumber >= 5), Merchant Republic's first daily bank trade is 2:1 for any resource.</summary>
+        /// <summary>v162: from day 7 (DayNumber >= 6), Merchant Republic's first daily bank trade is 2:1 for any resource.</summary>
         public static bool MerchantFirstTradeTwoToOne(GameState state, PlayerId player) =>
-            MerchantTradeAvailable(state, player) && state.Board.DayNumber >= 5;
+            MerchantTradeAvailable(state, player) && state.Board.DayNumber >= 6;
+
+        /// <summary>v162: Forest Folk with 10+ roads gets one 2:1 Lumber bank trade each day.</summary>
+        public static bool ForestFirstWoodAvailable(GameState state, PlayerId player) =>
+            Has(state, player, CivilizationId.ForestFolk) && state.Board != null
+            && state.ForestWoodTradeDay != state.Board.DayNumber + 1
+            && state.Board.Roads.Values.Count(o => o == player) >= 10;
+
+        public static void RecordCityBuild(GameState state, PlayerId player)
+        {
+            if (player == PlayerId.Human && state != null && Effective(state) == CivilizationId.HighlandClans)
+                state.LeaderProgress++;
+        }
 
         /// <summary>v161: removed 2+ harbours -> 2:1 rule; kept as false for legacy callers.</summary>
         public static bool MerchantHasTwoGenericPorts(GameState state, PlayerId player) => false;
@@ -121,6 +132,8 @@ namespace CatanRoguelike.Core.Civilizations
                 state.MerchantBankTradeDay = state.Board.DayNumber + 1;
             if (give == ResourceType.Sheep && ShepherdFirstWoolAvailable(state, player))
                 state.ShepherdWoolTradeDay = state.Board.DayNumber + 1;
+            if (give == ResourceType.Wood && ForestFirstWoodAvailable(state, player))
+                state.ForestWoodTradeDay = state.Board.DayNumber + 1;
         }
 
         /// <summary>Academy: one extra card every third night. Called once per night.</summary>

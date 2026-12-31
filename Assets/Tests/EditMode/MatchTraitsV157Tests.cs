@@ -220,7 +220,7 @@ namespace CatanRoguelike.Tests
             Roll(m, 8);
             Assert.AreEqual(3, me.Hand.Stone, "first production is paid in full");
             m.State.Board.VertexBuildings[Corner(h, 4)] = (BuildingType.City, me.Owner);
-            Assert.IsFalse(q.IsComplete(m, me.Index), "v161: 5 VP is not enough");
+            Assert.IsTrue(q.IsComplete(m, me.Index), "v162: 5 VP completes Ore Empire");
             m.State.Board.VertexBuildings[Corner(h, 2)] = (BuildingType.City, me.Owner);
             Assert.IsTrue(q.IsComplete(m, me.Index), "v161: 3 cities = 6 VP on ore");
         }

@@ -242,6 +242,21 @@ namespace CatanRoguelike.Tests.PlayMode
             }
 
             var rasmusOffer = state.Seats[0].CivOffer.ToList();
+            bool savedFish = state.Config.Fishermen;
+            state.Config.Fishermen = true;
+            state.Seats[0].CivOffer.Clear();
+            state.Seats[0].CivOffer.Add(CivilizationId.MerchantRepublic);
+            state.Seats[0].CivOffer.Add(CivilizationId.HighlandClans);
+            state.Seats[0].CivOffer.Add(CivilizationId.SeaFolk);
+            hud.RefreshHotSeatNow();
+            yield return Settle(hud);
+            MaybeWrite(hud, "v162-leaders.png");
+            state.Config.Fishermen = savedFish;
+            state.Seats[0].CivOffer.Clear();
+            state.Seats[0].CivOffer.AddRange(rasmusOffer);
+            hud.RefreshHotSeatNow();
+            yield return Settle(hud);
+            pick = hud.HotSeatRootForTests.Find("CivPick");
             MaybeWrite(hud, "civ-pick-rasmus.png");
             FindButton(pick, "PickCiv_0").onClick.Invoke();
             Assert.AreEqual(rasmusOffer[0], state.Seats[0].Civilization);
@@ -307,10 +322,17 @@ namespace CatanRoguelike.Tests.PlayMode
             state.Seats[0].QuestOffer.Clear();
             state.Seats[0].QuestOffer.Add(MatchQuestId.Harbourmaster);
             state.Seats[0].QuestOffer.Add(MatchQuestId.OreBaron);
-            state.Seats[0].QuestOffer.Add(MatchQuestId.Highway);
+            state.Seats[0].QuestOffer.Add(MatchQuestId.TwinHarbours);
             hud.RefreshHotSeatNow();
             yield return Settle(hud);
-            MaybeWrite(hud, "v161-renamed-quests.png");
+            MaybeWrite(hud, "v162-quests-a.png");
+            state.Seats[0].QuestOffer.Clear();
+            state.Seats[0].QuestOffer.Add(MatchQuestId.Metropolis);
+            state.Seats[0].QuestOffer.Add(MatchQuestId.Highway);
+            state.Seats[0].QuestOffer.Add(MatchQuestId.Diverse);
+            hud.RefreshHotSeatNow();
+            yield return Settle(hud);
+            MaybeWrite(hud, "v162-quests-b.png");
             state.Seats[0].QuestOffer.Clear();
             state.Seats[0].QuestOffer.AddRange(savedQuestOffer);
             hud.RefreshHotSeatNow();
@@ -366,18 +388,21 @@ namespace CatanRoguelike.Tests.PlayMode
             var myQuest = MatchPartyLibrary.Quest(state.Seats[me].Quest).Name;
             Assert.IsTrue(popup.GetComponentsInChildren<Text>(true).Any(t => t.text.Contains(myQuest)), "own quest shown");
             Assert.IsTrue(popup.GetComponentsInChildren<Text>(true).Any(t => t.text.Contains("SECRET QUEST")));
-            // v161: capture visual counters on SeatStrip + CivInfoPopup (Forest Folk 3/4, Road Crew 2/3, Academy 1/4, Sea Folk 1/2).
+            // v162: capture Forest Folk counter (2/3 + roads X/10) + Quartermaster + zero +N overlap on CivInfoPopup.
             var savedCiv0 = state.Seats[me].Civilization;
             var savedProg0 = state.Seats[me].LeaderProgress;
             var savedTrait0 = state.Seats[me].Trait;
             var savedRc0 = state.Seats[me].RoadCrewProgress;
             state.Seats[me].Civilization = CivilizationId.ForestFolk;
-            state.Seats[me].LeaderProgress = 3;
-            state.Seats[me].Trait = MatchTraitId.RoadCrew;
+            state.Seats[me].LeaderProgress = 2;
+            state.Seats[me].Trait = MatchTraitId.Quartermaster;
             state.Seats[me].RoadCrewProgress = 2;
             hud.RefreshHotSeatNow();
             yield return Settle(hud);
-            MaybeWrite(hud, "v161-counters-popup.png");
+            var fxRoot = hud.HotSeatRootForTests.parent.Find("HotSeatFx");
+            if (fxRoot != null)
+                Assert.IsFalse(fxRoot.Cast<Transform>().Any(t => t.name.StartsWith("GainPop_") && t.gameObject.activeSelf), "v162: no +N floating gain over CivInfoPopup");
+            MaybeWrite(hud, "v162-forest-popup.png");
             state.Seats[me].Civilization = savedCiv0;
             state.Seats[me].LeaderProgress = savedProg0;
             state.Seats[me].Trait = savedTrait0;

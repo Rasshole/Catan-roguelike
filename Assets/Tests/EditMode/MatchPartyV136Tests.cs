@@ -204,7 +204,7 @@ namespace CatanRoguelike.Tests
             Assert.AreEqual(MatchController.SettlementCost.Wheat, match.SettlementCostFor(1).Wheat, "v152: no Academy drawback");
             s.Civilization = CivilizationId.ForestFolk;
             s.Trait = MatchTraitId.None;
-            s.LeaderProgress = 3;
+            s.LeaderProgress = 2;
             Assert.AreEqual(1, match.RoadCostFor(1).Brick);
             Assert.AreEqual(1, match.RoadCostFor(1).Total,
                 "v161: Forest Folk saves 1 Wood on every 4th road or settlement");

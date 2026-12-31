@@ -143,6 +143,8 @@ namespace CatanRoguelike.Core.Match
         public int BankTradesThisTurn { get; set; }
         /// <summary>v159: Wool bank trades made this turn (Shepherd Kingdom: 1st is 2:1, further are 3:1).</summary>
         public int WoolBankTradesThisTurn { get; set; }
+        /// <summary>v162: Lumber bank trades made this turn (Forest Folk at 10+ roads: 1st is 2:1).</summary>
+        public int WoodBankTradesThisTurn { get; set; }
         /// <summary>v159: Quartermaster already received its one-time Grain from gaining Largest Army.</summary>
         public bool QuartermasterArmyGrainTaken { get; set; }
         /// <summary>Round in which the Prospector trait last paid out (-1 = never).</summary>
@@ -377,7 +379,7 @@ namespace CatanRoguelike.Core.Match
                     .Append(':').Append(SevensRolled).Append('|');
                 foreach (var s in Seats)
                     sb.Append($"Q{s.Index}:{(int)s.Civilization},L{s.LeaderProgress},{(int)s.Quest},{(int)s.Trait},{(s.QuestDone ? 1 : 0)},"
-                              + $"{s.PlayerTrades},D{s.DevCardsBought},{s.BankTradesThisTurn},W{s.WoolBankTradesThisTurn},Q{(s.QuartermasterArmyGrainTaken ? 1 : 0)},{s.ProspectorRound},{(s.HasTakenFirstTurn ? 1 : 0)},{(s.HeadStartCardSkipped ? 1 : 0)},{s.HarbourPilotPicks},R{s.RoadCrewProgress},"
+                              + $"{s.PlayerTrades},D{s.DevCardsBought},{s.BankTradesThisTurn},W{s.WoolBankTradesThisTurn},L{s.WoodBankTradesThisTurn},Q{(s.QuartermasterArmyGrainTaken ? 1 : 0)},{s.ProspectorRound},{(s.HasTakenFirstTurn ? 1 : 0)},{(s.HeadStartCardSkipped ? 1 : 0)},{s.HarbourPilotPicks},R{s.RoadCrewProgress},"
                               + $"{string.Join(".", s.CivOffer.Select(c => (int)c))}/{string.Join(".", s.QuestOffer.Select(c => (int)c))}/"
                               + $"{string.Join(".", s.TraitOffer.Select(c => (int)c))};");
                 AppendShenanigans(sb);

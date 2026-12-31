@@ -20,6 +20,8 @@ namespace CatanRoguelike.Core.Trade
                 return SpecificPortRate;
             if (give == ResourceType.Sheep && CivilizationRules.ShepherdFirstWoolAvailable(state, player))
                 return SpecificPortRate;
+            if (give == ResourceType.Wood && CivilizationRules.ForestFirstWoodAvailable(state, player))
+                return SpecificPortRate;
             if (PortAccess.HasGenericPort(state.Board, player, state.Ports, blocked))
                 return GenericPortRate;
             return CivilizationRules.BankRate(state, player, give, BankRate);
@@ -33,11 +35,13 @@ namespace CatanRoguelike.Core.Trade
         {
             int rate = GetGiveRateForResource(state, player, give);
             bool firstBonus = CivilizationRules.MerchantTradeAvailable(state, player)
-                || (give == ResourceType.Sheep && CivilizationRules.ShepherdFirstWoolAvailable(state, player));
+                || (give == ResourceType.Sheep && CivilizationRules.ShepherdFirstWoolAvailable(state, player))
+                || (give == ResourceType.Wood && CivilizationRules.ForestFirstWoodAvailable(state, player));
             if (receiveAmount <= 1 || !firstBonus)
                 return rate * receiveAmount;
             int savedMerchant = state.MerchantBankTradeDay;
             int savedShepherd = state.ShepherdWoolTradeDay;
+            int savedForest = state.ForestWoodTradeDay;
             try
             {
                 CivilizationRules.RecordBankTrade(state, player, give);
@@ -47,6 +51,7 @@ namespace CatanRoguelike.Core.Trade
             {
                 state.MerchantBankTradeDay = savedMerchant;
                 state.ShepherdWoolTradeDay = savedShepherd;
+                state.ForestWoodTradeDay = savedForest;
             }
         }
 

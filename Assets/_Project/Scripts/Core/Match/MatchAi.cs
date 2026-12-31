@@ -604,7 +604,7 @@ namespace CatanRoguelike.Core.Match
         private static bool IsBoardQuest(MatchQuestId id) =>
             id is MatchQuestId.Diverse or MatchQuestId.Breadbasket or MatchQuestId.OreBaron or MatchQuestId.OreEmpire
                 or MatchQuestId.Harbourmaster or MatchQuestId.TwinHarbours or MatchQuestId.Expansion
-                or MatchQuestId.TownPlanner or MatchQuestId.Metropolis;
+                or MatchQuestId.Metropolis;
 
         /// <summary>v159: build extra roads when pursuing a road-based quest (Five Harvests no longer requires roads).</summary>
         public static bool WantsQuestRoads(MatchController match, int seat)
@@ -615,8 +615,8 @@ namespace CatanRoguelike.Core.Match
             return me.Quest switch
             {
                 MatchQuestId.RoadBuilder => MatchPartyLibrary.LongestRoad(match, seat) < 6,
-                MatchQuestId.Highway => match.CountRoads(seat) + match.CountShips(seat) < 10,
-                MatchQuestId.TwinHarbours => MatchPartyLibrary.LongestRoad(match, seat) < 4,
+                MatchQuestId.Highway => match.CountRoads(seat) + match.CountShips(seat) < 8,
+                MatchQuestId.TwinHarbours => MatchPartyLibrary.HarbourConnectedToBuilding(match, seat) < 2,
                 _ => false
             };
         }

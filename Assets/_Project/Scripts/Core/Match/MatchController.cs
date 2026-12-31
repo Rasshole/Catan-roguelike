@@ -367,13 +367,16 @@ namespace CatanRoguelike.Core.Match
             // Shepherd Kingdom first Wool trade each turn 2:1, further Wool trades 3:1.
             if (s.Civilization == CivilizationId.MerchantRepublic)
             {
-                if (State.Round >= 5)
+                if (State.Round >= 6)
                     best = Math.Min(best, s.BankTradesThisTurn == 0 ? 2 : 3);
                 else if (s.BankTradesThisTurn == 0)
                     best = Math.Min(best, 3);
             }
             if (s.Civilization == CivilizationId.ShepherdKingdom && give == ResourceType.Sheep)
                 best = Math.Min(best, s.WoolBankTradesThisTurn == 0 ? 2 : 3);
+            if (s.Civilization == CivilizationId.ForestFolk && give == ResourceType.Wood
+                && s.WoodBankTradesThisTurn == 0 && CountRoads(seat) >= 10)
+                best = Math.Min(best, 2);
             if (State.ActiveEvent == EventId.MarketDay) best = Math.Min(best, 3);
             const int generic = 3;
             // v142 Harbour Tariff decree: the harbours are closed today.
@@ -401,17 +404,21 @@ namespace CatanRoguelike.Core.Match
             var s = State.Seats[seat];
             int saved = s.BankTradesThisTurn;
             int savedWool = s.WoolBankTradesThisTurn;
+            int savedWood = s.WoodBankTradesThisTurn;
             try
             {
                 s.BankTradesThisTurn = saved + planned;
                 if (give == ResourceType.Sheep)
                     s.WoolBankTradesThisTurn = savedWool + planned;
+                if (give == ResourceType.Wood)
+                    s.WoodBankTradesThisTurn = savedWood + planned;
                 return BankRatio(seat, give);
             }
             finally
             {
                 s.BankTradesThisTurn = saved;
                 s.WoolBankTradesThisTurn = savedWool;
+                s.WoodBankTradesThisTurn = savedWood;
             }
         }
 
@@ -445,7 +452,7 @@ namespace CatanRoguelike.Core.Match
         {
             var s = State.Seats[seat];
             var c = MatchCivRules.CityCost(s.Civilization, s.Trait);
-            if (s.Civilization == CivilizationId.HighlandClans && s.LeaderProgress == 0 && CountCities(seat) == 0)
+            if (s.Civilization == CivilizationId.HighlandClans && s.LeaderProgress < 2 && CountCities(seat) < 2)
                 c.Stone = System.Math.Max(0, c.Stone - 1);
             return c;
         }
@@ -457,7 +464,7 @@ namespace CatanRoguelike.Core.Match
         private void RecordLeaderBuild(MatchSeatState s, LeaderBuild kind)
         {
             var c = s.Civilization;
-            if (((kind == LeaderBuild.Road || kind == LeaderBuild.Settlement) && c == CivilizationId.ForestFolk)
+            if ((kind == LeaderBuild.Road && c == CivilizationId.ForestFolk)
                 || (kind == LeaderBuild.Settlement && c == CivilizationId.SteppeNomads)
                 || (kind == LeaderBuild.City && c == CivilizationId.HighlandClans)
                 || (kind == LeaderBuild.DevCard && c == CivilizationId.Academy))
@@ -838,12 +845,11 @@ namespace CatanRoguelike.Core.Match
             {
                 case MatchDevCard.Knight:
                     seat.KnightsPlayed++;
-                    if (PartyRules && seat.Trait == MatchTraitId.Quartermaster)
+                    if (PartyRules && seat.Trait == MatchTraitId.Quartermaster
+                        && (seat.KnightsPlayed == 1 || seat.KnightsPlayed == 3))
                     {
-                        var qmPool = new[] { ResourceType.Stone, ResourceType.Wheat, ResourceType.Sheep };
-                        var qr = qmPool[State.PartyRng.Next(qmPool.Length)];
-                        Give(seat, qr, 1);
-                        AppendLog($"{seat.Name}'s Quartermaster brings 1 {EventText.ResourceName(qr)}.");
+                        Give(seat, ResourceType.Wheat, 1);
+                        AppendLog($"{seat.Name}'s Quartermaster brings 1 Grain.");
                     }
                     State.ResumePhase = resume;
                     State.Phase = MatchPhase.MoveRobber;
@@ -1127,6 +1133,8 @@ namespace CatanRoguelike.Core.Match
             State.Current.BankTradesThisTurn++;
             if (c.Give == ResourceType.Sheep)
                 State.Current.WoolBankTradesThisTurn++;
+            if (c.Give == ResourceType.Wood)
+                State.Current.WoodBankTradesThisTurn++;
             return MatchCommandResult.Accepted;
         }
 
@@ -1136,15 +1144,17 @@ namespace CatanRoguelike.Core.Match
         /// Harbour Pilot count once, exactly as the same trades made one by one). Returns -1 when any give-resource
         /// isn't spent in exact whole batches.
         /// </summary>
-        public int BankBatchCards(int seat, ResourceBundle give) => BankBatchCards(seat, give, out _);
+        public int BankBatchCards(int seat, ResourceBundle give) => BankBatchCards(seat, give, out _, out _);
 
-        private int BankBatchCards(int seat, ResourceBundle give, out int woolCards)
+        private int BankBatchCards(int seat, ResourceBundle give, out int woolCards, out int woodCards)
         {
             var s = State.Seats[seat];
             int saved = s.BankTradesThisTurn;
             int savedWool = s.WoolBankTradesThisTurn;
+            int savedWood = s.WoodBankTradesThisTurn;
             int cards = 0;
             woolCards = 0;
+            woodCards = 0;
             try
             {
                 foreach (var r in AllResources)
@@ -1165,6 +1175,11 @@ namespace CatanRoguelike.Core.Match
                             woolCards++;
                             s.WoolBankTradesThisTurn++;
                         }
+                        if (r == ResourceType.Wood)
+                        {
+                            woodCards++;
+                            s.WoodBankTradesThisTurn++;
+                        }
                     }
                 }
             }
@@ -1172,6 +1187,7 @@ namespace CatanRoguelike.Core.Match
             {
                 s.BankTradesThisTurn = saved;
                 s.WoolBankTradesThisTurn = savedWool;
+                s.WoodBankTradesThisTurn = savedWood;
             }
 
             return cards;
@@ -1198,7 +1214,7 @@ namespace CatanRoguelike.Core.Match
             var hand = State.Current.Hand;
             if (!hand.CanAfford(give))
                 return MatchCommandResult.Rejected("Not enough cards.");
-            int cards = BankBatchCards(c.Seat, give, out int woolCards);
+            int cards = BankBatchCards(c.Seat, give, out int woolCards, out int woodCards);
             if (cards <= 0)
                 return MatchCommandResult.Rejected("Give whole batches at your bank rates.");
             if (cards != get.Total)
@@ -1208,6 +1224,7 @@ namespace CatanRoguelike.Core.Match
             State.Current.Hand = hand;
             State.Current.BankTradesThisTurn += cards;
             State.Current.WoolBankTradesThisTurn += woolCards;
+            State.Current.WoodBankTradesThisTurn += woodCards;
             AppendLog($"{State.Current.Name} traded {give.Total} cards with the bank for {get.Total}.");
             return MatchCommandResult.Accepted;
         }
@@ -1238,6 +1255,7 @@ namespace CatanRoguelike.Core.Match
             State.Current.PlayedDevCardThisTurn = false;
             State.Current.BankTradesThisTurn = 0;
             State.Current.WoolBankTradesThisTurn = 0;
+            State.Current.WoodBankTradesThisTurn = 0;
             State.Current.HasTakenFirstTurn = true;
             State.ShipMovedThisTurn = false;
             State.ShipsBuiltThisTurn.Clear();

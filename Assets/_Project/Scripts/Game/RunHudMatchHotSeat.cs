@@ -428,14 +428,15 @@ namespace CatanRoguelike.Game
                         civLabel = civDef.Name;
                     if (revealed && !state.IsPicking)
                     {
-                        var cnt = MatchPartyLibrary.LeaderCounterBadge(seat);
+                        var cnt = MatchPartyLibrary.LeaderCounterBadge(seat, _hotSeat.Match.CountRoads(i));
                         if (cnt.HasValue)
                         {
                             var pill = CreateImage(row.rectTransform, "LeaderCounter", null);
                             pill.preserveAspect = false;
                             pill.color = cnt.Value.ready ? new Color(0.18f, 0.56f, 0.24f, 0.96f) : new Color(0.24f, 0.17f, 0.10f, 0.92f);
-                            SetRect(pill.rectTransform, new Vector2(0f, 0.5f), new Vector2(76f, 28f), new Vector2(44f, 20f));
-                            var ct = RunHudUiFactory.CreateText(pill.rectTransform, "Text", cnt.Value.text, 12,
+                            float pw = cnt.Value.text.Length > 4 ? 66f : 42f;
+                            SetRect(pill.rectTransform, new Vector2(0f, 0.5f), new Vector2(44f, 33f), new Vector2(pw, 18f));
+                            var ct = RunHudUiFactory.CreateText(pill.rectTransform, "Text", cnt.Value.text, 11,
                                 TextAnchor.MiddleCenter, Color.white, FontStyle.Bold);
                             Stretch(ct.rectTransform);
                         }

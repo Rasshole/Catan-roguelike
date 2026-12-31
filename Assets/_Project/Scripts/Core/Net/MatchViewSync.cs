@@ -183,6 +183,7 @@ namespace CatanRoguelike.Core.Net
                 dst.PlayerTrades = src.PlayerTrades;
                 dst.BankTradesThisTurn = src.BankTradesThisTurn;
                 dst.WoolBankTradesThisTurn = src.WoolBankTradesThisTurn;
+                dst.WoodBankTradesThisTurn = src.WoodBankTradesThisTurn;
                 dst.DevCardsBought = src.DevCardsBought;
                 dst.QuartermasterArmyGrainTaken = src.QuartermasterArmyGrainTaken;
                 dst.LeaderProgress = src.LeaderProgress;
