@@ -1,5 +1,12 @@
 # Multiplayer party mode: 4–5 friends online (design plan, v133; decisions recorded a728fcc and v134)
 
+> **v160 balance update (supersedes older trait/quest/combo text below):**
+>
+> - **Excluded trait combos:** Sun Kingdom is never offered Tough Hide (the robber-immunity and >6-card discard combo is removed completely); Forest Folk is never offered Road Crew.
+> - **Lucky Dice:** gives 1 random resource (instead of least-held) on anyone's 2/12 or your own 3/11.
+> - **Prospector:** from round 6 onward (`State.Round >= 5`), also triggers when another player's roll gives you nothing (including 7s). Still once per round.
+> - **Quests (14 total, all 1 VP):** Sprawl and Merchant Prince removed. Harbourmaster = 2 harbour settlements/cities; Knighthood = 2 Knights (in hand or played); Grand Army renamed **Card Collector** = buy 4 development cards (with resources or fish); Highway = 8 roads/ships; Metropolis = 3 cities + 2 other buildings (5 total).
+
 > **v158 update (supersedes older Sun Kingdom text below):**
 >
 > - **Sun Kingdom:** if the robber blocks your city on a matching roll, gain 1 of that resource, once per roll at most.

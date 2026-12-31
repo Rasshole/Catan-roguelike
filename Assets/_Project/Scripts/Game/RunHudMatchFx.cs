@@ -24,6 +24,16 @@ namespace CatanRoguelike.Game
 
         private RectTransform _fxRoot;
         private RectTransform _fxDiceRoot;
+        private bool _fxDiceHiddenByModal;
+        private bool _fxDiceWantedVisible;
+
+        /// <summary>v160: hide the floating dice widget while a pick modal (civ/quest/trait) is open so it never overlaps.</summary>
+        private void SetMatchFxDiceHidden(bool hidden)
+        {
+            _fxDiceHiddenByModal = hidden;
+            if (_fxDiceRoot != null)
+                _fxDiceRoot.gameObject.SetActive(_fxDiceWantedVisible && !_fxDiceHiddenByModal);
+        }
         private readonly Image[] _fxDie = new Image[2];
         private readonly Image[][] _fxPips = new Image[2][];
         private int _fxLogSeen;
@@ -61,6 +71,8 @@ namespace CatanRoguelike.Game
                 ColonistSceneDestroy.SafeDestroy(_fxRoot.gameObject);
             _fxRoot = null;
             _fxDiceRoot = null;
+            _fxDiceHiddenByModal = false;
+            _fxDiceWantedVisible = false;
             _fxDiceSum = null;
             _fxDiceSumDisc = null;
             DiceThrownForTests = false;
@@ -262,7 +274,8 @@ namespace CatanRoguelike.Game
             int token = ++_fxRollAnimating;
             _fxRolling = true;
             DiceThrownForTests = true;
-            _fxDiceRoot.gameObject.SetActive(true);
+            _fxDiceWantedVisible = true;
+            _fxDiceRoot.gameObject.SetActive(!_fxDiceHiddenByModal);
             EnsureDiceSum();
             if (_fxDiceSumDisc != null)
                 _fxDiceSumDisc.gameObject.SetActive(false);

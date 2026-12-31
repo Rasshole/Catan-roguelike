@@ -142,10 +142,10 @@ namespace CatanRoguelike.Tests
             match.State.Config.VictoryPoints = me.VictoryPoints + 1;
             while (match.State.Phase != MatchPhase.Main) Step(match);
             me.QuestDone = false;
-            me.Quest = MatchQuestId.Metropolis; // 1 VP (v155): 2 cities and 4 buildings
+            me.Quest = MatchQuestId.Metropolis; // 1 VP (v160): 3 cities and 5 buildings
             var spots = match.UpgradableSettlements(0).ToList();
             foreach (var v in spots) match.State.Board.VertexBuildings[v] = (BuildingType.City, me.Owner);
-            int extra = 4 - spots.Count;
+            int extra = 5 - spots.Count;
             for (int i = 0; i < extra; i++)
             {
                 var v = match.ValidSetupSettlements().First();
@@ -199,14 +199,15 @@ namespace CatanRoguelike.Tests
             Assert.AreEqual(0, match.SettlementCostFor(1).Brick);
             Assert.AreEqual(MatchController.DevCardCost.Stone, match.DevCardCostFor(1).Stone, "v152: no Steppe drawback");
             s.Civilization = CivilizationId.Academy;
-            Assert.AreEqual(0, match.DevCardCostFor(1).Wheat, "first Academy card costs 1 less Grain");
+            s.LeaderProgress = 1;
+            Assert.AreEqual(0, match.DevCardCostFor(1).Wheat, "v160: 2nd Academy card costs 1 less Grain");
             Assert.AreEqual(MatchController.SettlementCost.Wheat, match.SettlementCostFor(1).Wheat, "v152: no Academy drawback");
             s.Civilization = CivilizationId.ForestFolk;
-            s.Trait = MatchTraitId.RoadCrew;
-            s.LeaderProgress = 1;
+            s.Trait = MatchTraitId.None;
+            s.LeaderProgress = 2;
             Assert.AreEqual(1, match.RoadCostFor(1).Brick);
             Assert.AreEqual(1, match.RoadCostFor(1).Total,
-                "v159 Road Crew: every third road is free; Forest Folk saves 1 Wood on every second road");
+                "v160: Forest Folk saves 1 Wood on every 3rd road or settlement");
 
             s.Civilization = CivilizationId.SunKingdom;
             s.Trait = MatchTraitId.None;

@@ -193,12 +193,12 @@ namespace CatanRoguelike.Tests.PlayMode
                 if (fishermen)
                 {
                     s.State.Seats[0].CivOffer.Clear();
+                    s.State.Seats[0].CivOffer.Add(CivilizationId.ForestFolk);
                     s.State.Seats[0].CivOffer.Add(CivilizationId.MerchantRepublic);
-                    s.State.Seats[0].CivOffer.Add(CivilizationId.ShepherdKingdom);
-                    s.State.Seats[0].CivOffer.Add(CivilizationId.Academy);
+                    s.State.Seats[0].CivOffer.Add(CivilizationId.SeaFolk);
                     hud.RefreshHotSeatNow();
                     yield return Settle(hud);
-                    MaybeWrite(hud, "v159-leader-cards.png");
+                    MaybeWrite(hud, "v160-leader-cards.png");
                 }
             }
         }
@@ -303,6 +303,18 @@ namespace CatanRoguelike.Tests.PlayMode
             // Rasmus picks last (quests only; traits are picked at Round 3).
             Assert.IsTrue(Drive(s, () => state.Phase == MatchPhase.QuestPick && state.ActingSeat == 0, 50));
             yield return Settle(hud);
+            var savedQuestOffer = state.Seats[0].QuestOffer.ToList();
+            state.Seats[0].QuestOffer.Clear();
+            state.Seats[0].QuestOffer.Add(MatchQuestId.GrandArmy);
+            state.Seats[0].QuestOffer.Add(MatchQuestId.Harbourmaster);
+            state.Seats[0].QuestOffer.Add(MatchQuestId.Knighthood);
+            hud.RefreshHotSeatNow();
+            yield return Settle(hud);
+            MaybeWrite(hud, "v160-quest-card-collector.png");
+            state.Seats[0].QuestOffer.Clear();
+            state.Seats[0].QuestOffer.AddRange(savedQuestOffer);
+            hud.RefreshHotSeatNow();
+            yield return Settle(hud);
             FindButton(hud.HotSeatRootForTests, "Quest_" + BestQuest(s, 0)).onClick.Invoke();
             yield return Settle(hud);
             FindButton(hud.HotSeatRootForTests, "QuestConfirm").onClick.Invoke();
@@ -320,7 +332,8 @@ namespace CatanRoguelike.Tests.PlayMode
             Assert.IsTrue(FindButton(hud.HotSeatRootForTests, "TraitConfirm").interactable);
             yield return new WaitForSecondsRealtime(1.6f);
             yield return Settle(hud);
-            MaybeWrite(hud, "v159-trait-pick.png");
+            Assert.IsFalse(hud.DiceVisibleForTests, "v160: dice widget hidden while pick modal is open");
+            MaybeWrite(hud, "v160-trait-pick.png");
             FindButton(hud.HotSeatRootForTests, "TraitConfirm").onClick.Invoke();
             yield return Settle(hud);
 

@@ -102,12 +102,16 @@ namespace CatanRoguelike.Game
             if (!state.IsPicking || state.HarbourPickSeat >= 0) // v144: a Harbour Pilot pick goes first
             {
                 _hsPickSeat = -1;
+                SetMatchFxDiceHidden(false);
                 return;
             }
 
             int seat = state.ActingSeat;
             if (!s.IsHandVisible(seat))
+            {
+                SetMatchFxDiceHidden(false);
                 return;
+            }
             if (_hsPickSeat != seat)
             {
                 _hsPickSeat = seat;
@@ -118,10 +122,12 @@ namespace CatanRoguelike.Game
 
             if (_hsPickHidden)
             {
+                SetMatchFxDiceHidden(false);
                 BuildHotSeatPickPeekBar(state); // v143: the board is on view; one button brings the cards back
                 return;
             }
 
+            SetMatchFxDiceHidden(true);
             if (state.Phase == MatchPhase.CivPick)
                 BuildCivPick(state.Seats[seat]);
             else if (state.Phase == MatchPhase.TraitPick)

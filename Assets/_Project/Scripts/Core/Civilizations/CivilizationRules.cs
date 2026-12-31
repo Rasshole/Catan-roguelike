@@ -75,7 +75,7 @@ namespace CatanRoguelike.Core.Civilizations
         {
             if (player != PlayerId.Human || state == null) return;
             var civ = Effective(state);
-            if ((isRoad && civ == CivilizationId.ForestFolk)
+            if (((isRoad || isSettlement) && civ == CivilizationId.ForestFolk)
                 || (isSettlement && civ == CivilizationId.SteppeNomads))
                 state.LeaderProgress++;
         }
@@ -98,7 +98,7 @@ namespace CatanRoguelike.Core.Civilizations
             Has(state, player, CivilizationId.MerchantRepublic) && state.Board != null
             && state.MerchantBankTradeDay != state.Board.DayNumber + 1;
 
-        /// <summary>v159: Merchant Republic with two or more unblocked 3:1 harbours trades any resource at 2:1.</summary>
+        /// <summary>v160: Merchant Republic with two or more unblocked harbours (any type) trades any resource at 2:1.</summary>
         public static bool MerchantHasTwoGenericPorts(GameState state, PlayerId player)
         {
             if (!Has(state, player, CivilizationId.MerchantRepublic) || state.Board == null || state.Ports == null)
@@ -107,7 +107,6 @@ namespace CatanRoguelike.Core.Civilizations
             int count = 0;
             foreach (var port in state.Ports)
             {
-                if (!port.IsGeneric) continue;
                 if (Shop.PortAccess.PlayerControlsPort(state.Board, player, port) && (!blocked.HasValue || !port.Vertex.Equals(blocked.Value)))
                     count++;
             }

@@ -215,7 +215,7 @@ namespace CatanRoguelike.Tests
         public void CostModifiers_FlowThroughModifierService()
         {
             var state = CreateState(CivilizationId.ForestFolk);
-            state.LeaderProgress = 1;
+            state.LeaderProgress = 2;
             var cost = ModifierService.ApplyLeaderCostModifiers(state, PlayerId.Human, BalanceConfig.RoadCost,
                 isSettlement: false, isCity: false, isRoad: true);
             Assert.AreEqual(BalanceConfig.RoadCost.Wood - 1, cost.Wood);

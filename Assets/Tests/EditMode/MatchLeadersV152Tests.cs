@@ -180,9 +180,9 @@ namespace CatanRoguelike.Tests
             var m = Game(CivilizationId.ForestFolk);
             var cheap = new ResourceBundle { Brick = 1 };
             Eq(MatchController.RoadCost, Road(m), "first road");
-            Eq(cheap, Road(m), "second road");
-            Eq(MatchController.RoadCost, Road(m), "third road");
-            Eq(cheap, Road(m), "fourth road");
+            Eq(MatchController.RoadCost, Road(m), "second road");
+            Eq(cheap, Road(m), "third road (v160)");
+            Eq(MatchController.RoadCost, Road(m), "fourth road");
             IsolateTile(m, ResourceType.Wood, 8);
             Roll(m, 2);
             Assert.AreEqual(0, m.State.Current.Hand.Total, "no free Lumber on 2");
@@ -286,10 +286,10 @@ namespace CatanRoguelike.Tests
             var cheap = MatchController.DevCardCost;
             cheap.Wheat--;
             var buy = MatchCommand.Simple(MatchCommandType.BuyDevCard, seat);
-            Eq(cheap, Build(m, buy), "1st dev card saves 1 Grain");
-            Eq(MatchController.DevCardCost, Build(m, buy), "2nd dev card is normal price (v159)");
-            Eq(cheap, Build(m, buy), "3rd dev card saves 1 Grain (v159)");
-            Eq(MatchController.DevCardCost, Build(m, buy), "4th dev card is normal price");
+            Eq(MatchController.DevCardCost, Build(m, buy), "1st dev card is normal price (v160)");
+            Eq(cheap, Build(m, buy), "2nd dev card saves 1 Grain (v160)");
+            Eq(MatchController.DevCardCost, Build(m, buy), "3rd dev card is normal price (v160)");
+            Eq(cheap, Build(m, buy), "4th dev card saves 1 Grain (v160)");
         }
 
         [Test]
@@ -304,11 +304,11 @@ namespace CatanRoguelike.Tests
 
             m.State.CurrentSeat = other;
             Roll(m, 7);
-            Assert.AreEqual(0, m.State.Seats[seat].Hand.Total);
+            Assert.AreEqual(1, m.State.Seats[seat].Hand.Wheat, "v160: raids on rival 7 too");
             m.State.CurrentSeat = seat;
             for (int i = 0; i < 4; i++)
                 Roll(m, 7);
-            Assert.AreEqual(3, m.State.Seats[seat].Hand.Wheat, "v159: up to 3 raids per game");
+            Assert.AreEqual(3, m.State.Seats[seat].Hand.Wheat, "v160: still up to 3 raids per game");
             Assert.AreEqual(2, m.State.Seats[other].Hand.Wheat);
         }
 

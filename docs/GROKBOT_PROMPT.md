@@ -969,8 +969,8 @@ består, og at du er i gang med bonus-VP-buggen.
 
 ---
 
-# AKTUEL BALANCESTATUS (v159)
+# AKTUEL BALANCESTATUS (v160)
 
-- **9 ledere** (Brickwrights fjernet; Sea Folk kun med Fishermen of Catan). Default vinderkrav: **12 VP**, alle quests er **1 VP**, max **6 bosættelser** pr. spiller.
-- **Traits vælges ved start af runde 3** (`MatchPhase.TraitPick`, 1 trait pr. spiller af 2 tilbudte).
-- Se `docs/design/civilizations-and-events.md` og `docs/design/multiplayer-party.md` for fuld v159-spec.
+- **9 ledere** (Brickwrights fjernet; Sea Folk kun med Fishermen of Catan). Default vinderkrav: **12 VP**, **14 quests** (alle **1 VP**, Sprawl & Merchant Prince fjernet, Grand Army → **Card Collector**), max **6 bosættelser** pr. spiller.
+- **Traits vælges ved start af runde 3** (`MatchPhase.TraitPick`, 1 trait pr. spiller af 2 tilbudte). **Ekskluderede kombinationer:** Sun Kingdom må ikke kombineres med Tough Hide (comboen er fjernet helt), og Forest Folk må ikke kombineres med Road Crew.
+- Se `docs/design/civilizations-and-events.md` og `docs/design/multiplayer-party.md` for fuld v160-spec.

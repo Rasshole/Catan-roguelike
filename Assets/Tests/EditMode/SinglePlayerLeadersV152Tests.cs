@@ -151,8 +151,8 @@ namespace CatanRoguelike.Tests
         {
             var g = Game(CivilizationId.ForestFolk);
             Eq(BalanceConfig.RoadCost, Road(g));
-            Eq(new ResourceBundle { Brick = 1 }, Road(g));
             Eq(BalanceConfig.RoadCost, Road(g));
+            Eq(new ResourceBundle { Brick = 1 }, Road(g));
             Assert.IsFalse(g.State.PioneerFreeRoadAvailable);
             AssertNoFreeGains(g.State);
         }
@@ -289,6 +289,7 @@ namespace CatanRoguelike.Tests
             var pioneer = Game(CivilizationId.None);
             pioneer.State.Leader = LeaderId.Pioneer;
             Eq(BalanceConfig.RoadCost, Road(pioneer));
+            Eq(BalanceConfig.RoadCost, Road(pioneer));
             Eq(new ResourceBundle { Brick = 1 }, Road(pioneer));
         }
 
@@ -297,8 +298,9 @@ namespace CatanRoguelike.Tests
         {
             var g = Game(CivilizationId.ForestFolk);
             Road(g);
+            Road(g);
             var restored = SaveGame.RestoreState(SaveGame.Parse(SaveGame.Serialize(g)));
-            Assert.AreEqual(1, restored.LeaderProgress);
+            Assert.AreEqual(2, restored.LeaderProgress);
             var cost = CivilizationRules.ApplyCostModifiers(restored, PlayerId.Human, BalanceConfig.RoadCost, false, false, true);
             Assert.AreEqual(0, cost.Wood);
 

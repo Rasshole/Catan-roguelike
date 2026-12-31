@@ -99,23 +99,25 @@ namespace CatanRoguelike.Tests
             var other = m.State.Seats[(thief + 2) % 3];
             sun.Civilization = CivilizationId.SunKingdom;
             sun.Trait = combo ? MatchTraitId.ToughHide : MatchTraitId.None;
-            Assert.AreEqual(combo, m.IsRobberImmune(sun.Index));
+            Assert.IsFalse(m.IsRobberImmune(sun.Index), "v160: combo removed");
 
             var h = IsolateTile(m, ResourceType.Brick, 8);
             m.State.Board.PlaceRobber(h);
             m.State.Board.VertexBuildings[Corner(h, 0)] = (BuildingType.Settlement, sun.Owner);
             m.State.Board.VertexBuildings[Corner(h, 3)] = (BuildingType.City, sun.Owner);
             Roll(m, 8);
-            Assert.AreEqual(combo ? 3 : 1, sun.Hand.Brick, "settlement and city on a robbed tile");
+            Assert.AreEqual(1, sun.Hand.Brick, "v160: blocked city saves 1 resource (no combo)");
 
             if (combo)
             {
-                sun.Hand = ResourceBundle.Zero;
-                m.State.ActiveEvent = EventId.Storm;
-                m.State.EventTile = h;
-                Roll(m, 8);
-                Assert.AreEqual(0, sun.Hand.Total, "Storm is not the robber and still blocks");
-                m.State.ActiveEvent = EventId.None;
+                // v160: combo removed; Sun Kingdom + Tough Hide cannot be combined and has no robber immunity.
+                sun.Hand = new ResourceBundle { Wood = 6 };
+                other.Hand = ResourceBundle.Zero;
+                m.State.SevensRolled = 0;
+                Roll(m, 7);
+                Assert.AreEqual(1, m.State.Current.LeaderProgress, "v160: Northern Raiders can raid Sun Kingdom");
+                Assert.AreEqual(5, sun.Hand.Wood);
+                return;
             }
 
             if (!combo)
@@ -234,7 +236,7 @@ namespace CatanRoguelike.Tests
                 s.FishTokens.Clear();
             m.State.Board.PlaceRobber(lake);
             Roll(m, 2);
-            Assert.AreEqual(combo ? 2 : 0, me.FishTokens.Count);
+            Assert.AreEqual(0, me.FishTokens.Count, "v160: Sun Kingdom + Tough Hide combo removed");
         }
 
         [Test]
@@ -359,15 +361,15 @@ namespace CatanRoguelike.Tests
                 }
 
                 RollOnline(8);
-                Assert.AreEqual(2, sun.Hand.Brick);
-                Assert.AreEqual(1, hide.Hand.Total, "Sun Kingdom alone saves 1 resource per roll");
+                Assert.AreEqual(1, sun.Hand.Brick, "v160: combo removed");
+                Assert.AreEqual(1, hide.Hand.Total, "Sun Kingdom saves 1 resource per roll");
 
                 var away = m.State.Board.Tiles.Values.First(t => !t.Coord.Equals(h) && !t.IsFishTile).Coord;
                 m.State.Phase = MatchPhase.MoveRobber;
                 m.State.ResumePhase = MatchPhase.Main;
                 m.State.Board.PlaceRobber(away);
-                CollectionAssert.AreEqual(new[] { hide.Index }, m.RobberVictims(current, h).ToList(),
-                    "only Sun Kingdom without Tough Hide can be robbed here");
+                CollectionAssert.AreEquivalent(new[] { sun.Index, hide.Index }, m.RobberVictims(current, h).ToList(),
+                    "v160: both can be robbed since combo is removed");
                 Send(MatchCommand.Robber(current, h, hide.Index));
                 Assert.AreEqual(0, hide.Hand.Total, "online robber steals from Sun Kingdom alone");
 

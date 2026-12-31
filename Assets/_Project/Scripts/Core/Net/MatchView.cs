@@ -444,6 +444,7 @@ namespace CatanRoguelike.Core.Net
                 PlayerTrades = s.PlayerTrades,
                 BankTradesThisTurn = s.BankTradesThisTurn,
                 WoolBankTradesThisTurn = s.WoolBankTradesThisTurn,
+                DevCardsBought = s.DevCardsBought,
                 QuartermasterArmyGrainTaken = s.QuartermasterArmyGrainTaken,
                 LeaderProgress = (mine || civsRevealed) ? s.LeaderProgress : 0,
                 ProspectorRound = mine ? s.ProspectorRound : -1,
@@ -560,6 +561,7 @@ namespace CatanRoguelike.Core.Net
         public int PlayerTrades { get; set; }
         public int BankTradesThisTurn { get; set; }
         public int WoolBankTradesThisTurn { get; set; }
+        public int DevCardsBought { get; set; }
         public bool QuartermasterArmyGrainTaken { get; set; }
         public int LeaderProgress { get; set; }
         public int ProspectorRound { get; set; } = -1;

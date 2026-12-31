@@ -340,7 +340,7 @@ namespace CatanRoguelike.Tests
                 if (match.State.LastRoll != 7)
                     continue;
                 Assert.AreEqual(1, match.State.Seats[granary].Hand.Wheat, "Granary: 1 Grain on every 7");
-                Assert.AreEqual(3, match.State.Seats[raider].Hand.Total, "small hands are never raided on a rival's 7");
+                Assert.AreEqual(4, match.State.Seats[raider].Hand.Total, "v160: Northern Raiders steals on any player's 7");
                 return;
             }
 
@@ -833,20 +833,8 @@ namespace CatanRoguelike.Tests
         [Test]
         public void Sprawl_NeedsSixBuildingsAndARoadOfFour()
         {
-            var m = QuestBoard(MatchQuestId.Sprawl, out int me);
-            RoadOfFive(m, me);
-            for (int i = 0; i < 5; i++)
-                Place(m, me, BuildingType.Settlement);
-            Assert.IsFalse(Done(m, me), "5 buildings are not enough");
-            var v = Place(m, me, BuildingType.Settlement);
-            Assert.IsTrue(Done(m, me), "6 buildings and the road of 5");
-            m.State.Board.Roads.Remove(m.State.Board.Roads.Keys.First());
-            Assert.IsTrue(Done(m, me), "a road of 4 is enough since v155");
-            Assert.Greater(MatchAi.QuestBuildGain(QuestBoardUndo(m, v), me, v, BuildingType.Settlement), 0,
-                "the AI values the 6th building");
-            m.State.Board.VertexBuildings[v] = (BuildingType.Settlement, m.State.Seats[me].Owner);
-            m.State.Board.Roads.Remove(m.State.Board.Roads.Keys.First());
-            Assert.IsFalse(Done(m, me), "still needs the road of 4");
+            Assert.IsNull(MatchPartyLibrary.Quest(MatchQuestId.Sprawl), "v160: Sprawl quest removed");
+            Assert.IsNull(MatchPartyLibrary.Quest(MatchQuestId.MerchantPrince), "v160: Merchant Prince quest removed");
         }
 
         [Test]
@@ -860,13 +848,13 @@ namespace CatanRoguelike.Tests
             spots.Add(Place(m, me, BuildingType.Settlement));
             Assert.IsFalse(Done(m, me), "3 buildings alone");
             var fourth = Place(m, me, BuildingType.Settlement);
-            m.State.Board.VertexBuildings[spots[0]] = (BuildingType.Settlement, owner);
-            Assert.IsFalse(Done(m, me), "1 city + 3 settlements");
-            Assert.Greater(MatchAi.QuestBuildGain(m, me, spots[0], BuildingType.City), 0, "the AI values the 2nd city");
-            m.State.Board.VertexBuildings[spots[0]] = (BuildingType.City, owner);
-            Assert.IsTrue(Done(m, me), "2 cities + 2 settlements");
-            Assert.AreEqual(4, MatchPartyLibrary.Buildings(m, me));
-            Assert.IsTrue(m.State.Board.VertexBuildings.ContainsKey(fourth));
+            var fifth = Place(m, me, BuildingType.Settlement);
+            Assert.IsFalse(Done(m, me), "2 cities + 3 settlements is not enough in v160");
+            Assert.Greater(MatchAi.QuestBuildGain(m, me, fourth, BuildingType.City), 0, "the AI values the 3rd city");
+            m.State.Board.VertexBuildings[fourth] = (BuildingType.City, owner);
+            Assert.IsTrue(Done(m, me), "v160: 3 cities + 2 other buildings");
+            Assert.AreEqual(5, MatchPartyLibrary.Buildings(m, me));
+            Assert.IsTrue(m.State.Board.VertexBuildings.ContainsKey(fifth));
         }
 
         [Test]

@@ -24,14 +24,12 @@ namespace CatanRoguelike.Tests
             var s = m.State.Seats[seat];
             s.Trait = MatchTraitId.ToughHide;
 
-            Assert.IsTrue(m.IsRobberImmune(seat));
-            Assert.IsTrue(m.IsStealProtected(seat));
-            Assert.AreEqual(6, m.DiscardLimitFor(seat), "combo lowers discard threshold to 6");
+            Assert.IsFalse(m.IsRobberImmune(seat), "v160: combo removed");
+            Assert.IsFalse(m.IsStealProtected(seat), "v160: combo removed");
+            Assert.AreEqual(7, m.DiscardLimitFor(seat), "v160: normal discard threshold 7");
 
-            s.Hand = new ResourceBundle { Wood = 6 };
-            Assert.AreEqual(0, m.DiscardOwed(seat), "6 cards is safe");
             s.Hand = new ResourceBundle { Wood = 7 };
-            Assert.AreEqual(3, m.DiscardOwed(seat), "7 cards discards floor(7/2) = 3");
+            Assert.AreEqual(0, m.DiscardOwed(seat), "7 cards is safe");
             s.Hand = new ResourceBundle { Wood = 8 };
             Assert.AreEqual(4, m.DiscardOwed(seat), "8 cards discards 4");
 

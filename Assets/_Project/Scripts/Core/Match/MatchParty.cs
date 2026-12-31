@@ -123,12 +123,12 @@ namespace CatanRoguelike.Core.Match
 
         public static readonly IReadOnlyList<MatchQuestDefinition> Quests = new[]
         {
-            new MatchQuestDefinition(MatchQuestId.Harbourmaster, "Harbourmaster", "Own a settlement or city on a harbour.", 1, 1,
+            new MatchQuestDefinition(MatchQuestId.Harbourmaster, "Harbourmaster", "Own 2 settlements or cities on harbours.", 1, 2,
                 (m, s) => OwnedHarbours(m, s), (m, s) => HarbourWithin(m, s, 3)),
             new MatchQuestDefinition(MatchQuestId.RoadBuilder, "Road Builder", "Build a continuous road of 5 or more.", 1, 5,
                 (m, s) => LongestRoad(m, s)),
-            new MatchQuestDefinition(MatchQuestId.Knighthood, "Knighthood", "Play a Knight.", 1, 1,
-                (m, s) => m.State.Seats[s].KnightsPlayed),
+            new MatchQuestDefinition(MatchQuestId.Knighthood, "Knighthood", "Have 2 Knights (in hand or played).", 1, 2,
+                (m, s) => TotalKnights(m, s)),
             new MatchQuestDefinition(MatchQuestId.Expansion, "Expansion", "Own 6 settlements or cities.", 1, 6,
                 (m, s) => Buildings(m, s)),
             new MatchQuestDefinition(MatchQuestId.OreBaron, "Ore Baron", "Border 2 different Ore hexes and a Wool hex.", 1, 3,
@@ -145,35 +145,31 @@ namespace CatanRoguelike.Core.Match
 
             new MatchQuestDefinition(MatchQuestId.TwinHarbours, "Harbour Road", "Own a harbour and a continuous road of 4.", 1, 5,
                 (m, s) => Math.Min(1, OwnedHarbours(m, s)) + Math.Min(4, LongestRoad(m, s)), (m, s) => HarbourWithin(m, s, 3)),
-            new MatchQuestDefinition(MatchQuestId.GrandArmy, "Grand Army", "Play 2 Knights, or play 1 while holding another.", 1, 2,
-                (m, s) => GrandArmyProgress(m, s)),
-            new MatchQuestDefinition(MatchQuestId.Metropolis, "Metropolis", "Own 2 cities and 2 more settlements or cities.", 1, 6,
-                (m, s) => Math.Min(2, m.CountCities(s)) + Math.Min(4, Buildings(m, s))),
-            new MatchQuestDefinition(MatchQuestId.Highway, "Highway", "Own 6 roads or ships (need not be continuous).", 1, 6,
+            new MatchQuestDefinition(MatchQuestId.GrandArmy, "Card Collector", "Buy 4 development cards (with resources or fish).", 1, 4,
+                (m, s) => m.State.Seats[s].DevCardsBought),
+            new MatchQuestDefinition(MatchQuestId.Metropolis, "Metropolis", "Own 3 cities and 2 other settlements or cities.", 1, 8,
+                (m, s) => Math.Min(3, m.CountCities(s)) + Math.Min(5, Buildings(m, s))),
+            new MatchQuestDefinition(MatchQuestId.Highway, "Highway", "Own 8 roads or ships (need not be continuous).", 1, 8,
                 (m, s) => m.CountRoads(s) + m.CountShips(s)),
             new MatchQuestDefinition(MatchQuestId.OreEmpire, "Ore Empire",
                 "Have 5 VP of settlements and cities bordering Ore (settlement 1, city 2).", 1, 5,
                 (m, s) => OreBuildingPoints(m, s), (m, s) => Bordered(m, s, ResourceType.Stone) >= 1),
-            new MatchQuestDefinition(MatchQuestId.MerchantPrince, "Merchant Prince", "Complete 6 trades with other players.", 1, 6,
-                (m, s) => m.State.Seats[s].PlayerTrades),
-            new MatchQuestDefinition(MatchQuestId.Sprawl, "Sprawl", "Own 6 settlements or cities and a continuous road of 4.", 1, 10,
-                (m, s) => Math.Min(6, Buildings(m, s)) + Math.Min(4, LongestRoad(m, s))),
         };
 
         public static readonly IReadOnlyList<MatchTraitDefinition> Traits = new[]
         {
             new MatchTraitDefinition(MatchTraitId.LuckyDice, "Lucky Dice",
-                "When anyone rolls 2 or 12, or you roll 3 or 11 on your turn, take 1 of the resource you hold least of (random among ties)."),
+                "When anyone rolls 2 or 12, or you roll 3 or 11 on your turn, take 1 random resource."),
             new MatchTraitDefinition(MatchTraitId.HarbourPilot, "Harbour Pilot",
                 "When anyone rolls 2, 3, 11 or 12, each harbour you occupy gives 1 resource (2 with a city): that harbour's resource for 2:1, or random for 3:1."),
             new MatchTraitDefinition(MatchTraitId.ToughHide, "Tough Hide",
-                "Your robbed cities still give 1 resource. Every second 7 gives 1 of your least-held resources. With Sun Kingdom: immune to the robber, but discard half above 6 cards on a 7."),
+                "Your robbed cities still give 1 resource. Every second 7 gives 1 of your least-held resources."),
             new MatchTraitDefinition(MatchTraitId.HeadStart, "Head Start", "Gain 1 of each resource when chosen."),
             new MatchTraitDefinition(MatchTraitId.Granary, "Granary", "A 7 only makes you discard above 8 cards, and every 7 gives you 1 Grain."),
             new MatchTraitDefinition(MatchTraitId.RoadCrew, "Road Crew", "Every 3rd road you build after setup is free (no limit). Setup roads don't count; fish and other free roads do."),
             new MatchTraitDefinition(MatchTraitId.Quartermaster, "Quartermaster", "Development cards cost you no Wool, and the first time you gain Largest Army you take 1 Grain."),
             new MatchTraitDefinition(MatchTraitId.Prospector, "Prospector",
-                "When your own roll gives you nothing (a 7 counts), take 1 random resource from the bank. Once per round."),
+                "When your own roll gives you nothing (a 7 counts), take 1 random resource. From round 6, triggers on anyone's roll too. Once per round."),
         };
 
         public static readonly IReadOnlyList<MatchEventDefinition> Events = new[]
@@ -199,14 +195,13 @@ namespace CatanRoguelike.Core.Match
 
         // ---------- board helpers ----------
 
-        /// <summary>v155 Grand Army: at least one played Knight, plus a second that is played or held.</summary>
-        private static int GrandArmyProgress(MatchController m, int seat)
+        /// <summary>v160 Knighthood: total Knights played or held in hand (any mix).</summary>
+        private static int TotalKnights(MatchController m, int seat)
         {
             var p = m.State.Seats[seat];
-            if (p.KnightsPlayed >= 2) return 2;
-            int held = p.DevCards.Count(c => c == MatchDevCard.Knight) + p.NewDevCards.Count(c => c == MatchDevCard.Knight);
-            if (p.KnightsPlayed == 1) return held > 0 ? 2 : 1;
-            return Math.Min(1, held);
+            return p.KnightsPlayed
+                + p.DevCards.Count(c => c == MatchDevCard.Knight)
+                + p.NewDevCards.Count(c => c == MatchDevCard.Knight);
         }
 
         public static int Buildings(MatchController m, int seat) => m.CountSettlements(seat) + m.CountCities(seat);
@@ -411,7 +406,7 @@ namespace CatanRoguelike.Core.Match
         public static ResourceBundle DevCardCost(CivilizationId civ, MatchTraitId trait, int progress = 0)
         {
             var c = MatchController.DevCardCost;
-            if (civ == CivilizationId.Academy && (progress == 0 || progress == 2)) c.Wheat = Math.Max(0, c.Wheat - 1);
+            if (civ == CivilizationId.Academy && (progress == 1 || progress == 3)) c.Wheat = Math.Max(0, c.Wheat - 1);
             if (trait == MatchTraitId.Quartermaster) c.Set(ResourceType.Sheep, 0);
             return c;
         }

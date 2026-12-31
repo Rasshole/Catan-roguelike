@@ -42,15 +42,15 @@ quests are unchanged.
 
 | Civilization | Single-player | Pass-and-play / online |
 |---|---|---|
-| **The Sea Folk** | Only with Fishermen of Catan: every drawn fish token is 20% one fish, 40% two, 40% three. | Same. |
-| **The Forest Folk** | Every second road built after setup costs 1 less Lumber. | Same. |
-| **Merchant Republic** | First bank trade each day is 3:1 for any resource. With two 3:1 harbours, all bank trades are 2:1. | Same, each turn. |
+| **The Sea Folk** | Only with Fishermen of Catan: every drawn fish token is 50% two fish, 50% three fish (no 1-fish result). | Same. |
+| **The Forest Folk** | Roads and settlements built after setup share one counter; every 3rd costs no Lumber. | Same (cannot combine with Road Crew). |
+| **Merchant Republic** | First bank trade each day is 3:1 for any resource. With 2+ harbours (any type), all bank trades are 2:1. | Same, each turn. |
 | **Steppe Nomads** | The first two settlements after setup cost 1 less Brick. | Same. |
 | **Highland Clans** | The first city costs 1 less Ore. | Same. |
 | **Shepherd Kingdom** | First Wool bank trade each day is 2:1; further Wool trades are 3:1. | Same, each turn. |
-| **The Academy** | Every third night, draw 1 extra card. | The 1st and 3rd development cards bought cost 1 less Grain. |
-| **Northern Raiders** | Up to 3 times per game, when a 7 is rolled, steal 1 random resource from the opponent. | Up to 3 times per game, when you roll a 7, steal from the opponent with the most resource cards. |
-| **Sun Kingdom** | If the robber blocks your city on a matching roll, gain 1 of that resource, once per morning at most. | The same, once per roll at most. With Tough Hide: immune to the robber, but discard half above 6 cards on a 7. |
+| **The Academy** | Every third night, draw 1 extra card. | The 2nd and 4th development cards bought cost 1 less Grain. |
+| **Northern Raiders** | Up to 3 times per game, when a 7 is rolled, steal 1 random resource from the opponent. | Up to 3 times per game, when anyone rolls a 7, steal from the opponent with the most resource cards. |
+| **Sun Kingdom** | If the robber blocks your city on a matching roll, gain 1 of that resource, once per morning at most. | The same, once per roll at most (cannot combine with Tough Hide; robber immunity combo removed). |
 
 Legacy single-player runs without a civilization use the matching ability: Merchant → Merchant Republic,
 Pioneer → Forest Folk, Warlord → Northern Raiders, Architect → Highland Clans.
@@ -67,6 +67,15 @@ Limited-use progress is `LeaderProgress`, which is saved in single-player and ha
   remains 2:1. Failed attempts and trades with other players do not use it. In a batch, each additional card uses the
   normal rate.
 - Default victory target: **12 VP** in all modes; the old boot raises it to 13 for its holder. Selectable targets remain.
+
+### v160 balance
+
+- **Excluded trait combos:** Sun Kingdom is never offered Tough Hide (robber immunity + >6 discard combo removed completely); Forest Folk is never offered Road Crew.
+- **Forest Folk:** roads and settlements built after setup share one counter; every 3rd costs no Lumber.
+- **Academy:** 2nd and 4th development cards cost 1 less Grain (SP unchanged).
+- **Northern Raiders:** triggers on any player's 7 (still max 3 per game).
+- **Sea Folk:** 50% two fish, 50% three fish.
+- **Merchant Republic:** owning 2+ harbours of any type (2:1 or 3:1) makes all bank trades 2:1.
 
 ### v159 balance
 

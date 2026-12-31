@@ -289,7 +289,7 @@ namespace CatanRoguelike.Tests
             var trait = m.State.Seats[1].Trait;
             m.State.Config.PartyRules = true;
             m.State.Seats[1].Trait = MatchTraitId.ToughHide;
-            Assert.IsEmpty(m.PirateVictims(0, sea), "the pirate can't steal from Sun Kingdom with Tough Hide");
+            CollectionAssert.AreEqual(new[] { 1 }, m.PirateVictims(0, sea).ToList(), "v160: Sun Kingdom + Tough Hide combo removed");
             m.State.Seats[1].Trait = trait;
             m.State.Config.PartyRules = party;
             m.State.Seats[1].Civilization = CatanRoguelike.Core.Civilizations.CivilizationId.None;

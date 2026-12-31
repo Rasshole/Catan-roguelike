@@ -347,13 +347,11 @@ namespace CatanRoguelike.Core.Match
             return victims;
         }
 
-        /// <summary>v158: only Sun Kingdom combined with Tough Hide is protected from stealing.</summary>
-        public bool IsStealProtected(int seat) => IsRobberImmune(seat);
+        /// <summary>v160: Sun Kingdom + Tough Hide combo removed; no seat is immune to stealing.</summary>
+        public bool IsStealProtected(int seat) => false;
 
-        /// <summary>v157 combo: Sun Kingdom with Tough Hide ignores the robber completely.</summary>
-        public bool IsRobberImmune(int seat) =>
-            PartyRules && State.Seats[seat].Civilization == CivilizationId.SunKingdom
-            && State.Seats[seat].Trait == MatchTraitId.ToughHide;
+        /// <summary>v160: Sun Kingdom + Tough Hide combo removed; no seat is immune to the robber.</summary>
+        public bool IsRobberImmune(int seat) => false;
 
         /// <summary>Robber and pirate: a seat with cards that is not protected from stealing.</summary>
         private bool CanBeRobbed(int s) =>
@@ -375,22 +373,20 @@ namespace CatanRoguelike.Core.Match
             const int generic = 3;
             // v142 Harbour Tariff decree: the harbours are closed today.
             bool closed = State.ActiveDecree == MatchDecreeId.PortsThreeToOne;
-            int genericOwned = 0;
+            int portsOwned = 0;
             foreach (var port in State.Ports)
             {
                 if (closed)
                     break;
                 if (!PortAccess.PlayerControlsPort(State.Board, owner, port))
                     continue;
+                portsOwned++;
                 if (port.SpecificResource == give)
                     best = Math.Min(best, 2);
                 if (port.IsGeneric)
-                {
-                    genericOwned++;
                     best = Math.Min(best, generic);
-                }
             }
-            if (s.Civilization == CivilizationId.MerchantRepublic && genericOwned >= 2)
+            if (s.Civilization == CivilizationId.MerchantRepublic && portsOwned >= 2)
                 best = Math.Min(best, 2);
 
             return best;
@@ -460,24 +456,20 @@ namespace CatanRoguelike.Core.Match
         private void RecordLeaderBuild(MatchSeatState s, LeaderBuild kind)
         {
             var c = s.Civilization;
-            if ((kind == LeaderBuild.Road && c == CivilizationId.ForestFolk)
+            if (((kind == LeaderBuild.Road || kind == LeaderBuild.Settlement) && c == CivilizationId.ForestFolk)
                 || (kind == LeaderBuild.Settlement && c == CivilizationId.SteppeNomads)
                 || (kind == LeaderBuild.City && c == CivilizationId.HighlandClans)
                 || (kind == LeaderBuild.DevCard && c == CivilizationId.Academy))
                 s.LeaderProgress++;
         }
 
-        /// <summary>v159: hand size above which a 7 forces a discard (Sun Kingdom + Tough Hide combo lowers it to 6; Granary raises normal limit to 8).</summary>
-        public int DiscardLimitFor(int seat)
-        {
-            if (IsRobberImmune(seat))
-                return 6;
-            return DiscardLimit + State.Seats[seat].Trait switch
+        /// <summary>v160: hand size above which a 7 forces a discard (Granary raises normal limit to 8).</summary>
+        public int DiscardLimitFor(int seat) =>
+            DiscardLimit + State.Seats[seat].Trait switch
             {
                 MatchTraitId.Granary => 1,
                 _ => 0,
             };
-        }
 
         /// <summary>v136: cards owed on a 7 (0 = none).</summary>
         public int DiscardOwed(int seat)
@@ -821,6 +813,7 @@ namespace CatanRoguelike.Core.Match
             var card = State.DevDeck[State.DevDeck.Count - 1];
             State.DevDeck.RemoveAt(State.DevDeck.Count - 1);
             State.Current.NewDevCards.Add(card);
+            State.Current.DevCardsBought++;
             RecordLeaderBuild(State.Current, LeaderBuild.DevCard);
             AppendLog($"{State.Current.Name} bought a development card.");
             AfterBuild();

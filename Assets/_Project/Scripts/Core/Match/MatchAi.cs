@@ -471,9 +471,9 @@ namespace CatanRoguelike.Core.Match
                 if (match.PartyRules && state.Seats[seat].Trait == MatchTraitId.HarbourPilot
                     && !PortAccess.PlayerControlsPort(state.Board, owner, port))
                     score += 6;
-                // v159 Merchant Republic: owning 2+ 3:1 harbours unlocks 2:1 on all bank trades.
+                // v160 Merchant Republic: owning 2+ harbours (any type) unlocks 2:1 on all bank trades.
                 if (match.PartyRules && state.Seats[seat].Civilization == CatanRoguelike.Core.Civilizations.CivilizationId.MerchantRepublic
-                    && port.IsGeneric && !PortAccess.PlayerControlsPort(state.Board, owner, port))
+                    && !PortAccess.PlayerControlsPort(state.Board, owner, port))
                     score += 8;
             }
 
@@ -594,7 +594,7 @@ namespace CatanRoguelike.Core.Match
         private static bool IsBoardQuest(MatchQuestId id) =>
             id is MatchQuestId.Diverse or MatchQuestId.Breadbasket or MatchQuestId.OreBaron or MatchQuestId.OreEmpire
                 or MatchQuestId.Harbourmaster or MatchQuestId.TwinHarbours or MatchQuestId.Expansion
-                or MatchQuestId.TownPlanner or MatchQuestId.Metropolis or MatchQuestId.Sprawl;
+                or MatchQuestId.TownPlanner or MatchQuestId.Metropolis;
 
         /// <summary>v159: build extra roads when pursuing a road-based quest (Five Harvests no longer requires roads).</summary>
         public static bool WantsQuestRoads(MatchController match, int seat)
@@ -605,9 +605,8 @@ namespace CatanRoguelike.Core.Match
             return me.Quest switch
             {
                 MatchQuestId.RoadBuilder => MatchPartyLibrary.LongestRoad(match, seat) < 5,
-                MatchQuestId.Highway => match.CountRoads(seat) + match.CountShips(seat) < 6,
+                MatchQuestId.Highway => match.CountRoads(seat) + match.CountShips(seat) < 8,
                 MatchQuestId.TwinHarbours => MatchPartyLibrary.LongestRoad(match, seat) < 4,
-                MatchQuestId.Sprawl => MatchPartyLibrary.LongestRoad(match, seat) < 4,
                 _ => false
             };
         }

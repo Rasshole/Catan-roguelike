@@ -138,6 +138,8 @@ namespace CatanRoguelike.Core.Match
         public bool QuestDone { get; set; }
         /// <summary>Completed player-to-player trades (either side).</summary>
         public int PlayerTrades { get; set; }
+        /// <summary>v160: total development cards bought (with resources or fish), for the Card Collector quest.</summary>
+        public int DevCardsBought { get; set; }
         public int BankTradesThisTurn { get; set; }
         /// <summary>v159: Wool bank trades made this turn (Shepherd Kingdom: 1st is 2:1, further are 3:1).</summary>
         public int WoolBankTradesThisTurn { get; set; }
@@ -375,7 +377,7 @@ namespace CatanRoguelike.Core.Match
                     .Append(':').Append(SevensRolled).Append('|');
                 foreach (var s in Seats)
                     sb.Append($"Q{s.Index}:{(int)s.Civilization},L{s.LeaderProgress},{(int)s.Quest},{(int)s.Trait},{(s.QuestDone ? 1 : 0)},"
-                              + $"{s.PlayerTrades},{s.BankTradesThisTurn},W{s.WoolBankTradesThisTurn},Q{(s.QuartermasterArmyGrainTaken ? 1 : 0)},{s.ProspectorRound},{(s.HasTakenFirstTurn ? 1 : 0)},{(s.HeadStartCardSkipped ? 1 : 0)},{s.HarbourPilotPicks},R{s.RoadCrewProgress},"
+                              + $"{s.PlayerTrades},D{s.DevCardsBought},{s.BankTradesThisTurn},W{s.WoolBankTradesThisTurn},Q{(s.QuartermasterArmyGrainTaken ? 1 : 0)},{s.ProspectorRound},{(s.HasTakenFirstTurn ? 1 : 0)},{(s.HeadStartCardSkipped ? 1 : 0)},{s.HarbourPilotPicks},R{s.RoadCrewProgress},"
                               + $"{string.Join(".", s.CivOffer.Select(c => (int)c))}/{string.Join(".", s.QuestOffer.Select(c => (int)c))}/"
                               + $"{string.Join(".", s.TraitOffer.Select(c => (int)c))};");
                 AppendShenanigans(sb);

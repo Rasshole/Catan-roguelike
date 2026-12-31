@@ -7,11 +7,11 @@ namespace CatanRoguelike.Core.Civilizations
     {
         public static string Describe(CivilizationId civ, bool singlePlayer = false) => civ switch
         {
-            CivilizationId.SeaFolk => "Your fish tokens: 20% one, 40% two, 40% three fish.",
-            CivilizationId.ForestFolk => "Every second road you build after setup costs 1 less Lumber.",
+            CivilizationId.SeaFolk => "Your fish tokens: 50% two fish, 50% three fish.",
+            CivilizationId.ForestFolk => "Every 3rd road or settlement you build after setup costs no Lumber.",
             CivilizationId.MerchantRepublic => singlePlayer
-                ? "First bank trade each day is 3:1 for any resource. With two 3:1 harbours, all bank trades are 2:1."
-                : "First bank trade each turn is 3:1 for any resource. With two 3:1 harbours, all bank trades are 2:1.",
+                ? "First bank trade each day is 3:1 for any resource. With 2 or more harbours, all bank trades are 2:1."
+                : "First bank trade each turn is 3:1 for any resource. With 2 or more harbours, all bank trades are 2:1.",
             CivilizationId.SteppeNomads => "The first two settlements you build after setup cost 1 less Brick.",
             CivilizationId.HighlandClans => "Your first city costs 1 less Ore.",
             CivilizationId.ShepherdKingdom => singlePlayer
@@ -19,13 +19,13 @@ namespace CatanRoguelike.Core.Civilizations
                 : "First Wool bank trade each turn is 2:1; further Wool trades are 3:1.",
             CivilizationId.Academy => singlePlayer
                 ? "Every third night, draw 1 extra card."
-                : "Your 1st and 3rd development cards cost 1 less Grain.",
+                : "Your 2nd and 4th development cards cost 1 less Grain.",
             CivilizationId.NorthernRaiders => singlePlayer
                 ? "Up to 3 times per game: when a 7 is rolled, steal 1 random resource from your opponent."
-                : "Up to 3 times per game: when you roll a 7, steal 1 random resource from the opponent with the most resource cards.",
+                : "Up to 3 times per game: when anyone rolls a 7, steal 1 random resource from the opponent with the most resource cards.",
             CivilizationId.SunKingdom => singlePlayer
                 ? "If the robber blocks your city on a matching roll, gain 1 of that resource (once per morning at most)."
-                : "If the robber blocks your city on a matching roll, gain 1 of that resource (once per roll). With Tough Hide: immune to the robber, but discard half above 6 cards on a 7.",
+                : "If the robber blocks your city on a matching roll, gain 1 of that resource (once per roll).",
             _ => ""
         };
 
@@ -44,17 +44,18 @@ namespace CatanRoguelike.Core.Civilizations
 
         private static int Less(int n) => Math.Max(0, n - 1);
 
-        /// <summary>Discount for the next road. <paramref name="progress"/> counts roads built after setup.</summary>
+        /// <summary>Discount for the next road. <paramref name="progress"/> counts roads+settlements after setup for Forest Folk.</summary>
         public static ResourceBundle Road(CivilizationId civ, int progress, ResourceBundle c)
         {
-            if (progress % 2 != 1)
-                return c;
-            if (civ == CivilizationId.ForestFolk) c.Wood = Less(c.Wood);
+            if (civ == CivilizationId.ForestFolk && progress % 3 == 2)
+                c.Wood = 0;
             return c;
         }
 
         public static ResourceBundle Settlement(CivilizationId civ, int progress, ResourceBundle c)
         {
+            if (civ == CivilizationId.ForestFolk && progress % 3 == 2)
+                c.Wood = 0;
             if (civ == CivilizationId.SteppeNomads && progress < 2)
                 c.Brick = Less(c.Brick);
             return c;

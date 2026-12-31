@@ -17,6 +17,13 @@ namespace CatanRoguelike.Core.Match
     {
         /// <summary>v159: traits are chosen at the start of round 3 (State.Round == 2, display Round 3).</summary>
         public const int TraitPickRound = 2;
+        /// <summary>v160: from round 6 (State.Round >= 5), Prospector also triggers on other players' rolls.</summary>
+        public const int ProspectorAnyTurnRound = 5;
+
+        /// <summary>v160: Sun Kingdom cannot pair with Tough Hide, and Forest Folk cannot pair with Road Crew.</summary>
+        public static bool IsTraitAllowedFor(CivilizationId civ, MatchTraitId trait) =>
+            !(civ == CivilizationId.SunKingdom && trait == MatchTraitId.ToughHide)
+            && !(civ == CivilizationId.ForestFolk && trait == MatchTraitId.RoadCrew);
 
         private bool _questsRevealed;
 
@@ -256,9 +263,15 @@ namespace CatanRoguelike.Core.Match
         private void DealTraitOffer(MatchSeatState seat)
         {
             seat.TraitOffer.Clear();
-            int n = System.Math.Min(MatchPartyLibrary.TraitOfferSize, State.TraitDeck.Count);
-            seat.TraitOffer.AddRange(State.TraitDeck.Take(n));
-            State.TraitDeck.RemoveRange(0, n);
+            for (int i = 0; i < State.TraitDeck.Count && seat.TraitOffer.Count < MatchPartyLibrary.TraitOfferSize; i++)
+            {
+                var t = State.TraitDeck[i];
+                if (!IsTraitAllowedFor(seat.Civilization, t))
+                    continue;
+                seat.TraitOffer.Add(t);
+                State.TraitDeck.RemoveAt(i);
+                i--;
+            }
         }
 
         private MatchCommandResult PickTrait(MatchCommand c)
@@ -267,7 +280,7 @@ namespace CatanRoguelike.Core.Match
                 return MatchCommandResult.Rejected("Not picking traits now.");
             var seat = State.Seats[c.Seat];
             var trait = (MatchTraitId)c.Pick;
-            if (!seat.TraitOffer.Contains(trait))
+            if (!seat.TraitOffer.Contains(trait) || !IsTraitAllowedFor(seat.Civilization, trait))
                 return MatchCommandResult.Rejected("Pick one of the offered traits.");
             seat.Trait = trait;
             State.TraitDeck.AddRange(seat.TraitOffer.Where(t => t != trait));
@@ -321,8 +334,9 @@ namespace CatanRoguelike.Core.Match
                     Give(seat, r, 1);
                     AppendLog($"{seat.Name}'s Tough Hide finds 1 {r}.");
                 }
-                // v144: a 7 produces nothing, so the roller's own 7 counts as "your roll gave you nothing".
-                if (seat.Trait == MatchTraitId.Prospector && own && seat.ProspectorRound != State.Round)
+                // v160: a 7 produces nothing; Prospector triggers on own turn, and from round 6 on anyone's roll (once/round).
+                bool prospectorEligible = own || State.Round >= ProspectorAnyTurnRound;
+                if (seat.Trait == MatchTraitId.Prospector && prospectorEligible && seat.ProspectorRound != State.Round)
                 {
                     Give(seat, RandomTraitResource(), 1);
                     seat.ProspectorRound = State.Round;
@@ -333,7 +347,7 @@ namespace CatanRoguelike.Core.Match
                     {
                         var target = State.Seats.Where(o => o.Index != seat.Index && o.CardCount > 0 && !IsStealProtected(o.Index))
                             .OrderByDescending(o => o.CardCount).ThenBy(o => o.Index).FirstOrDefault();
-                        if (target != null && own && seat.LeaderProgress < 3)
+                        if (target != null && seat.LeaderProgress < 3)
                         {
                             TakeRandom(target, seat);
                             seat.LeaderProgress++;
@@ -352,10 +366,11 @@ namespace CatanRoguelike.Core.Match
             {
                 bool own = seat.Index == State.CurrentSeat;
                 if (seat.Trait == MatchTraitId.LuckyDice && LuckyDiceTriggers(roll, own))
-                    Give(seat, LeastHeldRandom(seat.Hand, State.PartyRng), 1);
+                    Give(seat, RandomTraitResource(), 1);
                 if (seat.Trait == MatchTraitId.HarbourPilot && (roll == 2 || roll == 3 || roll == 11 || roll == 12))
                     PayHarbourPilot(seat);
-                if (seat.Trait == MatchTraitId.Prospector && own && gained[seat.Index].Total == 0 && seat.ProspectorRound != State.Round)
+                bool prospectorEligible = own || State.Round >= ProspectorAnyTurnRound;
+                if (seat.Trait == MatchTraitId.Prospector && prospectorEligible && gained[seat.Index].Total == 0 && seat.ProspectorRound != State.Round)
                 {
                     Give(seat, RandomTraitResource(), 1);
                     seat.ProspectorRound = State.Round;

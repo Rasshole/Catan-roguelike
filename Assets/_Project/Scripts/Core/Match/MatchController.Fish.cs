@@ -375,6 +375,7 @@ namespace CatanRoguelike.Core.Match
                     var card = State.DevDeck[State.DevDeck.Count - 1];
                     State.DevDeck.RemoveAt(State.DevDeck.Count - 1);
                     seat.NewDevCards.Add(card);
+                    seat.DevCardsBought++;
                     AppendLog($"{seat.Name} paid {cost} fish for a development card.");
                     AfterBuild();
                     break;
