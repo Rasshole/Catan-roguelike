@@ -244,10 +244,10 @@ namespace CatanRoguelike.Tests
         {
             var s = Game(CivilizationId.NorthernRaiders).State;
             s.PlayerInventory = ResourceBundle.Zero;
-            s.AiInventory = new ResourceBundle { Wheat = 5 };
+            s.AiInventory = new ResourceBundle { Wheat = 6 };
             for (int i = 0; i < 5; i++)
                 CivilizationRules.OnSevenRolled(s, new Random(i));
-            Assert.AreEqual(4, s.PlayerInventory.Wheat, "v161: up to 4 raids per run");
+            Assert.AreEqual(5, s.PlayerInventory.Wheat, "v163: up to 5 raids per run");
             Assert.AreEqual(1, s.AiInventory.Wheat);
             Assert.AreEqual(1, ModifierService.GetKnightStealAmount(s, PlayerId.Human));
         }

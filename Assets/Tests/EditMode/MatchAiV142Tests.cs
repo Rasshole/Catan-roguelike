@@ -775,7 +775,7 @@ namespace CatanRoguelike.Tests
             Settle(m, me, ResourceType.Stone, BuildingType.Settlement, ResourceType.Sheep);
             Assert.IsFalse(Done(m, me), "two ore without a wool hex is not enough");
             Settle(m, me, ResourceType.Sheep);
-            Assert.IsTrue(Done(m, me));
+            Assert.IsFalse(Done(m, me), "v163: Development Expert also needs a city touching Ore, Grain and Wool");
         }
 
         /// <summary>Puts a building of seat on a free corner (optionally one touching <paramref name="touching"/>) not already counted.</summary>
@@ -847,18 +847,26 @@ namespace CatanRoguelike.Tests
             Assert.IsFalse(Done(m, me), "3 buildings alone");
             var fourth = Place(m, me, BuildingType.Settlement);
             var fifth = Place(m, me, BuildingType.Settlement);
-            Assert.IsFalse(Done(m, me), "2 cities + 3 settlements is not enough in v160");
+            Assert.IsFalse(Done(m, me), "2 cities + 3 settlements is not enough in v163");
             Assert.Greater(MatchAi.QuestBuildGain(m, me, fourth, BuildingType.City), 0, "the AI values the 3rd city");
             m.State.Board.VertexBuildings[fourth] = (BuildingType.City, owner);
-            Assert.IsTrue(Done(m, me), "v160: 3 cities + 2 other buildings");
-            Assert.AreEqual(5, MatchPartyLibrary.Buildings(m, me));
+            Assert.IsTrue(Done(m, me), "v163: 3 cities and 1 settlement");
+            Assert.GreaterOrEqual(MatchPartyLibrary.Buildings(m, me), 4);
             Assert.IsTrue(m.State.Board.VertexBuildings.ContainsKey(fifth));
         }
 
         [Test]
         public void FiveHarvests_NeedsOneConnectedRoadNetwork()
         {
-            var m = QuestBoard(MatchQuestId.Diverse, out int me);
+            var cfg = MatchConfig.Create(3, 0, 11, partyRules: true);
+            cfg.Fishermen = true;
+            var m = new MatchController(cfg);
+            while (m.IsSetup || m.State.IsPicking)
+                Assert.IsTrue(m.Apply(MatchAi.ChooseCommand(m)).Ok);
+            int me = 0;
+            m.State.Seats[0].Quest = MatchQuestId.Diverse;
+            m.State.Board.VertexBuildings.Clear();
+            m.State.Board.Roads.Clear();
             var board = m.State.Board;
             var owner = m.State.Seats[me].Owner;
             var spots = new List<Vertex>();
@@ -866,15 +874,10 @@ namespace CatanRoguelike.Tests
                 if (MatchPartyLibrary.Bordered(m, me, r) == 0)
                     spots.Add(Settle(m, me, r));
             Assert.AreEqual(5, MatchPartyLibrary.DistinctResources(m, me));
-            var savedPorts = m.State.Ports.ToList();
-            m.State.Ports.RemoveAll(p => p.IsGeneric && PortAccess.PlayerControlsPort(board, owner, p));
-            Assert.IsFalse(Done(m, me), "v159: all five bordered without a 3:1 harbour is not done");
-            m.State.Ports.Clear();
-            m.State.Ports.AddRange(savedPorts);
-            var genericPort = m.State.Ports.First(p => p.IsGeneric);
-            var portV = PortAccess.ServedVertices(board, genericPort)[0];
-            board.VertexBuildings[portV] = (BuildingType.Settlement, owner);
-            Assert.IsTrue(Done(m, me), "v159: all five bordered plus a 3:1 harbour completes Five Harvests without roads");
+            Assert.IsFalse(Done(m, me), "v163: all five bordered without a fish tile is not done");
+            var fish = m.LakeCorners().First(v => !board.VertexBuildings.ContainsKey(v));
+            board.VertexBuildings[fish] = (BuildingType.Settlement, owner);
+            Assert.IsTrue(Done(m, me), "v163: all five bordered plus a fish/lake building completes Six Harvests");
             return;
 
             // Join every building to the first one with own roads (shortest paths over land corners).

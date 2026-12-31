@@ -315,8 +315,8 @@ namespace CatanRoguelike.Tests
             state.AiInventory = new ResourceBundle { Wheat = 5 };
             for (int i = 0; i < 5; i++)
                 CivilizationRules.OnSevenRolled(state, new Random(1));
-            Assert.AreEqual(1, state.AiInventory.Wheat, "up to four raids per game (v161)");
-            Assert.AreEqual(4, state.PlayerInventory.Wheat);
+            Assert.AreEqual(0, state.AiInventory.Wheat, "up to five raids per game (v163)");
+            Assert.AreEqual(5, state.PlayerInventory.Wheat);
 
             var broke = CreateState(CivilizationId.NorthernRaiders);
             Assert.That(CivilizationRules.OnSevenRolled(broke, new Random(1)), Does.Contain("nothing"));

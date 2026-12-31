@@ -42,15 +42,15 @@ quests are unchanged.
 
 | Civilization | Single-player | Pass-and-play / online |
 |---|---|---|
-| **The Sea Folk** | Only with Fishermen of Catan: every drawn fish token is 20% one fish, 45% two, 35% three (no extra token). | Same. |
-| **The Forest Folk** | Every 3rd road after setup costs no Lumber (roads only). At 10 roads (incl. setup), first Lumber bank trade each day is 2:1. | Same (each turn; cannot combine with Road Crew). |
-| **Merchant Republic** | Days 1–6: first bank trade is 3:1. From day 7: first trade is 2:1, further trades 3:1. | Same (rounds 1–6 / from round 7). |
+| **The Sea Folk** | Only with Fishermen of Catan: every drawn fish token is 25% one fish, 40% two, 35% three (no extra token). | Same. |
+| **The Forest Folk** | Every 3rd road after setup costs no Lumber (roads only). At 9 roads (incl. setup), first Lumber bank trade each day is 2:1. | Same (each turn; cannot combine with Road Crew). |
+| **Merchant Republic** | Days 1–7: first bank trade is 3:1. From day 8: first trade is 2:1, further trades 3:1. | Same (rounds 1–7 / from round 8). |
 | **Steppe Nomads** | The first two settlements after setup cost 1 less Brick. | Same. |
 | **Highland Clans** | The first 2 cities cost 1 less Ore. | Same. |
 | **Shepherd Kingdom** | First Wool bank trade each day is 2:1; further Wool trades are 3:1. | Same, each turn. |
 | **The Academy** | Every third night, draw 1 extra card. | The 2nd and 4th development cards bought cost 1 less Grain. |
-| **Northern Raiders** | Up to 4 times per game, when a 7 is rolled, steal 1 random resource from the opponent. | Up to 4 times per game, when anyone rolls a 7, steal from the opponent with the most resource cards. |
-| **Sun Kingdom** | If the robber blocks your city on a matching roll, gain 1 of that resource, once per morning at most. | The same, once per roll at most (cannot combine with Tough Hide; robber immunity combo removed). |
+| **Northern Raiders** | Up to 5 times per game, when a 7 is rolled, steal 1 random resource from the opponent. | Up to 5 times per game, when anyone rolls a 7, steal from the opponent with the most resource cards. |
+| **Sun Kingdom** | If the robber blocks your city on a matching roll, gain 1 of that resource, once per morning at most. Nobody can steal from this player when a 7 is rolled. | The same, once per roll at most (cannot combine with Tough Hide; robber immunity combo removed). Knights, pirate and fish steals still work. |
 
 Legacy single-player runs without a civilization use the matching ability: Merchant → Merchant Republic,
 Pioneer → Forest Folk, Warlord → Northern Raiders, Architect → Highland Clans.

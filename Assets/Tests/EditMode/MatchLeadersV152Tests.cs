@@ -299,7 +299,7 @@ namespace CatanRoguelike.Tests
             int other = (seat + 1) % 3;
             foreach (var s in m.State.Seats)
                 s.Hand = ResourceBundle.Zero;
-            m.State.Seats[other].Hand = new ResourceBundle { Wheat = 5 };
+            m.State.Seats[other].Hand = new ResourceBundle { Wheat = 6 };
 
             m.State.CurrentSeat = other;
             Roll(m, 7);
@@ -307,7 +307,7 @@ namespace CatanRoguelike.Tests
             m.State.CurrentSeat = seat;
             for (int i = 0; i < 5; i++)
                 Roll(m, 7);
-            Assert.AreEqual(4, m.State.Seats[seat].Hand.Wheat, "v161: up to 4 raids per game");
+            Assert.AreEqual(5, m.State.Seats[seat].Hand.Wheat, "v163: up to 5 raids per game");
             Assert.AreEqual(1, m.State.Seats[other].Hand.Wheat);
         }
 

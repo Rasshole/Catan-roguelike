@@ -123,31 +123,32 @@ namespace CatanRoguelike.Core.Match
 
         public static readonly IReadOnlyList<MatchQuestDefinition> Quests = new[]
         {
-            new MatchQuestDefinition(MatchQuestId.Harbourmaster, "Sea Master", "Have 3 VP of buildings on water (settlement 1, city 2; coast, harbour, lake or fish).", 1, 3,
-                (m, s) => WaterBuildingPoints(m, s)),
-            new MatchQuestDefinition(MatchQuestId.RoadBuilder, "Highway", "Build a continuous road of 6 or more.", 1, 6,
+            new MatchQuestDefinition(MatchQuestId.Harbourmaster, "Sea Master", "Have 3 settlements or cities on water (coast, harbour, lake or fish).", 1, 3,
+                (m, s) => WaterBuildingCount(m, s)),
+            new MatchQuestDefinition(MatchQuestId.RoadBuilder, "Highway", "Build a continuous road of 5 or more.", 1, 5,
                 (m, s) => LongestRoad(m, s)),
             new MatchQuestDefinition(MatchQuestId.Knighthood, "Knighthood", "Have 2 Knights (in hand or played).", 1, 2,
                 (m, s) => TotalKnights(m, s)),
             new MatchQuestDefinition(MatchQuestId.Expansion, "Expansion", "Own 6 settlements or cities.", 1, 6,
                 (m, s) => Buildings(m, s)),
-            new MatchQuestDefinition(MatchQuestId.OreBaron, "Development Expert", "Border 5 distinct hexes that produce Ore, Grain or Wool (any mix).", 1, 5,
+            new MatchQuestDefinition(MatchQuestId.OreBaron, "Development Expert",
+                "Border 5 distinct hexes that produce Ore, Grain or Wool (any mix), and have one city that touches Ore, Grain and Wool.", 1, 6,
                 (m, s) => DevExpertProgress(m, s),
                 (m, s) => Bordered(m, s, ResourceType.Stone) + Bordered(m, s, ResourceType.Wheat) + Bordered(m, s, ResourceType.Sheep) >= 1),
             new MatchQuestDefinition(MatchQuestId.Breadbasket, "Breadbasket", "Border 2 different Grain hexes and a Brick hex.", 1, 3,
                 (m, s) => Math.Min(2, Bordered(m, s, ResourceType.Wheat)) + Math.Min(1, Bordered(m, s, ResourceType.Brick)), (m, s) => Bordered(m, s, ResourceType.Wheat) >= 1),
-            new MatchQuestDefinition(MatchQuestId.Diverse, "Five Harvests",
-                "Border all five resources and own a building on a fish/lake spot or a 3:1 harbour.", 1, 6,
-                (m, s) => DistinctResources(m, s) + (OwnsGenericHarbour(m, s) > 0 || OwnsFishBuilding(m, s) > 0 ? 1 : 0)),
+            new MatchQuestDefinition(MatchQuestId.Diverse, "Six Harvests",
+                "Border all five resources and own a building on a fish tile (lake or coastal fish ground).", 1, 6,
+                (m, s) => DistinctResources(m, s) + OwnsFishBuilding(m, s)),
             new MatchQuestDefinition(MatchQuestId.Trader, "Trader", "Complete 7 trades with other players.", 1, 7,
                 (m, s) => m.State.Seats[s].PlayerTrades),
 
-            new MatchQuestDefinition(MatchQuestId.TwinHarbours, "Harbour Road", "Own a harbour building connected by your roads or ships to another of your settlements or cities.", 1, 2,
-                (m, s) => HarbourConnectedToBuilding(m, s), (m, s) => HarbourWithin(m, s, 3)),
-            new MatchQuestDefinition(MatchQuestId.GrandArmy, "Card Collector", "Buy 3 development cards (with resources or fish).", 1, 3,
+            new MatchQuestDefinition(MatchQuestId.TwinHarbours, "Harbour VP", "Have 2 VP of buildings on harbours (settlement 1, city 2).", 1, 2,
+                (m, s) => HarbourBuildingPoints(m, s), (m, s) => HarbourWithin(m, s, 3)),
+            new MatchQuestDefinition(MatchQuestId.GrandArmy, "Card Collector", "Buy 4 development cards (with resources or fish).", 1, 4,
                 (m, s) => m.State.Seats[s].DevCardsBought),
-            new MatchQuestDefinition(MatchQuestId.Metropolis, "Metropolis", "Own 3 cities.", 1, 3,
-                (m, s) => m.CountCities(s)),
+            new MatchQuestDefinition(MatchQuestId.Metropolis, "Metropolis", "Own 3 cities and 1 settlement.", 1, 4,
+                (m, s) => Math.Min(3, m.CountCities(s)) + Math.Min(1, m.CountSettlements(s))),
             new MatchQuestDefinition(MatchQuestId.Highway, "Road Builder", "Own 8 roads or ships (need not be continuous).", 1, 8,
                 (m, s) => m.CountRoads(s) + m.CountShips(s)),
             new MatchQuestDefinition(MatchQuestId.OreEmpire, "Ore Empire",
@@ -166,7 +167,8 @@ namespace CatanRoguelike.Core.Match
             new MatchTraitDefinition(MatchTraitId.HeadStart, "Head Start", "Gain 1 of each resource when chosen."),
             new MatchTraitDefinition(MatchTraitId.Granary, "Granary", "A 7 only makes you discard above 8 cards, and every 7 gives you 1 Grain."),
             new MatchTraitDefinition(MatchTraitId.RoadCrew, "Road Crew", "Every 3rd road you build after setup is free (no limit). Setup roads don't count; fish and other free roads do."),
-            new MatchTraitDefinition(MatchTraitId.Quartermaster, "Quartermaster", "Development cards cost you no Wool, and your 1st and 3rd Knights played each give 1 Grain."),
+            new MatchTraitDefinition(MatchTraitId.Quartermaster, "Quartermaster",
+                "Development cards cost you no Wool. The first Knight you play gives 1 Grain (once per game). If you already played a Knight when you take this trait, you get the Grain immediately."),
             new MatchTraitDefinition(MatchTraitId.Prospector, "Prospector",
                 "When your own roll gives you nothing (a 7 counts), take 1 random resource. From round 7, triggers on anyone's roll too. Once per round."),
         };
@@ -214,7 +216,23 @@ namespace CatanRoguelike.Core.Match
             return m.State.Ports.Count(p => PortAccess.PlayerControlsPort(m.State.Board, owner, p));
         }
 
-        /// <summary>v162 Sea Master: VP of buildings on water (settlement 1, city 2; coast, harbour, lake or fish).</summary>
+        /// <summary>v163 Sea Master: number of settlements and cities on water (coast, harbour, lake or fish).</summary>
+        public static int WaterBuildingCount(MatchController m, int seat)
+        {
+            var owner = MatchSeats.ToPlayerId(seat);
+            var board = m.State.Board;
+            int n = 0;
+            foreach (var kv in board.VertexBuildings)
+            {
+                if (kv.Value.owner != owner || kv.Value.type == BuildingType.None)
+                    continue;
+                if (IsWaterVertex(m, VertexGraph.Canonicalize(kv.Key)))
+                    n++;
+            }
+            return n;
+        }
+
+        /// <summary>v162 Sea Master helper kept for callers that still want VP on water.</summary>
         public static int WaterBuildingPoints(MatchController m, int seat)
         {
             var owner = MatchSeats.ToPlayerId(seat);
@@ -227,6 +245,22 @@ namespace CatanRoguelike.Core.Match
                 var v = VertexGraph.Canonicalize(kv.Key);
                 if (IsWaterVertex(m, v))
                     pts += kv.Value.type == BuildingType.City ? 2 : 1;
+            }
+            return pts;
+        }
+
+        /// <summary>v163 Harbour VP: VP of buildings on harbours (settlement 1, city 2).</summary>
+        public static int HarbourBuildingPoints(MatchController m, int seat)
+        {
+            var owner = MatchSeats.ToPlayerId(seat);
+            int pts = 0;
+            foreach (var kv in m.State.Board.VertexBuildings)
+            {
+                if (kv.Value.owner != owner || kv.Value.type == BuildingType.None)
+                    continue;
+                if (!m.IsPortVertex(VertexGraph.Canonicalize(kv.Key)))
+                    continue;
+                pts += kv.Value.type == BuildingType.City ? 2 : 1;
             }
             return pts;
         }
@@ -315,9 +349,33 @@ namespace CatanRoguelike.Core.Match
             return false;
         }
 
-        /// <summary>v162 Development Expert: border 5 distinct hexes that produce Ore, Grain or Wool (any mix).</summary>
+        /// <summary>v163 Development Expert: 5 distinct Ore/Grain/Wool hexes, plus 1 if a city touches all three.</summary>
         public static int DevExpertProgress(MatchController m, int seat) =>
-            Bordered(m, seat, ResourceType.Stone) + Bordered(m, seat, ResourceType.Wheat) + Bordered(m, seat, ResourceType.Sheep);
+            Math.Min(5, Bordered(m, seat, ResourceType.Stone) + Bordered(m, seat, ResourceType.Wheat) + Bordered(m, seat, ResourceType.Sheep))
+            + (CityTouchesOreGrainWool(m, seat) ? 1 : 0);
+
+        /// <summary>v163: true when one of the seat's cities touches at least one Ore, one Grain and one Wool hex.</summary>
+        public static bool CityTouchesOreGrainWool(MatchController m, int seat)
+        {
+            var owner = MatchSeats.ToPlayerId(seat);
+            foreach (var kv in m.State.Board.VertexBuildings)
+            {
+                if (kv.Value.owner != owner || kv.Value.type != BuildingType.City)
+                    continue;
+                bool ore = false, grain = false, wool = false;
+                foreach (var hex in VertexGraph.GetHexesForVertex(kv.Key))
+                {
+                    if (!m.State.Board.TryGetTile(hex, out var t) || t.IsDesert)
+                        continue;
+                    if (t.Resource == ResourceType.Stone) ore = true;
+                    else if (t.Resource == ResourceType.Wheat) grain = true;
+                    else if (t.Resource == ResourceType.Sheep) wool = true;
+                }
+                if (ore && grain && wool)
+                    return true;
+            }
+            return false;
+        }
 
         /// <summary>v162: compact visual counter badge for counting leader abilities (null if none).</summary>
         public static (string text, bool ready)? LeaderCounterBadge(MatchSeatState s, int roads = -1)
@@ -326,11 +384,11 @@ namespace CatanRoguelike.Core.Match
             int p = s.LeaderProgress;
             return s.Civilization switch
             {
-                CivilizationId.ForestFolk => roads >= 10
+                CivilizationId.ForestFolk => roads >= 9
                     ? ($"{p % 3}/3 · 2:1", p % 3 == 2 || s.WoodBankTradesThisTurn == 0)
-                    : (roads >= 0 ? ($"{p % 3}/3 · {roads}/10", p % 3 == 2) : ($"{p % 3}/3", p % 3 == 2)),
+                    : (roads >= 0 ? ($"{p % 3}/3 · {roads}/9", p % 3 == 2) : ($"{p % 3}/3", p % 3 == 2)),
                 CivilizationId.Academy => p >= 4 ? ("4/4", false) : ($"{p}/4", p == 1 || p == 3),
-                CivilizationId.NorthernRaiders => ($"{Math.Max(0, 4 - p)}/4", p < 4),
+                CivilizationId.NorthernRaiders => ($"{Math.Max(0, 5 - p)}/5", p < 5),
                 CivilizationId.SteppeNomads => ($"{Math.Min(p, 2)}/2", p < 2),
                 CivilizationId.HighlandClans => ($"{Math.Min(p, 2)}/2", p < 2),
                 _ => null
@@ -345,11 +403,11 @@ namespace CatanRoguelike.Core.Match
             return s.Civilization switch
             {
                 CivilizationId.ForestFolk => (p % 3 == 2 ? "2/3 · NEXT ROAD NO WOOD!" : $"{p % 3}/3 · NO WOOD AT 3/3")
-                    + (roads >= 10
-                        ? (s.WoodBankTradesThisTurn == 0 ? " · roads 10/10 (2:1 WOOD READY)" : " · roads 10/10 (2:1 WOOD USED)")
-                        : (roads >= 0 ? $" · roads {roads}/10" : "")),
+                    + (roads >= 9
+                        ? (s.WoodBankTradesThisTurn == 0 ? " · roads 9/9 (2:1 WOOD READY)" : " · roads 9/9 (2:1 WOOD USED)")
+                        : (roads >= 0 ? $" · roads {roads}/9" : "")),
                 CivilizationId.Academy => p >= 4 ? "4/4 · USED" : (p == 1 || p == 3 ? $"{p}/4 · NEXT -1 GRAIN!" : $"{p}/4 · -1 GRAIN ON 2ND & 4TH"),
-                CivilizationId.NorthernRaiders => $"{Math.Max(0, 4 - p)}/4 RAIDS LEFT",
+                CivilizationId.NorthernRaiders => $"{Math.Max(0, 5 - p)}/5 RAIDS LEFT",
                 CivilizationId.SteppeNomads => p < 2 ? $"{p}/2 · NEXT -1 BRICK!" : "2/2 · USED",
                 CivilizationId.HighlandClans => p < 2 ? $"{p}/2 · NEXT CITY -1 ORE!" : "2/2 · USED",
                 _ => null
@@ -366,10 +424,7 @@ namespace CatanRoguelike.Core.Match
                 return ($"{step}/{MatchController.RoadCrewFreeEvery}", step == MatchController.RoadCrewFreeEvery - 1);
             }
             if (s.Trait == MatchTraitId.Quartermaster)
-            {
-                int k = s.KnightsPlayed;
-                return k >= 3 ? ("3/3", false) : ($"{k}/3", k == 0 || k == 2);
-            }
+                return s.QuartermasterArmyGrainTaken ? ("1/1", false) : ("0/1", true);
             return null;
         }
 

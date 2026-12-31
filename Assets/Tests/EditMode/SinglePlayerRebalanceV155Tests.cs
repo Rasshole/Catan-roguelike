@@ -62,8 +62,8 @@ namespace CatanRoguelike.Tests
                 s.FishBagRemaining = new List<int> { 1 };
                 counts[FishTokenBag.TryGiveToken(s, PlayerId.Human, s.FishermenRunSeed)]++;
             }
-            Assert.AreEqual(.20, counts[1] / (double)n, .04);
-            Assert.AreEqual(.45, counts[2] / (double)n, .04);
+            Assert.AreEqual(.25, counts[1] / (double)n, .04);
+            Assert.AreEqual(.40, counts[2] / (double)n, .04);
             Assert.AreEqual(.35, counts[3] / (double)n, .04);
             Assert.AreEqual(n, s.SeaFolkFishDraws);
 

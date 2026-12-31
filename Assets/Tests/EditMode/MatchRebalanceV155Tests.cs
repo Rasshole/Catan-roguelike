@@ -72,9 +72,9 @@ namespace CatanRoguelike.Tests
             me.DevCards.Add(MatchDevCard.Knight);
             me.NewDevCards.Add(MatchDevCard.Knight);
             Assert.IsTrue(Done(MatchQuestId.Knighthood), "v160: 2 Knights in hand completes Knighthood");
-            me.DevCardsBought = 2;
-            Assert.IsFalse(Done(MatchQuestId.GrandArmy), "v161: Card Collector needs 3 dev cards bought");
             me.DevCardsBought = 3;
+            Assert.IsFalse(Done(MatchQuestId.GrandArmy), "v163: Card Collector needs 4 dev cards bought");
+            me.DevCardsBought = 4;
             Assert.IsTrue(Done(MatchQuestId.GrandArmy));
 
             me.PlayerTrades = 6;
@@ -92,18 +92,17 @@ namespace CatanRoguelike.Tests
             board.VertexBuildings[h0] = (BuildingType.Settlement, me.Owner);
             board.VertexBuildings[h2] = (BuildingType.Settlement, me.Owner);
             m.State.Ports.Add(new PortDefinition(h0));
-            Assert.IsFalse(Done(MatchQuestId.TwinHarbours));
-            board.Roads[MatchController.NormalizeEdge(new HexMath.Edge(h0, h1))] = me.Owner;
-            board.Roads[MatchController.NormalizeEdge(new HexMath.Edge(h1, h2))] = me.Owner;
-            Assert.IsTrue(Done(MatchQuestId.TwinHarbours));
+            Assert.IsFalse(Done(MatchQuestId.TwinHarbours), "v163: 1 VP on a harbour is not enough");
+            board.VertexBuildings[h0] = (BuildingType.City, me.Owner);
+            Assert.IsTrue(Done(MatchQuestId.TwinHarbours), "v163: a harbour city is 2 VP");
             m.State.Ports.Clear();
             Assert.IsFalse(Done(MatchQuestId.TwinHarbours), "still needs a harbour");
 
             for (int i = 1; i < 6; i++)
                 board.VertexBuildings[vs[i]] = (BuildingType.Settlement, me.Owner);
             Assert.IsNull(MatchPartyLibrary.Quest(MatchQuestId.Sprawl), "v160: Sprawl removed");
-            LayRoadV155(m, seat, 6);
-            Assert.IsTrue(Done(MatchQuestId.RoadBuilder), "v161: Highway (continuous road) needs 6");
+            LayRoadV155(m, seat, 5);
+            Assert.IsTrue(Done(MatchQuestId.RoadBuilder), "v163: Highway (continuous road) needs 5");
 
             // Ten separate roads (v161 Road Builder = 10).
             board.Roads.Clear();
@@ -179,7 +178,7 @@ namespace CatanRoguelike.Tests
         {
             var mapping = new int[4];
             for (int i = 0; i < 100; i++) mapping[FishermenTokens.SeaFolkValue(i)]++;
-            CollectionAssert.AreEqual(new[] { 0, 20, 45, 35 }, mapping);
+            CollectionAssert.AreEqual(new[] { 0, 25, 40, 35 }, mapping);
 
             var m = Game(CivilizationId.SeaFolk, true);
             int seat = m.State.CurrentSeat;
@@ -195,8 +194,8 @@ namespace CatanRoguelike.Tests
                 CollectionAssert.AreEqual(new[] { v }, me.FishTokens);
                 counts[v]++;
             }
-            Assert.AreEqual(0.20, counts[1] / (double)n, 0.03);
-            Assert.AreEqual(0.45, counts[2] / (double)n, 0.03);
+            Assert.AreEqual(0.25, counts[1] / (double)n, 0.03);
+            Assert.AreEqual(0.40, counts[2] / (double)n, 0.03);
             Assert.AreEqual(0.35, counts[3] / (double)n, 0.03);
 
             me.FishTokens.Clear();

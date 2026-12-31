@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using CatanRoguelike.Core.Civilizations;
 using CatanRoguelike.Core.Hex;
 using CatanRoguelike.Core.Map;
+using CatanRoguelike.Core.Turn;
 
 namespace CatanRoguelike.Core
 {
@@ -17,6 +19,9 @@ namespace CatanRoguelike.Core
                 foreach (var h in VertexGraph.GetHexesForVertex(kvp.Key))
                 {
                     if (!h.Equals(hex)) continue;
+                    if (state.Phase == GamePhase.DayPlaceRobberSeven
+                        && CivilizationRules.Is(state, kvp.Value.owner, CivilizationId.SunKingdom))
+                        break;
                     victims.Add(kvp.Value.owner);
                     break;
                 }

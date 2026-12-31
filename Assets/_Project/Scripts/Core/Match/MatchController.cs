@@ -347,8 +347,11 @@ namespace CatanRoguelike.Core.Match
             return victims;
         }
 
-        /// <summary>v160: Sun Kingdom + Tough Hide combo removed; no seat is immune to stealing.</summary>
-        public bool IsStealProtected(int seat) => false;
+        /// <summary>v163: Sun Kingdom cannot be stolen from by the robber after a 7. Knights, pirate and fish steals still work.</summary>
+        public bool IsStealProtected(int seat) =>
+            State.RobberFromSeven
+            && seat >= 0 && seat < State.Seats.Count
+            && State.Seats[seat].Civilization == CivilizationId.SunKingdom;
 
         /// <summary>v160: Sun Kingdom + Tough Hide combo removed; no seat is immune to the robber.</summary>
         public bool IsRobberImmune(int seat) => false;
@@ -363,11 +366,11 @@ namespace CatanRoguelike.Core.Match
             var owner = MatchSeats.ToPlayerId(seat);
             var s = State.Seats[seat];
             int best = BankTradeRatio;
-            // v161: Merchant Republic rounds 1-5 first trade 3:1; from round 6 (State.Round >= 5) first trade 2:1, further trades 3:1.
+            // v163: Merchant Republic rounds 1-7 first trade 3:1; from round 8 (State.Round >= 7) first trade 2:1, further trades 3:1.
             // Shepherd Kingdom first Wool trade each turn 2:1, further Wool trades 3:1.
             if (s.Civilization == CivilizationId.MerchantRepublic)
             {
-                if (State.Round >= 6)
+                if (State.Round >= 7)
                     best = Math.Min(best, s.BankTradesThisTurn == 0 ? 2 : 3);
                 else if (s.BankTradesThisTurn == 0)
                     best = Math.Min(best, 3);
@@ -375,7 +378,7 @@ namespace CatanRoguelike.Core.Match
             if (s.Civilization == CivilizationId.ShepherdKingdom && give == ResourceType.Sheep)
                 best = Math.Min(best, s.WoolBankTradesThisTurn == 0 ? 2 : 3);
             if (s.Civilization == CivilizationId.ForestFolk && give == ResourceType.Wood
-                && s.WoodBankTradesThisTurn == 0 && CountRoads(seat) >= 10)
+                && s.WoodBankTradesThisTurn == 0 && CountRoads(seat) >= 9)
                 best = Math.Min(best, 2);
             if (State.ActiveEvent == EventId.MarketDay) best = Math.Min(best, 3);
             const int generic = 3;
@@ -590,6 +593,7 @@ namespace CatanRoguelike.Core.Match
             if (roll == 7)
             {
                 State.SevensRolled++;
+                State.RobberFromSeven = true;
                 State.PendingDiscards.Clear();
                 if (PartyRules)
                     OnSevenParty();
@@ -735,6 +739,7 @@ namespace CatanRoguelike.Core.Match
             if (c.Victim >= 0)
                 StealOne(c.Seat, c.Victim, null);
 
+            State.RobberFromSeven = false;
             State.Phase = State.ResumePhase;
             State.ResumePhase = MatchPhase.Main;
             return MatchCommandResult.Accepted;
@@ -844,13 +849,10 @@ namespace CatanRoguelike.Core.Match
             switch (card)
             {
                 case MatchDevCard.Knight:
+                    State.RobberFromSeven = false;
                     seat.KnightsPlayed++;
-                    if (PartyRules && seat.Trait == MatchTraitId.Quartermaster
-                        && (seat.KnightsPlayed == 1 || seat.KnightsPlayed == 3))
-                    {
-                        Give(seat, ResourceType.Wheat, 1);
-                        AppendLog($"{seat.Name}'s Quartermaster brings 1 Grain.");
-                    }
+                    if (PartyRules)
+                        TryQuartermasterGrain(seat);
                     State.ResumePhase = resume;
                     State.Phase = MatchPhase.MoveRobber;
                     AppendLog($"{seat.Name} played a Knight.");

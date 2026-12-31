@@ -79,11 +79,11 @@ namespace CatanRoguelike.Tests
             Assert.AreEqual(4, m.BankRatio(seat, ResourceType.Stone), "only 1 harbour is not enough for non-matching resource");
 
             m.State.Board.VertexBuildings[p2.Vertex] = (BuildingType.Settlement, s.Owner);
-            // v161: 2+ harbours rule removed; round 6+ gives 2:1 first trade and 3:1 further trades.
-            m.State.Round = 6;
+            // v163: 2+ harbours rule removed; round 8+ gives 2:1 first trade and 3:1 further trades.
+            m.State.Round = 7;
             s.BankTradesThisTurn = 0;
             foreach (var r in MatchController.AllResources)
-                Assert.AreEqual(2, m.BankRatio(seat, r), $"v161 round 6+ first trade -> 2:1 for {r}");
+                Assert.AreEqual(2, m.BankRatio(seat, r), $"v163 round 8+ first trade -> 2:1 for {r}");
         }
 
         [Test]
@@ -122,15 +122,14 @@ namespace CatanRoguelike.Tests
             var s = m.State.Seats[seat];
             bool Done(MatchQuestId id) => MatchPartyLibrary.Quest(id).IsComplete(m, seat);
 
-            var vs = VerticesV155(m);
-            m.State.Ports.Clear();
-            m.State.Ports.Add(new PortDefinition(vs[0], ResourceType.Wood));
-            m.State.Ports.Add(new PortDefinition(vs[1]));
+            var lake = m.LakeCorners();
             m.State.Board.VertexBuildings.Clear();
-            m.State.Board.VertexBuildings[vs[0]] = (BuildingType.Settlement, s.Owner);
-            Assert.IsFalse(Done(MatchQuestId.Harbourmaster), "1 harbour building is not enough");
-            m.State.Board.VertexBuildings[vs[1]] = (BuildingType.City, s.Owner);
-            Assert.IsTrue(Done(MatchQuestId.Harbourmaster), "2 harbour buildings completes Harbourmaster");
+            m.State.Board.VertexBuildings[lake[0]] = (BuildingType.Settlement, s.Owner);
+            Assert.IsFalse(Done(MatchQuestId.Harbourmaster), "1 water building is not enough");
+            m.State.Board.VertexBuildings[lake[1]] = (BuildingType.City, s.Owner);
+            Assert.IsFalse(Done(MatchQuestId.Harbourmaster), "v163: 2 water buildings are not enough");
+            m.State.Board.VertexBuildings[lake[2]] = (BuildingType.Settlement, s.Owner);
+            Assert.IsTrue(Done(MatchQuestId.Harbourmaster), "v163: 3 water buildings complete Sea Master");
 
             s.KnightsPlayed = 0;
             s.DevCards.Clear();
@@ -149,7 +148,11 @@ namespace CatanRoguelike.Tests
             s.SetFishTokens(3, 3, 2);
             Ok(m, MatchCommand.SpendFish(seat, MatchController.FishSpendDevCard));
             Assert.AreEqual(3, s.DevCardsBought);
-            Assert.IsTrue(Done(MatchQuestId.GrandArmy), "v161: 3 dev cards (including fish) completes Card Collector");
+            Assert.IsFalse(Done(MatchQuestId.GrandArmy), "v163: 3 dev cards is not enough");
+            s.Hand = new ResourceBundle { Sheep = 1, Wheat = 1, Stone = 1 };
+            Ok(m, MatchCommand.Simple(MatchCommandType.BuyDevCard, seat));
+            Assert.AreEqual(4, s.DevCardsBought);
+            Assert.IsTrue(Done(MatchQuestId.GrandArmy), "v163: 4 dev cards (including fish) completes Card Collector");
 
             Assert.AreEqual(8, MatchPartyLibrary.Quest(MatchQuestId.Highway).Target);
         }

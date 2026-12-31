@@ -142,14 +142,25 @@ namespace CatanRoguelike.Tests
             match.State.Config.VictoryPoints = me.VictoryPoints + 1;
             while (match.State.Phase != MatchPhase.Main) Step(match);
             me.QuestDone = false;
-            me.Quest = MatchQuestId.Metropolis; // 1 VP (v160): 3 cities and 5 buildings
+            me.Quest = MatchQuestId.Metropolis; // 1 VP (v163): 3 cities and 1 settlement
             var spots = match.UpgradableSettlements(0).ToList();
-            foreach (var v in spots) match.State.Board.VertexBuildings[v] = (BuildingType.City, me.Owner);
-            int extra = 5 - spots.Count;
-            for (int i = 0; i < extra; i++)
+            int upgraded = 0;
+            foreach (var v in spots)
+            {
+                if (upgraded >= 3) break;
+                match.State.Board.VertexBuildings[v] = (BuildingType.City, me.Owner);
+                upgraded++;
+            }
+            while (upgraded < 3)
             {
                 var v = match.ValidSetupSettlements().First();
                 match.State.Board.VertexBuildings[v] = (BuildingType.City, me.Owner);
+                upgraded++;
+            }
+            if (match.CountSettlements(0) < 1)
+            {
+                var v = match.ValidSetupSettlements().First();
+                match.State.Board.VertexBuildings[v] = (BuildingType.Settlement, me.Owner);
             }
 
             Assert.IsFalse(match.IsOver);

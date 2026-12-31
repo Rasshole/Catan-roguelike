@@ -1,5 +1,9 @@
 # Agent log
 
+## 2026-12-31 (UTC) — v163 balance on `cursor/colonist-style-ui-e52d`
+
+Sea Folk 25/40/35, Merchant Republic upgrade from round 8, Northern Raiders 5 raids, Forest Folk 9 roads, Sun Kingdom immune to 7-roll robber steal, Quartermaster first Knight +1 Grain, quest retunes (Sea Master buildings, Card Collector 4, Metropolis 3 cities + 1 settlement, Development Expert city, Six Harvests, Highway 5, Harbour VP).
+
 ## 2026-10-16 (UTC) — PR #109 v72 hex UVs (`1e36030`)
 
 | # | Item | Status |

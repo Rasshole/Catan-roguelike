@@ -7,13 +7,13 @@ namespace CatanRoguelike.Core.Civilizations
     {
         public static string Describe(CivilizationId civ, bool singlePlayer = false) => civ switch
         {
-            CivilizationId.SeaFolk => "Your fish tokens: 20% one, 45% two, 35% three fish.",
+            CivilizationId.SeaFolk => "Your fish tokens: 25% one, 40% two, 35% three fish.",
             CivilizationId.ForestFolk => singlePlayer
-                ? "Every 3rd road after setup costs no Lumber. At 10 roads, first Lumber bank trade each day is 2:1."
-                : "Every 3rd road after setup costs no Lumber. At 10 roads, first Lumber bank trade each turn is 2:1.",
+                ? "Every 3rd road after setup costs no Lumber. At 9 roads, first Lumber bank trade each day is 2:1."
+                : "Every 3rd road after setup costs no Lumber. At 9 roads, first Lumber bank trade each turn is 2:1.",
             CivilizationId.MerchantRepublic => singlePlayer
-                ? "Days 1–6: first bank trade each day is 3:1. From day 7: first trade is 2:1, further trades 3:1."
-                : "Rounds 1–6: first bank trade each turn is 3:1. From round 7: first trade is 2:1, further trades 3:1.",
+                ? "Days 1–7: first bank trade each day is 3:1. From day 8: first trade is 2:1, further trades 3:1."
+                : "Rounds 1–7: first bank trade each turn is 3:1. From round 8: first trade is 2:1, further trades 3:1.",
             CivilizationId.SteppeNomads => "The first two settlements you build after setup cost 1 less Brick.",
             CivilizationId.HighlandClans => "Your first 2 cities cost 1 less Ore.",
             CivilizationId.ShepherdKingdom => singlePlayer
@@ -23,11 +23,11 @@ namespace CatanRoguelike.Core.Civilizations
                 ? "Every third night, draw 1 extra card."
                 : "Your 2nd and 4th development cards cost 1 less Grain.",
             CivilizationId.NorthernRaiders => singlePlayer
-                ? "Up to 4 times per game: when a 7 is rolled, steal 1 random resource from your opponent."
-                : "Up to 4 times per game: when anyone rolls a 7, steal 1 random resource from the opponent with the most resource cards.",
+                ? "Up to 5 times per game: when a 7 is rolled, steal 1 random resource from your opponent."
+                : "Up to 5 times per game: on any 7, steal 1 random card from the richest opponent.",
             CivilizationId.SunKingdom => singlePlayer
-                ? "If the robber blocks your city on a matching roll, gain 1 of that resource (once per morning at most)."
-                : "If the robber blocks your city on a matching roll, gain 1 of that resource (once per roll).",
+                ? "Blocked city yields 1 on a match (once/morning). No steal from you on a 7."
+                : "Blocked city yields 1 on a match (once/roll). No steal from you on a 7.",
             _ => ""
         };
 

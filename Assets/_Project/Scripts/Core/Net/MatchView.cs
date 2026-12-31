@@ -33,6 +33,7 @@ namespace CatanRoguelike.Core.Net
         public int Round { get; set; }
         public int TurnNumber { get; set; }
         public int LastRoll { get; set; }
+        public bool RobberFromSeven { get; set; }
         public int LastDieA { get; set; }
         public int LastDieB { get; set; }
         public int? LongestRoadSeat { get; set; }
@@ -125,6 +126,7 @@ namespace CatanRoguelike.Core.Net
                 Round = state.Round,
                 TurnNumber = state.TurnNumber,
                 LastRoll = state.LastRoll,
+                RobberFromSeven = state.RobberFromSeven,
                 LastDieA = state.LastDieA,
                 LastDieB = state.LastDieB,
                 LongestRoadSeat = state.LongestRoadSeat,

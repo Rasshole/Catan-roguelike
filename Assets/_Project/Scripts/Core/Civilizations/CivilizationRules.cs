@@ -37,7 +37,7 @@ namespace CatanRoguelike.Core.Civilizations
         {
             if (state == null)
                 return null;
-            if (Has(state, PlayerId.Human, CivilizationId.NorthernRaiders) && state.LeaderProgress < 4)
+            if (Has(state, PlayerId.Human, CivilizationId.NorthernRaiders) && state.LeaderProgress < 5)
             {
                 var ai = state.AiInventory;
                 var owned = ResourceTypes.Productive.Where(r => ai[r] > 0).ToList();
@@ -88,7 +88,7 @@ namespace CatanRoguelike.Core.Civilizations
                 return defaultRate;
             if (Has(state, player, CivilizationId.MerchantRepublic) && state.Board != null)
             {
-                if (state.Board.DayNumber >= 6)
+                if (state.Board.DayNumber >= 8)
                     return Math.Min(defaultRate, MerchantTradeAvailable(state, player) ? 2 : 3);
                 if (MerchantTradeAvailable(state, player))
                     return Math.Min(defaultRate, MerchantBankRate);
@@ -97,20 +97,20 @@ namespace CatanRoguelike.Core.Civilizations
             return trade.HasValue && trade.Value == give ? Math.Min(defaultRate, MerchantBankRate) : defaultRate;
         }
 
-        /// <summary>v161: Merchant Republic first bank trade of each day is 3:1 (days 1-5) or 2:1 (from day 6).</summary>
+        /// <summary>v163: Merchant Republic first bank trade of each day is 3:1 (days 1-7) or 2:1 (from day 8).</summary>
         public static bool MerchantTradeAvailable(GameState state, PlayerId player) =>
             Has(state, player, CivilizationId.MerchantRepublic) && state.Board != null
             && state.MerchantBankTradeDay != state.Board.DayNumber + 1;
 
-        /// <summary>v162: from day 7 (DayNumber >= 6), Merchant Republic's first daily bank trade is 2:1 for any resource.</summary>
+        /// <summary>v163: from day 8, Merchant Republic's first daily bank trade is 2:1 for any resource.</summary>
         public static bool MerchantFirstTradeTwoToOne(GameState state, PlayerId player) =>
-            MerchantTradeAvailable(state, player) && state.Board.DayNumber >= 6;
+            MerchantTradeAvailable(state, player) && state.Board.DayNumber >= 8;
 
-        /// <summary>v162: Forest Folk with 10+ roads gets one 2:1 Lumber bank trade each day.</summary>
+        /// <summary>v163: Forest Folk with 9+ roads gets one 2:1 Lumber bank trade each day.</summary>
         public static bool ForestFirstWoodAvailable(GameState state, PlayerId player) =>
             Has(state, player, CivilizationId.ForestFolk) && state.Board != null
             && state.ForestWoodTradeDay != state.Board.DayNumber + 1
-            && state.Board.Roads.Values.Count(o => o == player) >= 10;
+            && state.Board.Roads.Values.Count(o => o == player) >= 9;
 
         public static void RecordCityBuild(GameState state, PlayerId player)
         {

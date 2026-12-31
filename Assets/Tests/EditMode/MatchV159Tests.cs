@@ -91,14 +91,14 @@ namespace CatanRoguelike.Tests
             s.BankTradesThisTurn = 1;
             Assert.AreEqual(3, m.BankRatio(seat, ResourceType.Wood));
 
-            // v161: 2+ harbours rule removed; from round 6 (State.Round >= 5), first trade is 2:1 and further trades are 3:1.
-            m.State.Round = 6;
+            // v163: from round 8 (State.Round >= 7), first trade is 2:1 and further trades are 3:1.
+            m.State.Round = 7;
             s.BankTradesThisTurn = 0;
             foreach (var r in MatchController.AllResources)
-                Assert.AreEqual(2, m.BankRatio(seat, r), "round 6+ first trade 2:1: " + r);
+                Assert.AreEqual(2, m.BankRatio(seat, r), "round 8+ first trade 2:1: " + r);
             s.BankTradesThisTurn = 1;
             foreach (var r in MatchController.AllResources)
-                Assert.AreEqual(3, m.BankRatio(seat, r), "round 6+ further trades 3:1: " + r);
+                Assert.AreEqual(3, m.BankRatio(seat, r), "round 8+ further trades 3:1: " + r);
         }
 
         [Test]
@@ -123,11 +123,11 @@ namespace CatanRoguelike.Tests
                 Ok(m, MatchCommand.Simple(MatchCommandType.PlayKnight, seat));
                 m.State.Phase = MatchPhase.Main;
                 m.RecomputeScores();
-                int expected = (i == 0 || i == 2) ? before + 1 : before;
-                Assert.AreEqual(expected, s.Hand.Wheat, $"v162: 1st & 3rd knight give 1 Grain (i={i})");
+                int expected = i == 0 ? before + 1 : before;
+                Assert.AreEqual(expected, s.Hand.Wheat, $"v163: only the first Knight gives 1 Grain (i={i})");
             }
             Assert.AreEqual(seat, m.State.LargestArmySeat);
-            Assert.AreEqual(2, s.Hand.Wheat, "v162: 1st and 3rd Knights give 1 Grain each");
+            Assert.AreEqual(1, s.Hand.Wheat, "v163: first Knight gives 1 Grain once");
 
             // Losing and regaining Largest Army does NOT give another Grain
             int other = (seat + 1) % m.State.Seats.Count;
@@ -137,7 +137,7 @@ namespace CatanRoguelike.Tests
             s.KnightsPlayed = 5;
             m.RecomputeScores();
             Assert.AreEqual(seat, m.State.LargestArmySeat);
-            Assert.AreEqual(2, s.Hand.Total, "v162: regaining Largest Army adds nothing extra");
+            Assert.AreEqual(1, s.Hand.Total, "v163: regaining Largest Army adds nothing extra");
         }
 
         [Test]
@@ -187,7 +187,7 @@ namespace CatanRoguelike.Tests
             Assert.IsNull(MatchPartyLibrary.Quest(MatchQuestId.TownPlanner), "v162: Town Planner removed");
             var tp = MatchPartyLibrary.Quest(MatchQuestId.Metropolis);
             var ex = MatchPartyLibrary.Quest(MatchQuestId.Expansion);
-            Assert.AreEqual(3, tp.Target);
+            Assert.AreEqual(4, tp.Target);
             Assert.AreEqual(6, ex.Target);
             Assert.AreEqual(6, BuildingPieceLimits.MaxSettlements);
 
@@ -212,7 +212,9 @@ namespace CatanRoguelike.Tests
             m.State.Board.VertexBuildings[corners[1]] = (BuildingType.City, owner);
             Assert.IsFalse(tp.IsComplete(m, seat));
             m.State.Board.VertexBuildings[corners[2]] = (BuildingType.City, owner);
-            Assert.IsTrue(tp.IsComplete(m, seat), "3 cities completes Town Planner with no settlements needed");
+            Assert.IsFalse(tp.IsComplete(m, seat), "v163: 3 cities without a settlement is not Metropolis");
+            m.State.Board.VertexBuildings[corners[3]] = (BuildingType.Settlement, owner);
+            Assert.IsTrue(tp.IsComplete(m, seat), "v163: 3 cities and 1 settlement completes Metropolis");
         }
 
         [Test]

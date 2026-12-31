@@ -39,14 +39,14 @@ namespace CatanRoguelike.Tests
         {
             Assert.AreEqual("Sea Master", MatchPartyLibrary.Quest(MatchQuestId.Harbourmaster).Name);
             Assert.AreEqual("Highway", MatchPartyLibrary.Quest(MatchQuestId.RoadBuilder).Name);
-            Assert.AreEqual(6, MatchPartyLibrary.Quest(MatchQuestId.RoadBuilder).Target);
+            Assert.AreEqual(5, MatchPartyLibrary.Quest(MatchQuestId.RoadBuilder).Target);
             Assert.AreEqual("Road Builder", MatchPartyLibrary.Quest(MatchQuestId.Highway).Name);
             Assert.AreEqual(8, MatchPartyLibrary.Quest(MatchQuestId.Highway).Target);
             Assert.AreEqual("Development Expert", MatchPartyLibrary.Quest(MatchQuestId.OreBaron).Name);
-            Assert.AreEqual(5, MatchPartyLibrary.Quest(MatchQuestId.OreBaron).Target);
+            Assert.AreEqual(6, MatchPartyLibrary.Quest(MatchQuestId.OreBaron).Target);
             Assert.AreEqual(5, MatchPartyLibrary.Quest(MatchQuestId.OreEmpire).Target);
             Assert.AreEqual(7, MatchPartyLibrary.Quest(MatchQuestId.Trader).Target);
-            Assert.AreEqual(3, MatchPartyLibrary.Quest(MatchQuestId.GrandArmy).Target);
+            Assert.AreEqual(4, MatchPartyLibrary.Quest(MatchQuestId.GrandArmy).Target);
 
             // Sea Master: any coastal / lake / harbour vertex counts
             var m = Game(CivilizationId.ForestFolk, fishermen: true);
@@ -57,7 +57,9 @@ namespace CatanRoguelike.Tests
             m.State.Board.VertexBuildings[lake[0]] = (BuildingType.Settlement, s.Owner);
             Assert.IsFalse(MatchPartyLibrary.Quest(MatchQuestId.Harbourmaster).IsComplete(m, seat));
             m.State.Board.VertexBuildings[lake[2]] = (BuildingType.City, s.Owner);
-            Assert.IsTrue(MatchPartyLibrary.Quest(MatchQuestId.Harbourmaster).IsComplete(m, seat), "3 VP on water completes Sea Master");
+            Assert.IsFalse(MatchPartyLibrary.Quest(MatchQuestId.Harbourmaster).IsComplete(m, seat), "v163: 2 buildings on water is not enough");
+            m.State.Board.VertexBuildings[lake[1]] = (BuildingType.Settlement, s.Owner);
+            Assert.IsTrue(MatchPartyLibrary.Quest(MatchQuestId.Harbourmaster).IsComplete(m, seat), "v163: 3 buildings on water completes Sea Master");
 
             // Visual counters
             s.LeaderProgress = 2;

@@ -136,9 +136,9 @@ namespace CatanRoguelike.Tests
                 sun.Hand = new ResourceBundle { Wood = 4 };
                 m.State.Phase = MatchPhase.MoveRobber;
                 m.State.ResumePhase = MatchPhase.Main;
-                CollectionAssert.Contains(m.RobberVictims(thief, h).ToList(), sun.Index);
-                Ok(m, MatchCommand.Robber(thief, h, sun.Index));
-                Assert.AreEqual(3, sun.Hand.Wood, "robber steals from Sun Kingdom alone");
+                CollectionAssert.DoesNotContain(m.RobberVictims(thief, h).ToList(), sun.Index,
+                    "v163: Sun Kingdom cannot be stolen from after a 7");
+                sun.Hand = new ResourceBundle { Wood = 4 };
 
                 m.State.Board.PlaceRobber(tile);
                 m.State.Current.DevCards.Add(MatchDevCard.Knight);
@@ -146,14 +146,14 @@ namespace CatanRoguelike.Tests
                 Ok(m, MatchCommand.Simple(MatchCommandType.PlayKnight, thief));
                 Assert.AreEqual(MatchPhase.MoveRobber, m.State.Phase);
                 Ok(m, MatchCommand.Robber(thief, h, sun.Index));
-                Assert.AreEqual(2, sun.Hand.Wood, "Knight steals from Sun Kingdom alone");
+                Assert.AreEqual(3, sun.Hand.Wood, "Knight steals from Sun Kingdom alone");
 
                 m.State.Phase = MatchPhase.Main;
                 other.Hand = ResourceBundle.Zero;
                 m.State.Current.SetFishTokens(3);
                 Assert.IsTrue(m.CanSpendFish(thief, MatchController.FishSpendSteal));
                 Ok(m, MatchCommand.SpendFish(thief, MatchController.FishSpendSteal, sun.Index));
-                Assert.AreEqual(1, sun.Hand.Wood, "3 fish steal from Sun Kingdom alone");
+                Assert.AreEqual(2, sun.Hand.Wood, "3 fish steal from Sun Kingdom alone");
                 return;
             }
 

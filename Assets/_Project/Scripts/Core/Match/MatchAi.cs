@@ -614,9 +614,9 @@ namespace CatanRoguelike.Core.Match
                 return false;
             return me.Quest switch
             {
-                MatchQuestId.RoadBuilder => MatchPartyLibrary.LongestRoad(match, seat) < 6,
+                MatchQuestId.RoadBuilder => MatchPartyLibrary.LongestRoad(match, seat) < 5,
                 MatchQuestId.Highway => match.CountRoads(seat) + match.CountShips(seat) < 8,
-                MatchQuestId.TwinHarbours => MatchPartyLibrary.HarbourConnectedToBuilding(match, seat) < 2,
+                MatchQuestId.TwinHarbours => false,
                 _ => false
             };
         }

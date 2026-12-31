@@ -15,6 +15,13 @@
     <Compile Include="..\..\Assets\Tests\EditMode\**\*.cs" Link="EditMode\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="..\sim-runner\SimDriver.cs" Link="SimRunner\SimDriver.cs" />
   </ItemGroup>
+  <!-- Headless: skip EditMode files that need UnityEngine / Game assemblies. -->
+  <Target Name="DropUnityEditModeTests" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <Compile Remove="@(Compile)"
+               Condition="$([System.String]::Copy('%(FullPath)').Contains('Assets/Tests/EditMode')) and ($([System.IO.File]::ReadAllText('%(FullPath)').Contains('UnityEngine')) or $([System.IO.File]::ReadAllText('%(FullPath)').Contains('CatanRoguelike.Game')))" />
+    </ItemGroup>
+  </Target>
   <ItemGroup>
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />

@@ -143,9 +143,9 @@ namespace CatanRoguelike.Core.Match
         public int BankTradesThisTurn { get; set; }
         /// <summary>v159: Wool bank trades made this turn (Shepherd Kingdom: 1st is 2:1, further are 3:1).</summary>
         public int WoolBankTradesThisTurn { get; set; }
-        /// <summary>v162: Lumber bank trades made this turn (Forest Folk at 10+ roads: 1st is 2:1).</summary>
+        /// <summary>v163: Lumber bank trades made this turn (Forest Folk at 9+ roads: 1st is 2:1).</summary>
         public int WoodBankTradesThisTurn { get; set; }
-        /// <summary>v159: Quartermaster already received its one-time Grain from gaining Largest Army.</summary>
+        /// <summary>v163: Quartermaster already received its one-time Grain from the first Knight (or on taking the trait).</summary>
         public bool QuartermasterArmyGrainTaken { get; set; }
         /// <summary>Round in which the Prospector trait last paid out (-1 = never).</summary>
         public int ProspectorRound { get; set; } = -1;
@@ -200,6 +200,8 @@ namespace CatanRoguelike.Core.Match
         public int Round { get; set; }
         public int TurnNumber { get; set; }
         public int LastRoll { get; set; }
+        /// <summary>v163: the current robber move was caused by a 7 (Sun Kingdom cannot be stolen from).</summary>
+        public bool RobberFromSeven { get; set; }
         /// <summary>v143: the two dice of <see cref="LastRoll"/> (presentation only; not part of the hash).</summary>
         public int LastDieA { get; set; }
         public int LastDieB { get; set; }
@@ -306,6 +308,7 @@ namespace CatanRoguelike.Core.Match
             var sb = new StringBuilder();
             sb.Append(Phase).Append('|').Append(CurrentSeat).Append('|').Append(SetupStep).Append('|')
                 .Append(Round).Append('|').Append(TurnNumber).Append('|').Append(LastRoll).Append('|')
+                .Append(RobberFromSeven ? 1 : 0).Append('|')
                 .Append(LongestRoadSeat?.ToString() ?? "-").Append('|').Append(Winner?.ToString() ?? "-").Append('|')
                 .Append(Rng?.State ?? 0).Append('|');
             var robber = Board.RobberTile;

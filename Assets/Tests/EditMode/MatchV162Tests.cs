@@ -22,8 +22,8 @@ namespace CatanRoguelike.Tests
                 int v = FishermenTokens.SeaFolkValue(r);
                 if (v == 1) c1++; else if (v == 2) c2++; else if (v == 3) c3++;
             }
-            Assert.AreEqual(20, c1);
-            Assert.AreEqual(45, c2);
+            Assert.AreEqual(25, c1);
+            Assert.AreEqual(40, c2);
             Assert.AreEqual(35, c3);
 
             var m = Game(CivilizationId.SeaFolk, fishermen: true);
@@ -58,12 +58,12 @@ namespace CatanRoguelike.Tests
             m.State.Ports.Clear();
             s.BankTradesThisTurn = 0;
 
-            m.State.Round = 5; // Display Round 6
+            m.State.Round = 6; // Display Round 7
             Assert.AreEqual(3, m.BankRatio(seat, ResourceType.Wood));
             s.BankTradesThisTurn = 1;
             Assert.AreEqual(4, m.BankRatio(seat, ResourceType.Wood));
 
-            m.State.Round = 6; // Display Round 7
+            m.State.Round = 7; // Display Round 8
             s.BankTradesThisTurn = 0;
             Assert.AreEqual(2, m.BankRatio(seat, ResourceType.Wood));
             s.BankTradesThisTurn = 1;
@@ -105,23 +105,23 @@ namespace CatanRoguelike.Tests
             Assert.AreEqual(0, m.RoadCostFor(seat).Wood, "3rd post-setup road costs no Lumber.");
             Assert.AreEqual(1, m.SettlementCostFor(seat).Wood, "Settlements no longer get Forest Folk discount.");
 
-            Assert.Less(m.CountRoads(seat), 10);
+            Assert.Less(m.CountRoads(seat), 9);
             Assert.AreEqual(4, m.BankRatio(seat, ResourceType.Wood));
-            Assert.IsTrue(MatchPartyLibrary.LeaderCounterDetail(s, 7).Contains("roads 7/10"));
+            Assert.IsTrue(MatchPartyLibrary.LeaderCounterDetail(s, 7).Contains("roads 7/9"));
 
-            // Add roads up to 10 total
+            // Add roads up to 9 total
             foreach (var v in m.State.Board.Tiles.Keys.SelectMany(h => Enumerable.Range(0, 6).Select(c => VertexGraph.Canonicalize(new HexMath.Vertex(h, c)))).Distinct())
             {
-                if (m.CountRoads(seat) >= 10) break;
+                if (m.CountRoads(seat) >= 9) break;
                 foreach (var nb in VertexGraph.GetAdjacentVertices(v))
                 {
-                    if (m.CountRoads(seat) >= 10) break;
+                    if (m.CountRoads(seat) >= 9) break;
                     var e = MatchController.NormalizeEdge(new HexMath.Edge(v, nb));
                     if (!m.State.Board.Roads.ContainsKey(e))
                         m.State.Board.Roads[e] = s.Owner;
                 }
             }
-            Assert.GreaterOrEqual(m.CountRoads(seat), 10);
+            Assert.GreaterOrEqual(m.CountRoads(seat), 9);
             s.WoodBankTradesThisTurn = 0;
             Assert.AreEqual(2, m.BankRatio(seat, ResourceType.Wood));
             Assert.AreEqual(4, m.BankRatio(seat, ResourceType.Brick));
@@ -163,9 +163,9 @@ namespace CatanRoguelike.Tests
             PlayOneKnight();
             Assert.AreEqual(1, s.Hand.Wheat, "2nd Knight gives nothing.");
             PlayOneKnight();
-            Assert.AreEqual(2, s.Hand.Wheat, "3rd Knight gives 1 Grain.");
+            Assert.AreEqual(1, s.Hand.Wheat, "3rd Knight gives nothing.");
             PlayOneKnight();
-            Assert.AreEqual(2, s.Hand.Wheat, "4th Knight gives nothing.");
+            Assert.AreEqual(1, s.Hand.Wheat, "4th Knight gives nothing.");
         }
 
         [Test]
@@ -174,14 +174,16 @@ namespace CatanRoguelike.Tests
             Assert.IsNull(MatchPartyLibrary.Quest(MatchQuestId.TownPlanner), "Town Planner removed.");
             Assert.AreEqual(13, MatchPartyLibrary.Quests.Count);
             Assert.AreEqual(3, MatchPartyLibrary.Quest(MatchQuestId.Harbourmaster).Target);
-            Assert.AreEqual(5, MatchPartyLibrary.Quest(MatchQuestId.OreBaron).Target);
+            Assert.AreEqual(6, MatchPartyLibrary.Quest(MatchQuestId.OreBaron).Target);
             Assert.AreEqual(2, MatchPartyLibrary.Quest(MatchQuestId.TwinHarbours).Target);
-            Assert.AreEqual(3, MatchPartyLibrary.Quest(MatchQuestId.Metropolis).Target);
+            Assert.AreEqual(4, MatchPartyLibrary.Quest(MatchQuestId.Metropolis).Target);
             Assert.AreEqual(8, MatchPartyLibrary.Quest(MatchQuestId.Highway).Target);
             Assert.AreEqual(5, MatchPartyLibrary.Quest(MatchQuestId.OreEmpire).Target);
             Assert.AreEqual(6, MatchPartyLibrary.Quest(MatchQuestId.Diverse).Target);
+            Assert.AreEqual("Six Harvests", MatchPartyLibrary.Quest(MatchQuestId.Diverse).Name);
+            Assert.AreEqual("Harbour VP", MatchPartyLibrary.Quest(MatchQuestId.TwinHarbours).Name);
 
-            // Harbour Road: harbour building connected to another own building via continuous road
+            // Harbour VP: 2 VP of buildings on harbours
             var m = Game(CivilizationId.ForestFolk);
             int seat = m.State.CurrentSeat;
             var owner = m.State.Seats[seat].Owner;
@@ -190,15 +192,12 @@ namespace CatanRoguelike.Tests
             var pv = VertexGraph.Canonicalize(m.State.Board.Tiles.Keys.SelectMany(h => Enumerable.Range(0, 6).Select(c => new HexMath.Vertex(h, c))).First());
             m.State.Ports.Clear();
             m.State.Ports.Add(new PortDefinition(pv));
-            var nb1 = VertexGraph.Canonicalize(VertexGraph.GetAdjacentVertices(pv).First());
-            var nb2 = VertexGraph.Canonicalize(VertexGraph.GetAdjacentVertices(nb1).First(v => !v.Equals(pv)));
             m.State.Board.VertexBuildings[pv] = (BuildingType.Settlement, owner);
-            Assert.AreEqual(1, MatchPartyLibrary.HarbourConnectedToBuilding(m, seat));
-            m.State.Board.VertexBuildings[nb2] = (BuildingType.Settlement, owner);
-            Assert.AreEqual(1, MatchPartyLibrary.HarbourConnectedToBuilding(m, seat));
-            m.State.Board.Roads[MatchController.NormalizeEdge(new HexMath.Edge(pv, nb1))] = owner;
-            m.State.Board.Roads[MatchController.NormalizeEdge(new HexMath.Edge(nb1, nb2))] = owner;
-            Assert.AreEqual(2, MatchPartyLibrary.HarbourConnectedToBuilding(m, seat));
+            Assert.AreEqual(1, MatchPartyLibrary.HarbourBuildingPoints(m, seat));
+            Assert.IsFalse(MatchPartyLibrary.Quest(MatchQuestId.TwinHarbours).IsComplete(m, seat));
+            m.State.Board.VertexBuildings[pv] = (BuildingType.City, owner);
+            Assert.AreEqual(2, MatchPartyLibrary.HarbourBuildingPoints(m, seat));
+            Assert.IsTrue(MatchPartyLibrary.Quest(MatchQuestId.TwinHarbours).IsComplete(m, seat));
         }
     }
 }

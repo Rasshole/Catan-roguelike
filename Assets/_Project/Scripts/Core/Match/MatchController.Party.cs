@@ -294,6 +294,9 @@ namespace CatanRoguelike.Core.Match
                 Give(seat, ResourceType.Stone, 1);
             }
 
+            if (trait == MatchTraitId.Quartermaster)
+                TryQuartermasterGrain(seat);
+
             AppendLog($"{seat.Name} chose {MatchPartyLibrary.Trait(trait)?.Name ?? trait.ToString()}.");
             State.PickStep++;
             if (State.PickStep >= State.PickOrder.Count)
@@ -339,9 +342,9 @@ namespace CatanRoguelike.Core.Match
                 {
                     case CivilizationId.NorthernRaiders:
                     {
-                        var target = State.Seats.Where(o => o.Index != seat.Index && o.CardCount > 0 && !IsStealProtected(o.Index))
+                        var target = State.Seats.Where(o => o.Index != seat.Index && o.CardCount > 0)
                             .OrderByDescending(o => o.CardCount).ThenBy(o => o.Index).FirstOrDefault();
-                        if (target != null && seat.LeaderProgress < 4)
+                        if (target != null && seat.LeaderProgress < 5)
                         {
                             TakeRandom(target, seat);
                             seat.LeaderProgress++;
@@ -370,6 +373,18 @@ namespace CatanRoguelike.Core.Match
                     seat.ProspectorRound = State.Round;
                 }
             }
+        }
+
+        /// <summary>v163 Quartermaster: the first Knight gives 1 Grain, once per game. Taking the trait after a Knight already played pays immediately.</summary>
+        private void TryQuartermasterGrain(MatchSeatState seat)
+        {
+            if (seat == null || seat.Trait != MatchTraitId.Quartermaster || seat.QuartermasterArmyGrainTaken)
+                return;
+            if (seat.KnightsPlayed < 1)
+                return;
+            Give(seat, ResourceType.Wheat, 1);
+            seat.QuartermasterArmyGrainTaken = true;
+            AppendLog($"{seat.Name}'s Quartermaster brings 1 Grain.");
         }
 
         /// <summary>v144 Tough Hide: every second 7 of the match (the 2nd, 4th, ...), by anyone, pays 1 least-held resource.</summary>
