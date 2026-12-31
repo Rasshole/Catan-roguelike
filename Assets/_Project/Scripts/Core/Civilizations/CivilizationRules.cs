@@ -106,11 +106,11 @@ namespace CatanRoguelike.Core.Civilizations
         public static bool MerchantFirstTradeTwoToOne(GameState state, PlayerId player) =>
             MerchantTradeAvailable(state, player) && state.Board.DayNumber >= 8;
 
-        /// <summary>v163: Forest Folk with 9+ roads gets one 2:1 Lumber bank trade each day.</summary>
+        /// <summary>v165: Forest Folk with 8+ roads gets one 2:1 Lumber bank trade each day.</summary>
         public static bool ForestFirstWoodAvailable(GameState state, PlayerId player) =>
             Has(state, player, CivilizationId.ForestFolk) && state.Board != null
             && state.ForestWoodTradeDay != state.Board.DayNumber + 1
-            && state.Board.Roads.Values.Count(o => o == player) >= 9;
+            && state.Board.Roads.Values.Count(o => o == player) >= 8;
 
         public static void RecordCityBuild(GameState state, PlayerId player)
         {

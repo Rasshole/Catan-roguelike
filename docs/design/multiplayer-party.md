@@ -1,6 +1,14 @@
 # Multiplayer party mode: 4–5 friends online (design plan, v133; decisions recorded a728fcc and v134)
 
-> **v164 balance update (supersedes older trait/quest/leader text below):**
+> **v165 balance update (supersedes older trait/quest/leader text below):**
+> - **Sun Kingdom:** nobody can steal from this player. Blocked cities still yield 1 resource, at most once per turn; if those cities touch two different resources, the payout is 50/50.
+> - **Forest Folk:** 2:1 Lumber bank trade unlocks at 8 roads.
+> - **Sea Folk:** fish reroll 28% one, 37% two, 35% three.
+> - **Prospector:** rival rolls count from round 8.
+> - **Harbour Pilot:** also pays on your own 4 or 10.
+> - **Development Expert:** one city must touch at least 2 of Ore, Grain and Wool.
+>
+> **v164 balance update (archived):**
 > - **Academy:** 2nd and 3rd development cards cost 1 less Grain (counter x/3).
 > - **Sun Kingdom:** no longer immune to steals. When a robber, knight or fish steal takes a card, Sun Kingdom chooses which resource to give. Pirate steals stay random.
 > - **Quartermaster:** once per game, 1 Grain when you have played more Knights than every other player. The first Knight of the game counts.

@@ -351,8 +351,10 @@ namespace CatanRoguelike.Core.Match
             return victims;
         }
 
-        /// <summary>v164: Sun Kingdom is no longer immune to stealing.</summary>
-        public bool IsStealProtected(int seat) => false;
+        /// <summary>v165: nobody can steal from Sun Kingdom.</summary>
+        public bool IsStealProtected(int seat) =>
+            seat >= 0 && seat < State.Seats.Count
+            && State.Seats[seat].Civilization == CivilizationId.SunKingdom;
 
         /// <summary>v160: Sun Kingdom + Tough Hide combo removed; no seat is immune to the robber.</summary>
         public bool IsRobberImmune(int seat) => false;
@@ -379,7 +381,7 @@ namespace CatanRoguelike.Core.Match
             if (s.Civilization == CivilizationId.ShepherdKingdom && give == ResourceType.Sheep)
                 best = Math.Min(best, s.WoolBankTradesThisTurn == 0 ? 2 : 3);
             if (s.Civilization == CivilizationId.ForestFolk && give == ResourceType.Wood
-                && s.WoodBankTradesThisTurn == 0 && CountRoads(seat) >= 9)
+                && s.WoodBankTradesThisTurn == 0 && CountRoads(seat) >= 8)
                 best = Math.Min(best, 2);
             if (State.ActiveEvent == EventId.MarketDay) best = Math.Min(best, 3);
             const int generic = 3;
@@ -627,7 +629,9 @@ namespace CatanRoguelike.Core.Match
         private ResourceBundle[] Produce(int roll)
         {
             var gains = new ResourceBundle[State.Seats.Count];
-            var sunSaved = new bool[State.Seats.Count];
+            var sunBlocked = new List<ResourceType>[State.Seats.Count];
+            for (int i = 0; i < sunBlocked.Length; i++)
+                sunBlocked[i] = new List<ResourceType>();
             foreach (var tile in State.Board.Tiles.Values)
             {
                 if (tile.IsDesert || tile.NumberToken != roll)
@@ -648,7 +652,7 @@ namespace CatanRoguelike.Core.Match
                     var civ = State.Seats[seat].Civilization;
                     bool tough = PartyRules && State.Seats[seat].Trait == MatchTraitId.ToughHide;
                     bool blocked = tile.HasRobber && !IsRobberImmune(seat);
-                    bool sun = civ == CivilizationId.SunKingdom && !sunSaved[seat];
+                    bool sun = civ == CivilizationId.SunKingdom;
                     if (blocked && (b.type != BuildingType.City || (!tough && !sun)))
                         continue;
                     // v141 Blight: this hex produces nothing for the target on this roll.
@@ -656,15 +660,28 @@ namespace CatanRoguelike.Core.Match
                         continue;
                     if (blocked)
                     {
-                        // Sun Kingdom: one blocked city yields 1, once per roll.
-                        // Tough Hide: every blocked city yields 1. Sun Kingdom + Tough Hide produce normally above.
-                        sunSaved[seat] = true;
+                        // Tough Hide: every blocked city yields 1.
+                        // Sun Kingdom: collect blocked cities, then pay 1 total after the roll.
+                        if (sun && !tough)
+                        {
+                            sunBlocked[seat].Add(tile.Resource);
+                            continue;
+                        }
                         gains[seat].Add(tile.Resource, 1);
                         continue;
                     }
                     int amount = MatchCivRules.HitAmount(civ, tile.Resource, b.type == BuildingType.City ? 2 : 1) * factor;
                     gains[seat].Add(tile.Resource, amount);
                 }
+            }
+
+            for (int i = 0; i < sunBlocked.Length; i++)
+            {
+                var distinct = sunBlocked[i].Distinct().ToList();
+                if (distinct.Count == 0)
+                    continue;
+                var pick = distinct.Count == 1 ? distinct[0] : distinct[State.Rng.Next(distinct.Count)];
+                gains[i].Add(pick, 1);
             }
 
             if (State.Config.Fishermen)

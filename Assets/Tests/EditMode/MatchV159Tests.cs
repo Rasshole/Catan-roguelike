@@ -25,7 +25,7 @@ namespace CatanRoguelike.Tests
             s.Trait = MatchTraitId.ToughHide;
 
             Assert.IsFalse(m.IsRobberImmune(seat), "v160: combo removed");
-            Assert.IsFalse(m.IsStealProtected(seat), "v160: combo removed");
+            Assert.IsTrue(m.IsStealProtected(seat), "v165: Sun Kingdom cannot be stolen from");
             Assert.AreEqual(7, m.DiscardLimitFor(seat), "v160: normal discard threshold 7");
 
             s.Hand = new ResourceBundle { Wood = 7 };

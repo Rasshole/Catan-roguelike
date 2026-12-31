@@ -42,15 +42,15 @@ quests are unchanged.
 
 | Civilization | Single-player | Pass-and-play / online |
 |---|---|---|
-| **The Sea Folk** | Only with Fishermen of Catan: every drawn fish token is 25% one fish, 40% two, 35% three (no extra token). | Same. |
-| **The Forest Folk** | Every 3rd road after setup costs no Lumber (roads only). At 9 roads (incl. setup), first Lumber bank trade each day is 2:1. | Same (each turn; cannot combine with Road Crew). |
+| **The Sea Folk** | Only with Fishermen of Catan: every drawn fish token is 28% one fish, 37% two, 35% three (no extra token). | Same. |
+| **The Forest Folk** | Every 3rd road after setup costs no Lumber (roads only). At 8 roads (incl. setup), first Lumber bank trade each day is 2:1. | Same (each turn; cannot combine with Road Crew). |
 | **Merchant Republic** | Days 1–7: first bank trade is 3:1. From day 8: first trade is 2:1, further trades 3:1. | Same (rounds 1–7 / from round 8). |
 | **Steppe Nomads** | The first two settlements after setup cost 1 less Brick. | Same. |
 | **Highland Clans** | The first 2 cities cost 1 less Ore. | Same. |
 | **Shepherd Kingdom** | First Wool bank trade each day is 2:1; further Wool trades are 3:1. | Same, each turn. |
 | **The Academy** | Every third night, draw 1 extra card. | The 2nd and 3rd development cards bought cost 1 less Grain. |
 | **Northern Raiders** | Up to 5 times per game, when a 7 is rolled, steal 1 random resource from the opponent. | Up to 5 times per game, when anyone rolls a 7, steal from the opponent with the most resource cards. |
-| **Sun Kingdom** | If the robber blocks your city on a matching roll, gain 1 of that resource, once per morning at most. When a robber, knight or fish steal hits this player, they choose which card is taken. | The same, once per roll at most. Pirate steals stay random. |
+| **Sun Kingdom** | Nobody can steal from this player. Blocked cities yield 1 resource, once per turn; two different resources are 50/50. | Same. |
 
 Legacy single-player runs without a civilization use the matching ability: Merchant → Merchant Republic,
 Pioneer → Forest Folk, Warlord → Northern Raiders, Architect → Highland Clans.

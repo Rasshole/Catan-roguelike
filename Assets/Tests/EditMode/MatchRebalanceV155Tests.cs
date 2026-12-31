@@ -178,7 +178,7 @@ namespace CatanRoguelike.Tests
         {
             var mapping = new int[4];
             for (int i = 0; i < 100; i++) mapping[FishermenTokens.SeaFolkValue(i)]++;
-            CollectionAssert.AreEqual(new[] { 0, 25, 40, 35 }, mapping);
+            CollectionAssert.AreEqual(new[] { 0, 28, 37, 35 }, mapping);
 
             var m = Game(CivilizationId.SeaFolk, true);
             int seat = m.State.CurrentSeat;
@@ -194,8 +194,8 @@ namespace CatanRoguelike.Tests
                 CollectionAssert.AreEqual(new[] { v }, me.FishTokens);
                 counts[v]++;
             }
-            Assert.AreEqual(0.25, counts[1] / (double)n, 0.03);
-            Assert.AreEqual(0.40, counts[2] / (double)n, 0.03);
+            Assert.AreEqual(0.28, counts[1] / (double)n, 0.03);
+            Assert.AreEqual(0.37, counts[2] / (double)n, 0.03);
             Assert.AreEqual(0.35, counts[3] / (double)n, 0.03);
 
             me.FishTokens.Clear();

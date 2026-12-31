@@ -328,8 +328,8 @@ namespace CatanRoguelike.Tests
             Assert.AreEqual(1, m.State.Current.Hand.Brick, "only 1 resource per roll");
 
             m.State.Current.Hand = new ResourceBundle { Wheat = 1 };
-            Assert.IsTrue(m.RobberVictims((m.State.CurrentSeat + 1) % 3, h).Contains(m.State.CurrentSeat),
-                "small hands are no longer protected from the robber");
+            Assert.IsFalse(m.RobberVictims((m.State.CurrentSeat + 1) % 3, h).Contains(m.State.CurrentSeat),
+                "v165: Sun Kingdom cannot be stolen from");
         }
 
         [Test]

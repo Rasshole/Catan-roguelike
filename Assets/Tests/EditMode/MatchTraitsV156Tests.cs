@@ -122,7 +122,7 @@ namespace CatanRoguelike.Tests
                 var random = MatchController.AllResources[new MatchRng(100 + roll).Next(5)];
                 Roll(m, roll);
                 var want = ResourceBundle.Zero;
-                if (roll == 2 || roll == 3 || roll == 11 || roll == 12)
+                if (MatchController.HarbourPilotTriggers(roll, !otherRoller))
                 {
                     want.Add(specific.SpecificResource.Value, 2);
                     want.Add(random, 1);

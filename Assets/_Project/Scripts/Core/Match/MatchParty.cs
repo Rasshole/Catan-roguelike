@@ -132,7 +132,7 @@ namespace CatanRoguelike.Core.Match
             new MatchQuestDefinition(MatchQuestId.Expansion, "Expansion", "Own 6 settlements or cities.", 1, 6,
                 (m, s) => Buildings(m, s)),
             new MatchQuestDefinition(MatchQuestId.OreBaron, "Development Expert",
-                "Border 5 distinct hexes that produce Ore, Grain or Wool (any mix), and have one city that touches at least one of those resources.", 1, 6,
+                "Border 5 distinct hexes that produce Ore, Grain or Wool (any mix), and have one city that touches at least 2 of those resources.", 1, 6,
                 (m, s) => DevExpertProgress(m, s),
                 (m, s) => Bordered(m, s, ResourceType.Stone) + Bordered(m, s, ResourceType.Wheat) + Bordered(m, s, ResourceType.Sheep) >= 1),
             new MatchQuestDefinition(MatchQuestId.Breadbasket, "Breadbasket", "Border 2 different Grain hexes and a Brick hex.", 1, 3,
@@ -161,7 +161,7 @@ namespace CatanRoguelike.Core.Match
             new MatchTraitDefinition(MatchTraitId.LuckyDice, "Lucky Dice",
                 "When anyone rolls 2 or 12, or you roll 3 or 11 on your turn, take 1 of the resource you hold least of (random among ties)."),
             new MatchTraitDefinition(MatchTraitId.HarbourPilot, "Harbour Pilot",
-                "When anyone rolls 2, 3, 11 or 12, each harbour you occupy gives 1 resource (2 with a city): that harbour's resource for 2:1, or random for 3:1."),
+                "When anyone rolls 2, 3, 11 or 12, or you roll 4 or 10 on your turn, each harbour you occupy gives 1 resource (2 with a city): that harbour's resource for 2:1, or random for 3:1."),
             new MatchTraitDefinition(MatchTraitId.ToughHide, "Tough Hide",
                 "Your robbed cities still give 1 resource. Every second 7 gives 1 random resource."),
             new MatchTraitDefinition(MatchTraitId.HeadStart, "Head Start", "Gain 1 of each resource when chosen."),
@@ -170,7 +170,7 @@ namespace CatanRoguelike.Core.Match
             new MatchTraitDefinition(MatchTraitId.Quartermaster, "Quartermaster",
                 "Development cards cost you no Wool. Once per game, when you have played more Knights than every other player, gain 1 Grain. Playing the first Knight of the game counts."),
             new MatchTraitDefinition(MatchTraitId.Prospector, "Prospector",
-                "When your own roll gives you nothing (a 7 counts), take 1 random resource. From round 7, triggers on anyone's roll too. Once per round."),
+                "When your own roll gives you nothing (a 7 counts), take 1 random resource. From round 8, triggers on anyone's roll too. Once per round."),
         };
 
         public static readonly IReadOnlyList<MatchEventDefinition> Events = new[]
@@ -349,26 +349,31 @@ namespace CatanRoguelike.Core.Match
             return false;
         }
 
-        /// <summary>v164 Development Expert: 5 distinct Ore/Grain/Wool hexes, plus 1 if a city touches at least one of them.</summary>
+        /// <summary>v165 Development Expert: 5 distinct Ore/Grain/Wool hexes, plus 1 if a city touches at least 2 of them.</summary>
         public static int DevExpertProgress(MatchController m, int seat) =>
             Math.Min(5, Bordered(m, seat, ResourceType.Stone) + Bordered(m, seat, ResourceType.Wheat) + Bordered(m, seat, ResourceType.Sheep))
-            + (CityTouchesDevResource(m, seat) ? 1 : 0);
+            + (CityTouchesTwoDevResources(m, seat) ? 1 : 0);
 
-        /// <summary>v164: true when one of the seat's cities touches at least one Ore, Grain or Wool hex.</summary>
-        public static bool CityTouchesDevResource(MatchController m, int seat)
+        /// <summary>v165: true when one of the seat's cities touches at least two of Ore, Grain and Wool.</summary>
+        public static bool CityTouchesTwoDevResources(MatchController m, int seat)
         {
             var owner = MatchSeats.ToPlayerId(seat);
             foreach (var kv in m.State.Board.VertexBuildings)
             {
                 if (kv.Value.owner != owner || kv.Value.type != BuildingType.City)
                     continue;
+                bool ore = false, grain = false, wool = false;
                 foreach (var hex in VertexGraph.GetHexesForVertex(kv.Key))
                 {
                     if (!m.State.Board.TryGetTile(hex, out var t) || t.IsDesert)
                         continue;
-                    if (t.Resource == ResourceType.Stone || t.Resource == ResourceType.Wheat || t.Resource == ResourceType.Sheep)
-                        return true;
+                    if (t.Resource == ResourceType.Stone) ore = true;
+                    else if (t.Resource == ResourceType.Wheat) grain = true;
+                    else if (t.Resource == ResourceType.Sheep) wool = true;
                 }
+                int n = (ore ? 1 : 0) + (grain ? 1 : 0) + (wool ? 1 : 0);
+                if (n >= 2)
+                    return true;
             }
             return false;
         }
@@ -380,9 +385,9 @@ namespace CatanRoguelike.Core.Match
             int p = s.LeaderProgress;
             return s.Civilization switch
             {
-                CivilizationId.ForestFolk => roads >= 9
+                CivilizationId.ForestFolk => roads >= 8
                     ? ($"{p % 3}/3 · 2:1", p % 3 == 2 || s.WoodBankTradesThisTurn == 0)
-                    : (roads >= 0 ? ($"{p % 3}/3 · {roads}/9", p % 3 == 2) : ($"{p % 3}/3", p % 3 == 2)),
+                    : (roads >= 0 ? ($"{p % 3}/3 · {roads}/8", p % 3 == 2) : ($"{p % 3}/3", p % 3 == 2)),
                 CivilizationId.Academy => p >= 3 ? ("3/3", false) : ($"{p}/3", p == 1 || p == 2),
                 CivilizationId.NorthernRaiders => ($"{Math.Max(0, 5 - p)}/5", p < 5),
                 CivilizationId.SteppeNomads => ($"{Math.Min(p, 2)}/2", p < 2),
@@ -399,9 +404,9 @@ namespace CatanRoguelike.Core.Match
             return s.Civilization switch
             {
                 CivilizationId.ForestFolk => (p % 3 == 2 ? "2/3 · NEXT ROAD NO WOOD!" : $"{p % 3}/3 · NO WOOD AT 3/3")
-                    + (roads >= 9
-                        ? (s.WoodBankTradesThisTurn == 0 ? " · roads 9/9 (2:1 WOOD READY)" : " · roads 9/9 (2:1 WOOD USED)")
-                        : (roads >= 0 ? $" · roads {roads}/9" : "")),
+                    + (roads >= 8
+                        ? (s.WoodBankTradesThisTurn == 0 ? " · roads 8/8 (2:1 WOOD READY)" : " · roads 8/8 (2:1 WOOD USED)")
+                        : (roads >= 0 ? $" · roads {roads}/8" : "")),
                 CivilizationId.Academy => p >= 3 ? "3/3 · USED" : (p == 1 || p == 2 ? $"{p}/3 · NEXT -1 GRAIN!" : $"{p}/3 · -1 GRAIN ON 2ND & 3RD"),
                 CivilizationId.NorthernRaiders => $"{Math.Max(0, 5 - p)}/5 RAIDS LEFT",
                 CivilizationId.SteppeNomads => p < 2 ? $"{p}/2 · NEXT -1 BRICK!" : "2/2 · USED",

@@ -266,9 +266,9 @@ namespace CatanRoguelike.Tests
 
             s.PlayerInventory = new ResourceBundle { Wheat = 2 };
             s.AiInventory = new ResourceBundle();
-            CollectionAssert.Contains(RobberSteal.GetVictimsOnHex(s, h, PlayerId.Ai).ToList(), PlayerId.Human);
-            Assert.AreEqual(1, RobberSteal.StealFromHex(s, h, PlayerId.Ai, new Random(1)));
-            Assert.AreEqual(1, s.PlayerInventory.Total, "Sun Kingdom can be robbed in single-player");
+            CollectionAssert.DoesNotContain(RobberSteal.GetVictimsOnHex(s, h, PlayerId.Ai).ToList(), PlayerId.Human);
+            Assert.AreEqual(0, RobberSteal.StealFromHex(s, h, PlayerId.Ai, new Random(1)));
+            Assert.AreEqual(2, s.PlayerInventory.Total, "v165: Sun Kingdom cannot be robbed");
         }
 
         [Test]

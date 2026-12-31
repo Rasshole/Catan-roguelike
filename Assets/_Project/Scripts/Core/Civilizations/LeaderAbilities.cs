@@ -7,10 +7,10 @@ namespace CatanRoguelike.Core.Civilizations
     {
         public static string Describe(CivilizationId civ, bool singlePlayer = false) => civ switch
         {
-            CivilizationId.SeaFolk => "Your fish tokens: 25% one, 40% two, 35% three fish.",
+            CivilizationId.SeaFolk => "Your fish tokens: 28% one, 37% two, 35% three fish.",
             CivilizationId.ForestFolk => singlePlayer
-                ? "Every 3rd road after setup costs no Lumber. At 9 roads, first Lumber bank trade each day is 2:1."
-                : "Every 3rd road after setup costs no Lumber. At 9 roads, first Lumber bank trade each turn is 2:1.",
+                ? "Every 3rd road after setup costs no Lumber. At 8 roads, first Lumber bank trade each day is 2:1."
+                : "Every 3rd road after setup costs no Lumber. At 8 roads, first Lumber bank trade each turn is 2:1.",
             CivilizationId.MerchantRepublic => singlePlayer
                 ? "Days 1–7: first bank trade each day is 3:1. From day 8: first trade is 2:1, further trades 3:1."
                 : "Rounds 1–7: first bank trade each turn is 3:1. From round 8: first trade is 2:1, further trades 3:1.",
@@ -26,8 +26,8 @@ namespace CatanRoguelike.Core.Civilizations
                 ? "Up to 5 times per game: when a 7 is rolled, steal 1 random resource from your opponent."
                 : "Up to 5 times per game: on any 7, steal 1 random card from the richest opponent.",
             CivilizationId.SunKingdom => singlePlayer
-                ? "Blocked city yields 1 on a match (once/morning). If robbed by robber, knight or fish, you choose the card."
-                : "Blocked city yields 1 on a match (once/roll). If robbed by robber, knight or fish, you choose the card.",
+                ? "Nobody can steal from you. Blocked cities yield 1 resource once per turn; two resources are 50/50."
+                : "Nobody can steal from you. Blocked cities yield 1 resource once per turn; two resources are 50/50.",
             _ => ""
         };
 

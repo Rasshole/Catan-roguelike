@@ -96,15 +96,15 @@ namespace CatanRoguelike.Tests
             m.State.Seats[holder].Trait = MatchTraitId.Prospector;
             m.State.Seats[holder].Hand = ResourceBundle.Zero;
 
-            m.State.Round = 5;
-            m.State.CurrentSeat = other;
-            Roll(m, 9);
-            Assert.AreEqual(0, m.State.Seats[holder].Hand.Total, "v161: round 6 rival roll does not trigger");
-
             m.State.Round = 6;
             m.State.CurrentSeat = other;
             Roll(m, 9);
-            Assert.AreEqual(1, m.State.Seats[holder].Hand.Total, "v161: round 7 rival roll triggers Prospector");
+            Assert.AreEqual(0, m.State.Seats[holder].Hand.Total, "v165: round 7 rival roll does not trigger");
+
+            m.State.Round = 7;
+            m.State.CurrentSeat = other;
+            Roll(m, 9);
+            Assert.AreEqual(1, m.State.Seats[holder].Hand.Total, "v165: round 8 rival roll triggers Prospector");
             Roll(m, 9);
             Assert.AreEqual(1, m.State.Seats[holder].Hand.Total, "still at most once per round");
         }

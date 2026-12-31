@@ -17,8 +17,8 @@ namespace CatanRoguelike.Core.Match
     {
         /// <summary>v159: traits are chosen at the start of round 3 (State.Round == 2, display Round 3).</summary>
         public const int TraitPickRound = 2;
-        /// <summary>v161: from round 7 (State.Round >= 6), Prospector also triggers on other players' rolls.</summary>
-        public const int ProspectorAnyTurnRound = 6;
+        /// <summary>v165: from round 8 (State.Round >= 7), Prospector also triggers on other players' rolls.</summary>
+        public const int ProspectorAnyTurnRound = 7;
 
         /// <summary>v160: Sun Kingdom cannot pair with Tough Hide, and Forest Folk cannot pair with Road Crew.</summary>
         public static bool IsTraitAllowedFor(CivilizationId civ, MatchTraitId trait) =>
@@ -342,7 +342,7 @@ namespace CatanRoguelike.Core.Match
                 {
                     case CivilizationId.NorthernRaiders:
                     {
-                        var target = State.Seats.Where(o => o.Index != seat.Index && o.CardCount > 0)
+                        var target = State.Seats.Where(o => o.Index != seat.Index && o.CardCount > 0 && !IsStealProtected(o.Index))
                             .OrderByDescending(o => o.CardCount).ThenBy(o => o.Index).FirstOrDefault();
                         if (target != null && seat.LeaderProgress < 5)
                         {
@@ -364,7 +364,7 @@ namespace CatanRoguelike.Core.Match
                 bool own = seat.Index == State.CurrentSeat;
                 if (seat.Trait == MatchTraitId.LuckyDice && LuckyDiceTriggers(roll, own))
                     Give(seat, LeastHeldRandom(seat.Hand, State.PartyRng), 1);
-                if (seat.Trait == MatchTraitId.HarbourPilot && (roll == 2 || roll == 3 || roll == 11 || roll == 12))
+                if (seat.Trait == MatchTraitId.HarbourPilot && HarbourPilotTriggers(roll, own))
                     PayHarbourPilot(seat);
                 bool prospectorEligible = own || State.Round >= ProspectorAnyTurnRound;
                 if (seat.Trait == MatchTraitId.Prospector && prospectorEligible && gained[seat.Index].Total == 0 && seat.ProspectorRound != State.Round)
@@ -395,6 +395,10 @@ namespace CatanRoguelike.Core.Match
         /// <summary>v156 Lucky Dice: anyone's 2 or 12, plus the holder's own 3 or 11, pays 1 least-held resource.</summary>
         public static bool LuckyDiceTriggers(int roll, bool ownTurn = true) =>
             roll == 2 || roll == 12 || (ownTurn && (roll == 3 || roll == 11));
+
+        /// <summary>v165 Harbour Pilot: anyone's 2, 3, 11 or 12, plus the holder's own 4 or 10.</summary>
+        public static bool HarbourPilotTriggers(int roll, bool ownTurn) =>
+            roll == 2 || roll == 3 || roll == 11 || roll == 12 || (ownTurn && (roll == 4 || roll == 10));
 
         private ResourceType RandomTraitResource() => AllResources[State.PartyRng.Next(AllResources.Length)];
 

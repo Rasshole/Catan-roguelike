@@ -340,7 +340,7 @@ namespace CatanRoguelike.Tests
                 if (match.State.LastRoll != 7)
                     continue;
                 Assert.AreEqual(1, match.State.Seats[granary].Hand.Wheat, "Granary: 1 Grain on every 7");
-                Assert.AreEqual(4, match.State.Seats[raider].Hand.Total, "v160: Northern Raiders steals on any player's 7");
+                Assert.AreEqual(3, match.State.Seats[raider].Hand.Total, "v165: Northern Raiders cannot steal from Sun Kingdom");
                 return;
             }
 

@@ -19,6 +19,8 @@ namespace CatanRoguelike.Core
                 foreach (var h in VertexGraph.GetHexesForVertex(kvp.Key))
                 {
                     if (!h.Equals(hex)) continue;
+                    if (CivilizationRules.Is(state, kvp.Value.owner, CivilizationId.SunKingdom))
+                        break;
                     victims.Add(kvp.Value.owner);
                     break;
                 }

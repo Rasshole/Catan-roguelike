@@ -23,8 +23,8 @@ namespace CatanRoguelike.Tests
                 int v = FishermenTokens.SeaFolkValue(r);
                 if (v == 1) c1++; else if (v == 2) c2++; else if (v == 3) c3++;
             }
-            Assert.AreEqual(25, c1);
-            Assert.AreEqual(40, c2);
+            Assert.AreEqual(28, c1);
+            Assert.AreEqual(37, c2);
             Assert.AreEqual(35, c3);
         }
 
@@ -69,21 +69,21 @@ namespace CatanRoguelike.Tests
             int seat = m.State.CurrentSeat;
             var s = m.State.Seats[seat];
             m.State.Ports.Clear();
-            Assert.IsTrue(MatchPartyLibrary.LeaderCounterDetail(s, 8).Contains("roads 8/9"));
+            Assert.IsTrue(MatchPartyLibrary.LeaderCounterDetail(s, 7).Contains("roads 7/8"));
             Assert.AreEqual(4, m.BankRatio(seat, ResourceType.Wood));
 
             foreach (var v in m.State.Board.Tiles.Keys.SelectMany(h => Enumerable.Range(0, 6).Select(c => VertexGraph.Canonicalize(new HexMath.Vertex(h, c)))).Distinct())
             {
-                if (m.CountRoads(seat) >= 9) break;
+                if (m.CountRoads(seat) >= 8) break;
                 foreach (var nb in VertexGraph.GetAdjacentVertices(v))
                 {
-                    if (m.CountRoads(seat) >= 9) break;
+                    if (m.CountRoads(seat) >= 8) break;
                     var e = MatchController.NormalizeEdge(new HexMath.Edge(v, nb));
                     if (!m.State.Board.Roads.ContainsKey(e))
                         m.State.Board.Roads[e] = s.Owner;
                 }
             }
-            Assert.GreaterOrEqual(m.CountRoads(seat), 9);
+            Assert.GreaterOrEqual(m.CountRoads(seat), 8);
             s.WoodBankTradesThisTurn = 0;
             Assert.AreEqual(2, m.BankRatio(seat, ResourceType.Wood));
         }
@@ -105,16 +105,17 @@ namespace CatanRoguelike.Tests
             if (m.State.Phase == MatchPhase.Discard)
                 m.State.PendingDiscards.Clear();
             m.State.Phase = MatchPhase.MoveRobber;
-            CollectionAssert.Contains(m.RobberVictims(thief, h).ToList(), sun.Index);
-            Ok(m, MatchCommand.Robber(thief, h, sun.Index));
-            Assert.AreEqual(2, sun.Hand.Wood, "v164: robber can steal from Sun Kingdom");
+            CollectionAssert.DoesNotContain(m.RobberVictims(thief, h).ToList(), sun.Index);
+            Ok(m, MatchCommand.Robber(thief, h, -1));
+            Assert.AreEqual(3, sun.Hand.Wood, "v165: robber cannot steal from Sun Kingdom");
 
             m.State.Phase = MatchPhase.Main;
             m.State.Current.DevCards.Add(MatchDevCard.Knight);
             Ok(m, MatchCommand.Simple(MatchCommandType.PlayKnight, thief));
-            var knightHex = m.State.Board.Tiles.Keys.First(t => !t.Equals(h) && m.RobberVictims(thief, t).Contains(sun.Index));
-            Ok(m, MatchCommand.Robber(thief, knightHex, sun.Index));
-            Assert.AreEqual(1, sun.Hand.Wood, "Knight still steals from Sun Kingdom");
+            var knightHex = m.State.Board.Tiles.Keys.First(t => !t.Equals(m.State.Board.RobberTile.Value));
+            CollectionAssert.DoesNotContain(m.RobberVictims(thief, knightHex).ToList(), sun.Index);
+            Ok(m, MatchCommand.Robber(thief, knightHex, -1));
+            Assert.AreEqual(3, sun.Hand.Wood, "Knight cannot steal from Sun Kingdom");
         }
 
         [Test]
@@ -172,13 +173,10 @@ namespace CatanRoguelike.Tests
             m.State.Seats[thief].Hand = ResourceBundle.Zero;
             m.State.Phase = MatchPhase.MoveRobber;
             m.State.ResumePhase = MatchPhase.Main;
-            Ok(m, MatchCommand.Robber(thief, h, sun.Index));
-            Assert.AreEqual(MatchPhase.StealPick, m.State.Phase);
-            Assert.AreEqual(sun.Index, m.State.ActingSeat);
-            Ok(m, MatchCommand.StolenPick(sun.Index, ResourceType.Brick));
-            Assert.AreEqual(0, sun.Hand.Brick);
+            CollectionAssert.DoesNotContain(m.RobberVictims(thief, h).ToList(), sun.Index);
+            Ok(m, MatchCommand.Robber(thief, h, -1));
+            Assert.AreEqual(1, sun.Hand.Brick);
             Assert.AreEqual(1, sun.Hand.Wood);
-            Assert.AreEqual(1, m.State.Seats[thief].Hand.Brick);
             Assert.AreEqual(MatchPhase.Main, m.State.Phase);
         }
 
@@ -254,10 +252,10 @@ namespace CatanRoguelike.Tests
                              VertexGraph.Canonicalize(new HexMath.Vertex(h, c)),
                              VertexGraph.Canonicalize(new HexMath.Vertex(h, (c + 1) % 6))))).Distinct())
             {
-                if (st.Board.Roads.Values.Count(o => o == PlayerId.Human) >= 9) break;
+                if (st.Board.Roads.Values.Count(o => o == PlayerId.Human) >= 8) break;
                 st.Board.Roads[e] = PlayerId.Human;
             }
-            Assert.GreaterOrEqual(st.Board.Roads.Values.Count(o => o == PlayerId.Human), 9);
+            Assert.GreaterOrEqual(st.Board.Roads.Values.Count(o => o == PlayerId.Human), 8);
             Assert.IsTrue(CivilizationRules.ForestFirstWoodAvailable(st, PlayerId.Human));
 
             st.Civilization = CivilizationId.SunKingdom;
@@ -267,7 +265,7 @@ namespace CatanRoguelike.Tests
             var hex = st.Board.Tiles.Values.First(t => !t.IsDesert).Coord;
             st.Board.VertexBuildings.Clear();
             st.Board.VertexBuildings[VertexGraph.Canonicalize(new HexMath.Vertex(hex, 0))] = (BuildingType.Settlement, PlayerId.Human);
-            CollectionAssert.Contains(RobberSteal.GetVictimsOnHex(st, hex, PlayerId.Ai).ToList(), PlayerId.Human);
+            CollectionAssert.DoesNotContain(RobberSteal.GetVictimsOnHex(st, hex, PlayerId.Ai).ToList(), PlayerId.Human);
         }
     }
 }

@@ -22,8 +22,8 @@ namespace CatanRoguelike.Tests
                 int v = FishermenTokens.SeaFolkValue(r);
                 if (v == 1) c1++; else if (v == 2) c2++; else if (v == 3) c3++;
             }
-            Assert.AreEqual(25, c1);
-            Assert.AreEqual(40, c2);
+            Assert.AreEqual(28, c1);
+            Assert.AreEqual(37, c2);
             Assert.AreEqual(35, c3);
 
             var m = Game(CivilizationId.SeaFolk, fishermen: true);
@@ -105,23 +105,23 @@ namespace CatanRoguelike.Tests
             Assert.AreEqual(0, m.RoadCostFor(seat).Wood, "3rd post-setup road costs no Lumber.");
             Assert.AreEqual(1, m.SettlementCostFor(seat).Wood, "Settlements no longer get Forest Folk discount.");
 
-            Assert.Less(m.CountRoads(seat), 9);
+            Assert.Less(m.CountRoads(seat), 8);
             Assert.AreEqual(4, m.BankRatio(seat, ResourceType.Wood));
-            Assert.IsTrue(MatchPartyLibrary.LeaderCounterDetail(s, 7).Contains("roads 7/9"));
+            Assert.IsTrue(MatchPartyLibrary.LeaderCounterDetail(s, 7).Contains("roads 7/8"));
 
-            // Add roads up to 9 total
+            // Add roads up to 8 total
             foreach (var v in m.State.Board.Tiles.Keys.SelectMany(h => Enumerable.Range(0, 6).Select(c => VertexGraph.Canonicalize(new HexMath.Vertex(h, c)))).Distinct())
             {
-                if (m.CountRoads(seat) >= 9) break;
+                if (m.CountRoads(seat) >= 8) break;
                 foreach (var nb in VertexGraph.GetAdjacentVertices(v))
                 {
-                    if (m.CountRoads(seat) >= 9) break;
+                    if (m.CountRoads(seat) >= 8) break;
                     var e = MatchController.NormalizeEdge(new HexMath.Edge(v, nb));
                     if (!m.State.Board.Roads.ContainsKey(e))
                         m.State.Board.Roads[e] = s.Owner;
                 }
             }
-            Assert.GreaterOrEqual(m.CountRoads(seat), 9);
+            Assert.GreaterOrEqual(m.CountRoads(seat), 8);
             s.WoodBankTradesThisTurn = 0;
             Assert.AreEqual(2, m.BankRatio(seat, ResourceType.Wood));
             Assert.AreEqual(4, m.BankRatio(seat, ResourceType.Brick));
