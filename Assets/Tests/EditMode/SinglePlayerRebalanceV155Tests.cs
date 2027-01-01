@@ -88,8 +88,8 @@ namespace CatanRoguelike.Tests
             s.PlayerFishTokens.AddRange(new[] { 1, 2, 2, 2, 3, 3, 3 });
             int replacement = FishTokenBag.TryGiveToken(s, PlayerId.Human, s.FishermenRunSeed, allowReplace: true);
             Assert.That(replacement, Is.InRange(1, 3));
-            Assert.AreEqual(draws + 1, s.SeaFolkFishDraws, "replacement at 7 is re-rolled too");
-            Assert.AreEqual(7, s.PlayerFishTokens.Count);
+            Assert.AreEqual(draws + 1, s.SeaFolkFishDraws, "an extra token is re-rolled too");
+            Assert.AreEqual(8, s.PlayerFishTokens.Count);
 
             // Production uses the same central draw.
             s.PlayerFishTokens.Clear();

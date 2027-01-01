@@ -46,6 +46,7 @@ namespace CatanRoguelike.Core.Net
                 Seed = Environment.TickCount,
                 PartyRules = true,
                 Fishermen = true,
+                FriendlyRobber = true,
                 TurnTimer = true,
                 EventCards = true,
                 Shenanigans = true

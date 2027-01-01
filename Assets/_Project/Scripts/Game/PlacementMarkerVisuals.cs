@@ -128,6 +128,7 @@ namespace CatanRoguelike.Game
             var root = PlayerPieceVisuals.CreateCity(parent, worldPosition, ghostColor, hexTopY);
             root.name = CityGhostName;
             ApplyGhostMaterials(root, ghostColor);
+            root.AddComponent<CityGhostPulse>();
             return root;
         }
 
@@ -167,6 +168,20 @@ namespace CatanRoguelike.Game
 
                 renderer.sharedMaterials = ghosts;
             }
+        }
+    }
+
+    /// <summary>City hover preview breathes so the upgrade reads as a city sitting on the house.</summary>
+    public sealed class CityGhostPulse : MonoBehaviour
+    {
+        private Vector3 _base;
+
+        private void Awake() => _base = transform.localScale;
+
+        private void Update()
+        {
+            float pulse = 1f + 0.06f * Mathf.Sin(Time.time * 4f);
+            transform.localScale = _base * pulse;
         }
     }
 }

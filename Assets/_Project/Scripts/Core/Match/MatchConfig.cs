@@ -30,14 +30,14 @@ namespace CatanRoguelike.Core.Match
     }
 
     /// <summary>
-    /// v134 Phase 1: configuration of an N-player match (2–5 seats). Seat index = turn order and maps 1:1 to
+    /// Configuration of an N-player match (2–7 seats). Seat index = turn order and maps 1:1 to
     /// <see cref="Map.PlayerId"/> ((PlayerId)seat) for board ownership.
     /// </summary>
     [Serializable]
     public sealed class MatchConfig
     {
         public const int MinSeats = 2;
-        public const int MaxSeats = 5;
+        public const int MaxSeats = 7;
         public const int DefaultVictoryPoints = 12;
 
         public List<SeatConfig> Seats { get; set; } = new();
@@ -65,12 +65,16 @@ namespace CatanRoguelike.Core.Match
         /// <summary>v143: Fishermen of Catan — fishing grounds on the coast and a lake; fish buy cards.</summary>
         public bool Fishermen { get; set; }
 
+        /// <summary>Friendly robber: the robber cannot land on a hex touching a player with 2 VP or fewer (3 if they hold the old boot).</summary>
+        public bool FriendlyRobber { get; set; }
+
         public int SeatCount => Seats.Count;
         public int HumanCount => Seats.Count(s => s.Kind == SeatKind.Human);
         public int AiCount => Seats.Count(s => s.Kind == SeatKind.Ai);
 
-        /// <summary>Recommended board: Base 19 hexes for up to 4 players, Extended 30 for 5.</summary>
-        public static MapSize RecommendedMap(int seatCount) => seatCount >= 5 ? MapSize.Extended : MapSize.Large;
+        /// <summary>Recommended board: Base 19 hexes for up to 4 players, Extended 30 for 5–6, Huge 37 for 7.</summary>
+        public static MapSize RecommendedMap(int seatCount) =>
+            seatCount >= 7 ? MapSize.Huge : seatCount >= 5 ? MapSize.Extended : MapSize.Large;
 
         /// <summary>Builds a config with <paramref name="humans"/> human seats first, then AI seats filling the rest.</summary>
         public static MatchConfig Create(int seatCount, int humans, int seed, MapSize? mapSize = null, bool partyRules = false)

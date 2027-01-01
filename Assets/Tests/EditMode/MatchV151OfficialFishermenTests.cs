@@ -107,11 +107,10 @@ namespace CatanRoguelike.Tests
             int bag = match.State.FishBag.Count;
             match.State.CurrentSeat = 0;
             Produce(match, MatchController.LakeNumbers[0]);
-            // AI with seven 1s discards a 1 and replaces once, then stops (city was owed 2).
-            Assert.AreEqual(7, me.FishTokenCount);
-            Assert.AreEqual(bag - 1, match.State.FishBag.Count, "one replacement drawn, then stop");
-            Assert.AreEqual(1, match.State.FishDiscard.Count);
-            Assert.AreEqual(1, match.State.FishDiscard[0]);
+            // No hand cap: the city keeps both new tokens.
+            Assert.AreEqual(9, me.FishTokenCount);
+            Assert.AreEqual(bag - 2, match.State.FishBag.Count);
+            Assert.AreEqual(0, match.State.FishDiscard.Count);
         }
 
         [Test]

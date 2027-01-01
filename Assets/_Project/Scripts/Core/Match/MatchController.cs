@@ -739,6 +739,22 @@ namespace CatanRoguelike.Core.Match
         private static bool IsValidBundle(ResourceBundle b) =>
             b.Wood >= 0 && b.Brick >= 0 && b.Wheat >= 0 && b.Sheep >= 0 && b.Stone >= 0;
 
+        /// <summary>Friendly robber protects a seat at 2 public VP, or 3 if that seat holds the old boot.</summary>
+        public bool FriendlyRobberBlocks(HexCoord hex)
+        {
+            for (int corner = 0; corner < 6; corner++)
+            {
+                var v = VertexGraph.Canonicalize(new Vertex(hex, corner));
+                if (!State.Board.VertexBuildings.TryGetValue(v, out var building))
+                    continue;
+                int seat = MatchSeats.ToSeat(building.owner);
+                int limit = State.OldBootSeat == seat ? 3 : 2;
+                if (State.Seats[seat].PublicVictoryPoints <= limit)
+                    return true;
+            }
+            return false;
+        }
+
         private MatchCommandResult MoveRobber(MatchCommand c)
         {
             if (State.Phase != MatchPhase.MoveRobber)
@@ -752,6 +768,8 @@ namespace CatanRoguelike.Core.Match
                 return MatchCommandResult.Rejected("The robber can't go on a fishing ground.");
             if (State.ActiveDecree == MatchDecreeId.NoDesertRobber && State.Board.TryGetTile(hex, out var dt) && dt.IsDesert)
                 return MatchCommandResult.Rejected("Today's decree: the robber can't enter a desert.");
+            if (State.Config.FriendlyRobber && FriendlyRobberBlocks(hex))
+                return MatchCommandResult.Rejected("Friendly robber: that hex touches a player with too few points.");
             var victims = RobberVictims(c.Seat, hex).ToList();
             if (c.Victim >= 0 && !victims.Contains(c.Victim))
                 return MatchCommandResult.Rejected("That player can't be robbed there.");

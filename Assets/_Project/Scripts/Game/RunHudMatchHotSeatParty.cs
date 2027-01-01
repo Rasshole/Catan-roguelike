@@ -1,6 +1,7 @@
 using System.Linq;
 using CatanRoguelike.Core.Civilizations;
 using CatanRoguelike.Core.Hex;
+using CatanRoguelike.Core.Map;
 using CatanRoguelike.Core.Match;
 using UnityEngine;
 using UnityEngine.UI;
@@ -317,10 +318,7 @@ namespace CatanRoguelike.Game
                 Stretch(pts.rectTransform);
                 HsText(rt, "Name", q.Name, 23, new Vector2(0f, 1f), new Vector2(214f, -44f), new Vector2(270f, 30f), ink,
                     FontStyle.Bold, TextAnchor.MiddleLeft);
-                HsText(rt, "Kind", q.IsHarder ? "harder" : "easier", 15, new Vector2(0f, 1f), new Vector2(214f, -68f),
-                    new Vector2(270f, 20f), chosen ? ColonistUiKit.Cream : ColonistUiKit.InkMuted, FontStyle.Italic,
-                    TextAnchor.MiddleLeft);
-                var qDesc = HsText(rt, "Desc", q.Description, 18, new Vector2(0.5f, 0.5f), new Vector2(0f, -14f), new Vector2(330f, 82f),
+                var qDesc = HsText(rt, "Desc", q.Description, 18, new Vector2(0.5f, 0.5f), new Vector2(0f, -8f), new Vector2(330f, 90f),
                     ink);
                 qDesc.resizeTextForBestFit = true;
                 qDesc.resizeTextMinSize = 14;
@@ -477,7 +475,7 @@ namespace CatanRoguelike.Game
             for (int i = 0; i < ranked.Count; i++)
             {
                 var seat = ranked[i];
-                float y = -206f - i * 84f;
+                float y = -206f - i * 104f;
                 var portrait = CreateImage(card, "Portrait_" + seat.Index,
                     ColonistRoguelikeArt.GetCivilizationPortrait(seat.Civilization));
                 SetRect(portrait.rectTransform, new Vector2(0.5f, 1f), new Vector2(-380f, y), new Vector2(70f, 70f));
@@ -495,6 +493,16 @@ namespace CatanRoguelike.Game
                 HsText(card, "Quest_" + i, reveal, 18, new Vector2(0.5f, 1f), new Vector2(40f, y - 16f),
                     new Vector2(760f, 26f), seat.QuestDone ? new Color(0.2f, 0.45f, 0.16f, 1f) : ColonistUiKit.InkMuted,
                     FontStyle.Italic, TextAnchor.MiddleLeft);
+                int settlements = state.Board.CountBuildings(seat.Owner, BuildingType.Settlement);
+                int cities = state.Board.CountBuildings(seat.Owner, BuildingType.City);
+                int road = state.LongestRoadSeat == seat.Index ? MatchController.LongestRoadPoints : 0;
+                int army = state.LargestArmySeat == seat.Index ? MatchController.LargestArmyPoints : 0;
+                int questVp = seat.QuestDone && quest != null ? quest.Points : 0;
+                int cards = Math.Max(0, seat.HiddenVictoryPoints - questVp);
+                HsText(card, "Vp_" + i,
+                    $"{settlements} settlements · {cities} cities · road {road} · army {army} · quest {questVp} · cards {cards}",
+                    14, new Vector2(0.5f, 1f), new Vector2(40f, y - 40f), new Vector2(760f, 20f),
+                    ColonistUiKit.InkMuted, FontStyle.Normal, TextAnchor.MiddleLeft);
             }
         }
     }

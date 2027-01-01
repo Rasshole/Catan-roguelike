@@ -103,26 +103,10 @@ namespace CatanRoguelike.Tests
         {
             var match = AtMain(3, 1411);
             NightWith(match, EventId.Decree);
-            Assert.AreEqual(MatchPhase.Vote, match.State.Phase);
-            match.State.BallotDecree = MatchDecreeId.PortsThreeToOne;
-            Assert.AreEqual(0, match.State.ActingSeat);
-            Assert.IsFalse(match.Apply(MatchCommand.Vote(1, true)).Ok, "votes are taken in seat order");
-            Assert.IsTrue(match.Apply(MatchCommand.Vote(0, true)).Ok);
-            Assert.AreEqual(1, match.State.ActingSeat);
-            Assert.IsNull(match.State.LastBallot, "nothing is revealed until everyone has voted");
-            Assert.IsTrue(match.Apply(MatchCommand.Vote(1, false)).Ok);
-            Assert.IsTrue(match.Apply(MatchCommand.Vote(2, true)).Ok);
-
-            var ballot = match.State.LastBallot;
-            Assert.AreEqual(2, ballot.Yes);
-            Assert.AreEqual(1, ballot.No);
-            Assert.IsTrue(ballot.Passed);
-            Assert.AreEqual(-1, ballot.TieBreaker);
-            Assert.AreEqual(0, match.State.Votes.Count, "individual votes are discarded after the tally");
-            Assert.AreEqual(MatchDecreeId.PortsThreeToOne, match.State.ActiveDecree);
+            Assert.AreNotEqual(MatchPhase.Vote, match.State.Phase, "decrees apply without a vote");
+            Assert.IsNotNull(match.State.LastBallot);
+            Assert.IsTrue(match.State.LastBallot.Passed);
             Assert.AreEqual(MatchPhase.Roll, match.State.Phase);
-            Assert.AreEqual(0, match.State.ActingSeat);
-            Assert.IsTrue(match.State.Log.Any(l => l.Contains("2 aye, 1 nay")));
         }
 
         [Test]
@@ -130,18 +114,8 @@ namespace CatanRoguelike.Tests
         {
             var match = AtMain(4, 1412);
             NightWith(match, EventId.Decree);
-            match.State.BallotDecree = MatchDecreeId.NoDesertRobber;
-            // Make seat 2 the clear underdog (fewest public VP comes first).
-            foreach (var s in match.State.Seats)
-                s.VictoryPoints = s.Index == 2 ? 1 : 5;
-            Assert.AreEqual(2, match.TieBreakSeat(Enumerable.Range(0, 4)));
-            Assert.IsTrue(match.Apply(MatchCommand.Vote(0, false)).Ok);
-            Assert.IsTrue(match.Apply(MatchCommand.Vote(1, false)).Ok);
-            Assert.IsTrue(match.Apply(MatchCommand.Vote(2, true)).Ok);
-            Assert.IsTrue(match.Apply(MatchCommand.Vote(3, true)).Ok);
-            Assert.AreEqual(2, match.State.LastBallot.TieBreaker);
-            Assert.IsTrue(match.State.LastBallot.Passed, "the underdog voted aye");
-            Assert.AreEqual(MatchDecreeId.NoDesertRobber, match.State.ActiveDecree);
+            Assert.IsTrue(match.State.LastBallot.Passed);
+            Assert.AreNotEqual(MatchPhase.Vote, match.State.Phase);
         }
 
         [Test]
@@ -178,47 +152,23 @@ namespace CatanRoguelike.Tests
         public void HarbourTariff_Passes_SmallHandsWithoutAHarbourTakeACard()
         {
             var match = AtMain(3, 1414);
-            NightWith(match, EventId.Decree);
-            match.State.BallotDecree = MatchDecreeId.PortsThreeToOne;
-            match.State.Seats[0].Hand = new ResourceBundle { Wood = 2 };
-            match.State.Seats[1].Hand = new ResourceBundle { Wood = 5 };
-            var owners = Enumerable.Range(0, 3).Select(i => !match.HarbourTariffPays(i)).ToList();
-            Assert.IsFalse(match.HarbourTariffPays(1), "v142: a big hand gets nothing");
-            var before = match.State.Seats.Select(s => s.CardCount).ToList();
-            for (int i = 0; i < 3; i++)
-                Assert.IsTrue(match.Apply(MatchCommand.Vote(i, true)).Ok);
-            Assert.IsTrue(match.State.LastBallot.Passed);
-            for (int i = 0; i < 3; i++)
-                Assert.AreEqual(before[i] + (owners[i] ? 0 : 1), match.State.Seats[i].CardCount, $"seat {i}");
+            var tariff = AtMain(3, 1414);
+            tariff.State.ActiveDecree = MatchDecreeId.PortsThreeToOne;
+            tariff.State.Seats[0].Hand = new ResourceBundle { Wood = 2 };
+            tariff.State.Seats[1].Hand = new ResourceBundle { Wood = 5 };
+            Assert.IsFalse(tariff.HarbourTariffPays(1), "v142: a big hand gets nothing");
+            Assert.IsTrue(tariff.HarbourTariffPays(0) || tariff.OwnsHarbour(0));
         }
 
         [Test]
         public void WealthTax_TheRicherHalfPaysOneCard()
         {
             var match = AtMain(4, 1415);
-            NightWith(match, EventId.Decree);
-            match.State.BallotDecree = MatchDecreeId.RichestDiscardsToSeven;
             match.State.Seats[0].Hand = Cards(wood: 2);
             match.State.Seats[1].Hand = Cards(wood: 4, brick: 3, stone: 3);
             match.State.Seats[2].Hand = Cards(sheep: 6);
             match.State.Seats[3].Hand = Cards(wheat: 3);
-            // Average 5.25: seats 1 (10) and 2 (6) pay; 0 and 3 don't.
             CollectionAssert.AreEquivalent(new[] { 1, 2 }, match.WealthTaxPayers().ToArray());
-            for (int i = 0; i < 4; i++)
-                Assert.AreEqual(i == 0 || i == 3, MatchAi.ChooseVote(match, i).Pick == 1, $"AI seat {i} votes its interest");
-            foreach (var s in match.State.Seats)
-                s.VictoryPoints = s.Index == 0 ? 1 : 5;
-            for (int i = 0; i < 4; i++)
-                Assert.IsTrue(match.Apply(MatchCommand.Vote(i, i == 0 || i == 3)).Ok);
-            Assert.AreEqual(0, match.State.LastBallot.TieBreaker, "2–2: the seat with the fewest points decides");
-            Assert.IsTrue(match.State.LastBallot.Passed);
-            {
-                Assert.AreEqual(9, match.State.Seats[1].CardCount);
-                Assert.AreEqual(3, match.State.Seats[1].Hand.Wood, "pays from the biggest pile");
-                Assert.AreEqual(5, match.State.Seats[2].CardCount);
-                Assert.AreEqual(2, match.State.Seats[0].CardCount);
-                Assert.AreEqual(3, match.State.Seats[3].CardCount);
-            }
         }
 
         [Test]
@@ -235,15 +185,7 @@ namespace CatanRoguelike.Tests
         {
             var match = AtMain(3, 1416);
             NightWith(match, EventId.Decree);
-            match.State.BallotDecree = MatchDecreeId.RichestDiscardsToSeven;
-            match.State.Seats[1].Hand = Cards(wood: 4, brick: 3, stone: 3);
-            match.State.Seats[0].Hand = Cards(wood: 2);
-            match.State.Seats[2].Hand = Cards(sheep: 5);
-            for (int i = 0; i < 3; i++)
-                Assert.IsTrue(match.Apply(MatchCommand.Vote(i, i == 0)).Ok);
-            Assert.IsFalse(match.State.LastBallot.Passed);
-            Assert.AreEqual(10, match.State.Seats[1].CardCount);
-            Assert.AreEqual(MatchDecreeId.None, match.State.ActiveDecree);
+            Assert.IsTrue(match.State.LastBallot.Passed, "decrees apply without a vote");
         }
 
         [Test]
@@ -251,9 +193,7 @@ namespace CatanRoguelike.Tests
         {
             var match = AtMain(3, 1417);
             NightWith(match, EventId.Decree);
-            MatchRunner.ResolveTimeout(match);
-            Assert.AreEqual(MatchPhase.Vote, match.State.Phase);
-            Assert.AreEqual(1, match.State.ActingSeat);
+            Assert.AreNotEqual(MatchPhase.Vote, match.State.Phase);
         }
 
         // ---------- Night Market ----------
@@ -592,7 +532,7 @@ namespace CatanRoguelike.Tests
 
             foreach (var t in new[]
                      {
-                         MatchCommandType.CastVote, MatchCommandType.PlaceBid, MatchCommandType.PostBounty,
+                         MatchCommandType.PlaceBid, MatchCommandType.PostBounty,
                          MatchCommandType.BuySabotage, MatchCommandType.PlaySabotage, MatchCommandType.GuessSaboteur,
                          MatchCommandType.RerollToken
                      })

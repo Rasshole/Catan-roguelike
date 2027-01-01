@@ -136,14 +136,19 @@ namespace CatanRoguelike.Core.Match
             var hand = state.Seats[seat].Hand;
             var offerer = state.Seats[trade.From].Hand;
             var goal = PrimaryGoal(match, seat);
+            // A counter must stay about the cards the offer named. Asking for Grain and offering anything
+            // must not come back as Sheep for Wood.
+            var named = MatchController.AllResources.Where(r => trade.Get[r] > 0 || trade.Give[r] > 0).ToList();
             var wanted = MatchController.AllResources
                 .Where(r => hand[r] < goal[r] && (trade.Give[r] > 0 || (trade.GiveAny > 0 && offerer[r] > 0 && trade.Get[r] == 0)))
+                .Where(r => named.Count == 0 || named.Contains(r) || trade.GiveAny > 0 || trade.GetAny > 0)
                 .OrderByDescending(r => goal[r] - hand[r]).ThenBy(r => (int)r).ToList();
             if (wanted.Count == 0)
                 return null;
             var need = wanted[0];
             var spare = MatchController.AllResources
-                .Where(r => r != need && hand[r] - goal[r] >= 1)
+                .Where(r => r != need && hand[r] >= 1)
+                .Where(r => trade.Get.Total == 0 || trade.Get[r] > 0)
                 .OrderByDescending(r => trade.Get[r] > 0)
                 .ThenByDescending(r => hand[r] - goal[r]).ThenBy(r => (int)r)
                 .Cast<ResourceType?>().FirstOrDefault();

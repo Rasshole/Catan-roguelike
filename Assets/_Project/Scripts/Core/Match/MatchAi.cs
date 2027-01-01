@@ -389,6 +389,8 @@ namespace CatanRoguelike.Core.Match
                     continue;
                 if (tile.IsDesert && state.ActiveDecree == MatchDecreeId.NoDesertRobber)
                     continue;
+                if (state.Config.FriendlyRobber && match.FriendlyRobberBlocks(tile.Coord))
+                    continue;
                 int pips = tile.IsDesert ? 0 : NumberTokenLibrary.GetPipWeight(tile.NumberToken ?? 0);
                 int score = 0;
                 for (int c = 0; c < 6; c++)

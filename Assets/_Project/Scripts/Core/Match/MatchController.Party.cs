@@ -535,7 +535,7 @@ namespace CatanRoguelike.Core.Match
             AppendLog($"Event – {def?.Name}: {def?.Description}");
             // v141: a Decree opens a secret ballot, the Night Market a sealed-bid auction (both before the first roll).
             if (id == EventId.Decree)
-                BeginVote();
+                ApplyDecreeWithoutVote();
             else if (id == EventId.NightMarket)
                 BeginAuction();
         }

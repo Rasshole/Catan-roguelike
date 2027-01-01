@@ -489,6 +489,7 @@ namespace CatanRoguelike.Core.Net
                 EventCards = c.EventCards,
                 Shenanigans = c.Shenanigans,
                 Fishermen = c.Fishermen,
+                FriendlyRobber = c.FriendlyRobber,
                 Seats = c.Seats.Select(s => new SeatConfig(s.Kind, s.Name)).ToList()
             };
             return copy;

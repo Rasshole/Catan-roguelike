@@ -122,6 +122,7 @@ namespace CatanRoguelike.Tests
                 c.MapSize = map;
                 c.PartyRules = true;
                 c.Fishermen = true;
+                c.FriendlyRobber = false;
                 c.Shenanigans = true;
                 c.EventCards = true;
                 c.TurnTimer = false;

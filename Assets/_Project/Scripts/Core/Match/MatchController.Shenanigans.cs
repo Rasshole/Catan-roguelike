@@ -55,6 +55,17 @@ namespace CatanRoguelike.Core.Match
 
         // ---------- secret ballot ----------
 
+        /// <summary>Decrees apply immediately. The table does not vote.</summary>
+        private void ApplyDecreeWithoutVote()
+        {
+            var decrees = new[] { MatchDecreeId.PortsThreeToOne, MatchDecreeId.NoDesertRobber, MatchDecreeId.RichestDiscardsToSeven };
+            State.BallotDecree = decrees[State.PartyRng.Next(decrees.Length)];
+            State.Votes.Clear();
+            for (int i = 0; i < State.Seats.Count; i++)
+                State.Votes.Add(1);
+            TallyVote();
+        }
+
         private void BeginVote()
         {
             var decrees = new[] { MatchDecreeId.PortsThreeToOne, MatchDecreeId.NoDesertRobber, MatchDecreeId.RichestDiscardsToSeven };
@@ -379,7 +390,7 @@ namespace CatanRoguelike.Core.Match
         public static string SabotageText(MatchSabotageKind kind) => kind switch
         {
             MatchSabotageKind.Blight => "One hex produces nothing for the target on their next roll.",
-            MatchSabotageKind.WashedOutRoad => "One of the target's roads doesn't count until the night.",
+            MatchSabotageKind.WashedOutRoad => "One of the target's roads doesn't count until the next round.",
             MatchSabotageKind.SpoiledGrain => "The target discards 1 Grain at their next dawn.",
             _ => ""
         };
@@ -469,7 +480,7 @@ namespace CatanRoguelike.Core.Match
                     State.Board.DisabledRoads.Add(key.Value);
                     State.WashedRoads.Add(new MatchWashedRoad { Edge = key.Value, Owner = c.Victim, Round = State.Round });
                     Reveal(kind, c.Seat, c.Victim, false);
-                    AppendLog($"Washed-out Road! {author.Name} washed out a road of {target.Name} until the night.");
+                    AppendLog($"Washed-out Road! {author.Name} washed out a road of {target.Name} until the next round.");
                     RefreshVictoryPoints();
                     break;
                 }

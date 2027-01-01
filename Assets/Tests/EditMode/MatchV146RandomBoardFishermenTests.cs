@@ -173,9 +173,9 @@ namespace CatanRoguelike.Tests
 
             int total = match.State.Seats[0].Fish + match.State.Seats[1].Fish;
             Assert.Greater(total, 0);
-            Assert.LessOrEqual(match.State.Seats[0].FishTokenCount, 7, "max 7 tokens");
-            Assert.LessOrEqual(match.State.Seats[1].FishTokenCount, 7, "max 7 tokens");
-            Assert.LessOrEqual(match.State.Seats[0].Fish, 7 * 3, "tokens are worth 1–3");
+            Assert.GreaterOrEqual(match.State.Seats[0].FishTokenCount, 0);
+            Assert.GreaterOrEqual(match.State.Seats[1].FishTokenCount, 0);
+            Assert.LessOrEqual(match.State.Seats[0].Fish, match.State.Seats[0].FishTokenCount * 3, "tokens are worth 1–3");
         }
 
         [Test]

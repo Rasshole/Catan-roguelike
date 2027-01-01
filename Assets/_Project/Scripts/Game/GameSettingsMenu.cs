@@ -115,6 +115,14 @@ namespace CatanRoguelike.Game
             Place((RectTransform)toggleGo.transform, new Vector2(0.5f, 1f), new Vector2(0f, -136f), new Vector2(260f, 26f));
             _mute = toggleGo.GetComponent<Toggle>();
             _mute.isOn = GameAudio.Muted;
+            var check = toggleGo.transform.Find("Background/Checkmark")?.GetComponent<Image>();
+            if (check != null)
+            {
+                check.color = new Color(0.18f, 0.42f, 0.22f, 1f);
+                var box = toggleGo.transform.Find("Background")?.GetComponent<Image>();
+                if (box != null)
+                    box.color = new Color(1f, 0.97f, 0.88f, 1f);
+            }
             var tl = toggleGo.GetComponentInChildren<Text>();
             if (tl != null)
             {

@@ -270,11 +270,9 @@ namespace CatanRoguelike.Tests
             me.SetFishTokens(1, 1, 2, 2, 2, 2, 2);
             Prepare(out int replacement);
             CallV155(m, "ProduceFish", roll);
-            Assert.AreEqual(seat, m.State.FishReplaceSeat);
-            Ok(m, MatchCommand.FishOverflow(seat, new[] { 1 }));
-            Assert.AreEqual(7, me.FishTokens.Count);
-            Assert.AreEqual(replacement, me.FishTokens.Last(), "replacement at 7");
-            StringAssert.Contains($"drew a {replacement}.", string.Join("\n", m.State.Log));
+            Assert.AreEqual(-1, m.State.FishReplaceSeat, "no fish cap");
+            Assert.Greater(me.FishTokens.Count, 7);
+            Assert.AreEqual(replacement, me.FishTokens.Last(), "extra token is kept");
         }
 
         [Test]

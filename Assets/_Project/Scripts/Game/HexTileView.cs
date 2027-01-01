@@ -13,6 +13,7 @@ namespace CatanRoguelike.Game
         private Renderer _renderer;
         private Color _baseColor;
         private GameObject _robberMarker;
+        private GameObject _robberShade;
         private GameObject _stormMarker;
         private GameObject _tokenChip;
         private Renderer _chipRimRenderer;
@@ -161,7 +162,12 @@ namespace CatanRoguelike.Game
         {
             Data = data;
             if (data.HasRobber)
+            {
                 EnsureRobberMarker();
+                EnsureRobberShade();
+            }
+            if (_robberShade != null)
+                _robberShade.SetActive(data.HasRobber);
             if (_robberMarker != null)
             {
                 _robberMarker.SetActive(data.HasRobber);
@@ -444,6 +450,9 @@ namespace CatanRoguelike.Game
         {
             if (visible)
                 EnsureRobberMarker();
+            EnsureRobberShade();
+            if (_robberShade != null)
+                _robberShade.SetActive(visible);
             if (_robberMarker != null)
             {
                 _robberMarker.SetActive(visible);
@@ -472,6 +481,23 @@ namespace CatanRoguelike.Game
             if (Data.IsDesert)
                 return Vector3.zero;
             return RobberLocalOffset * ColonistBoardVisualScale.RobberOffsetScale;
+        }
+
+        private void EnsureRobberShade()
+        {
+            if (_robberShade != null)
+                return;
+            _robberShade = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            _robberShade.name = "RobberShade";
+            _robberShade.transform.SetParent(transform, false);
+            _robberShade.transform.localPosition = new Vector3(0f, HexPrismMesh.TopY + 0.02f, 0f);
+            _robberShade.transform.localScale = new Vector3(1.7f, 0.01f, 1.7f);
+            var col = _robberShade.GetComponent<Collider>();
+            if (col != null)
+                ColonistSceneDestroy.SafeDestroy(col);
+            var renderer = _robberShade.GetComponent<Renderer>();
+            renderer.sharedMaterial = BuiltInMaterials.CreateUnlit(new Color(0.05f, 0.02f, 0.02f, 0.55f), false);
+            _robberShade.SetActive(false);
         }
 
         private void EnsureRobberMarker()

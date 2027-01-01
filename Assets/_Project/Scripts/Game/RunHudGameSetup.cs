@@ -27,7 +27,8 @@ namespace CatanRoguelike.Game
 
         private bool _mainMenuOpen = true;
         private MapSize? _lobbyMap;
-        private bool _lobbyFishermen;
+        private bool _lobbyFishermen = true;
+        private bool _lobbyFriendlyRobber = true;
         private int _lobbyVp = MatchConfig.DefaultVictoryPoints;
         private bool _lobbyTimer = true;
         private int _lobbyTurnSeconds = (int)TurnClock.TurnSeconds;
@@ -91,7 +92,8 @@ namespace CatanRoguelike.Game
                 TurnSeconds = Mathf.Clamp(_lobbyTurnSeconds, MatchConfig.MinTurnSeconds, MatchConfig.MaxTurnSeconds),
                 EventCards = _lobbyEvents,
                 Shenanigans = _lobbyShenanigans,
-                Fishermen = _lobbyFishermen
+                Fishermen = _lobbyFishermen,
+                FriendlyRobber = _lobbyFriendlyRobber
             };
             for (int i = 0; i < _lobbySeats.Count; i++)
             {
@@ -145,14 +147,8 @@ namespace CatanRoguelike.Game
             AddMenuButton(card, MainMenuOnlineName, "Play online", new Vector2(0f, -535f),
                 new Vector2(470f, 80f), true, 32, OpenOnlineHub);
 
-            AddMenuButton(card, MainMenuSoloName, "Single-player run", new Vector2(-250f, -650f),
-                new Vector2(230f, 54f), false, 19, () =>
-                {
-                    _mainMenuOpen = false;
-                    RebuildPreGame();
-                });
-            AddMenuButton(card, MainMenuSettingsName, "Settings & volume", new Vector2(0f, -650f),
-                new Vector2(230f, 54f), false, 19, () =>
+            AddMenuButton(card, MainMenuSettingsName, "Settings & volume", new Vector2(-140f, -650f),
+                new Vector2(250f, 54f), false, 19, () =>
                 {
                     var gm = GetComponent<GameManager>();
                     if (gm == null)
@@ -160,7 +156,7 @@ namespace CatanRoguelike.Game
                     if (gm != null && gm.SettingsMenu != null)
                         gm.SettingsMenu.Toggle();
                 });
-            AddMenuButton(card, MainMenuQuitName, "Quit", new Vector2(250f, -650f), new Vector2(230f, 54f), false, 19,
+            AddMenuButton(card, MainMenuQuitName, "Quit", new Vector2(140f, -650f), new Vector2(250f, 54f), false, 19,
                 QuitGame);
         }
 
@@ -266,6 +262,9 @@ namespace CatanRoguelike.Game
             ToggleRow(card, "Fishermen", "Fishermen of Catan", _lobbyFishermen, true, new Vector2(rightX, row), () =>
                 _lobbyFishermen = !_lobbyFishermen);
             row -= 62f;
+            ToggleRow(card, "FriendlyRobber", "Friendly robber", _lobbyFriendlyRobber, true, new Vector2(rightX, row), () =>
+                _lobbyFriendlyRobber = !_lobbyFriendlyRobber);
+            row -= 62f;
             StepperRow(card, "VictoryPoints", "Victory points", _lobbyVp.ToString(), new Vector2(rightX, row),
                 _lobbyVp > MinSetupVictoryPoints, _lobbyVp < MaxSetupVictoryPoints, d => _lobbyVp += d, null);
             row -= 62f;
@@ -283,7 +282,7 @@ namespace CatanRoguelike.Game
             ToggleRow(card, "EventCards", "Event cards", _lobbyPartyRules && _lobbyEvents, _lobbyPartyRules,
                 new Vector2(rightX, row), () => _lobbyEvents = !_lobbyEvents);
             row -= 62f;
-            ToggleRow(card, "Shenanigans", "Shenanigans (sabotage, votes)", _lobbyPartyRules && _lobbyShenanigans,
+            ToggleRow(card, "Shenanigans", "Sabotage cards", _lobbyPartyRules && _lobbyShenanigans,
                 _lobbyPartyRules, new Vector2(rightX, row), () => _lobbyShenanigans = !_lobbyShenanigans);
 
             int humans = _lobbySeats.Count(s => s == SeatKind.Human);

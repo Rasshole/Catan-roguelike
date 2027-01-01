@@ -365,7 +365,7 @@ namespace CatanRoguelike.Game
         private const float HsTradeWidth = 740f;
 
         /// <summary>v139: the trade card sits over the empty left side of the table, clear of the board.</summary>
-        private static readonly float HsTradeX = -(960f - 20f - HsTradeWidth / 2f);
+        private static readonly float HsTradeX = -(960f - 8f - HsTradeWidth / 2f) - 40f;
 
         /// <summary>Tests/captures: look at the open offer as this seat (the responder holding the device).</summary>
         public void SetHotSeatTradeViewerForTests(int seat)
@@ -593,6 +593,10 @@ namespace CatanRoguelike.Game
                     () => Answer(v, TradeResponseKind.Declined));
                 TradeButton(card, "Counter_" + v, "", TradeGlyphSprites.Counter, new Vector2(1f, 1f),
                     new Vector2(-88f, -166f), new Vector2(64f, 56f), true, false, () => OpenCounter(v, trade));
+                if (!CanAcceptHs(v, trade))
+                    HsText(card, "MissingCards", "You do not have the cards they asked for.", 15,
+                        new Vector2(0f, 1f), new Vector2(360f, -214f), new Vector2(340f, 22f),
+                        new Color(0.62f, 0.16f, 0.1f, 1f), FontStyle.Bold, TextAnchor.MiddleLeft);
             }
 
             var rule = CreateImage(card, "HeadRule", null);

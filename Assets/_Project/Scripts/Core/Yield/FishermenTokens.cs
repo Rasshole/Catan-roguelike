@@ -6,12 +6,12 @@ namespace CatanRoguelike.Core.Yield
 {
     /// <summary>
     /// v151 official Fishermen of Catan (Traders &amp; Barbarians, lake version): 29 face-down tokens
-    /// (11×1, 10×2, 8×3) plus the old boot (0), a held maximum of 7 tokens (boot does not count),
-    /// and spend-by-tiles with no change (excess on the tiles you discard is lost).
+    /// (11×1, 10×2, 8×3) plus the old boot (0). There is no hand cap on fish tokens.
+    /// Spend-by-tiles with no change (excess on the tiles you discard is lost).
     /// </summary>
     public static class FishermenTokens
     {
-        public const int MaxHeld = 7;
+        public const int MaxHeld = int.MaxValue;
         public const int Boot = 0;
 
         /// <summary>The lake (where the desert was) catches fish on these rolls.</summary>

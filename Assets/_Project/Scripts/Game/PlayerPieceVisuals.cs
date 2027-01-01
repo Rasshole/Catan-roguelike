@@ -73,12 +73,14 @@ namespace CatanRoguelike.Game
         public static float FlatHexWidth(float hexScale) =>
             hexScale * Mathf.Sqrt(3f) * HexMath.OuterRadius;
 
-        /// <summary>v134: seats 2–4 of an N-player match (owner = (PlayerId)seat): orange, white, green.</summary>
+        /// <summary>Seats 2–6 of an N-player match (owner = (PlayerId)seat): orange, white, green, purple, teal.</summary>
         public static readonly Color[] ExtraSeatColors =
         {
             new(0.95f, 0.58f, 0.12f),
             new(0.93f, 0.92f, 0.88f),
-            new(0.22f, 0.62f, 0.28f)
+            new(0.22f, 0.62f, 0.28f),
+            new(0.55f, 0.28f, 0.72f),
+            new(0.12f, 0.62f, 0.66f)
         };
 
         public static Color ColorForPlayer(PlayerId owner)

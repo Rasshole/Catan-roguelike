@@ -708,8 +708,8 @@ namespace CatanRoguelike.Game
                     buttons.Add(("Buy card", false, human && s.Match.CanBuyDevCard(state.CurrentSeat) && free,
                         () => s.Apply(MatchCommand.Simple(MatchCommandType.BuyDevCard, state.CurrentSeat))));
                     if (state.Config.PartyRules)
-                        buttons.Add((_hsScheme != HotSeatScheme.None && free ? "Close schemes" : "Schemes", false, human && free,
-                            () => OpenScheme(_hsScheme == HotSeatScheme.None ? HotSeatScheme.Bounty : HotSeatScheme.None)));
+                        buttons.Add((_hsScheme != HotSeatScheme.None && free ? "Close sabotage" : "Sabotage", false, human && free,
+                            () => OpenScheme(_hsScheme == HotSeatScheme.None ? HotSeatScheme.Sabotage : HotSeatScheme.None)));
                     if (s.Match.SeafarersOn)
                     {
                         // v145 Seafarers: build mode toggles for ships and the one ship move per turn.
@@ -864,7 +864,7 @@ namespace CatanRoguelike.Game
                 img.preserveAspect = false;
             }
 
-            float h = party ? 330f + state.Seats.Count * 84f : 260f + state.Seats.Count * 40f;
+            float h = party ? 360f + state.Seats.Count * 104f : 260f + state.Seats.Count * 40f;
             SetRect(card, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(party ? 960f : 700f, h));
             int winner = state.Winner ?? 0;
             var title = RunHudUiFactory.CreateText(card, "Title", $"{state.Seats[winner].Name} wins!", 44,
@@ -887,7 +887,20 @@ namespace CatanRoguelike.Game
                 SetRect(line.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -130f - i * 40f), new Vector2(600f, 34f));
             }
 
-            AddLobbyButton(card, "BackToMenu", "Back to menu", new Vector2(0f, 60f), new Vector2(260f, 58f), true,
+            AddLobbyButton(card, "HideRecap", "Show board", new Vector2(-150f, 60f), new Vector2(220f, 58f), true,
+                false, () =>
+                {
+                    dim.gameObject.SetActive(false);
+                    var again = RunHudUiFactory.CreateButton(_hotSeatRoot, "Show recap", RunHudUiFactory.ButtonFill);
+                    again.name = "ShowRecap";
+                    SetRect((RectTransform)again.transform, new Vector2(0.5f, 0f), new Vector2(0f, 48f), new Vector2(220f, 52f));
+                    again.onClick.AddListener(() =>
+                    {
+                        dim.gameObject.SetActive(true);
+                        ColonistSceneDestroy.SafeDestroy(again.gameObject);
+                    });
+                }, anchorBottom: true);
+            AddLobbyButton(card, "BackToMenu", "Back to menu", new Vector2(150f, 60f), new Vector2(220f, 58f), true,
                 true, LeaveMatchToMenu, anchorBottom: true);
         }
 

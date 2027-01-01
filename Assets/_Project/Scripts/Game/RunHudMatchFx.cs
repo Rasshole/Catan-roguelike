@@ -222,7 +222,7 @@ namespace CatanRoguelike.Game
                 case MatchCommandType.BuySabotage:
                 case MatchCommandType.PlaySabotage:
                 case MatchCommandType.GuessSaboteur: GameAudio.Play(Sfx.Sabotage); break;
-                case MatchCommandType.EndTurn: GameAudio.Play(Sfx.TurnStart, 0.8f); break;
+                case MatchCommandType.EndTurn: GameAudio.Play(Sfx.TurnStart, 0.4f); break;
             }
         }
 

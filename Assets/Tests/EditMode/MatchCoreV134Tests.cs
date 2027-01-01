@@ -15,20 +15,22 @@ namespace CatanRoguelike.Tests
         [TestCase(3)]
         [TestCase(4)]
         [TestCase(5)]
+        [TestCase(6)]
+        [TestCase(7)]
         public void Config_AcceptsTwoToFiveSeats(int seats)
         {
             var config = MatchConfig.Create(seats, 1, 7);
             Assert.AreEqual(seats, config.SeatCount);
             Assert.AreEqual(1, config.HumanCount);
             Assert.AreEqual(seats - 1, config.AiCount);
-            Assert.AreEqual(seats >= 5 ? MapSize.Extended : MapSize.Large, config.MapSize);
+            Assert.AreEqual(MatchConfig.RecommendedMap(seats), config.MapSize);
         }
 
         [Test]
         public void Config_RejectsOneOrSixSeats()
         {
             Assert.Throws<ArgumentException>(() => MatchConfig.Create(1, 1, 1));
-            Assert.Throws<ArgumentException>(() => MatchConfig.Create(6, 1, 1));
+            Assert.Throws<ArgumentException>(() => MatchConfig.Create(8, 1, 1));
         }
 
         [Test]
