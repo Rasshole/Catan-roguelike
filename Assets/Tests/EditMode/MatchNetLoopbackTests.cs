@@ -66,7 +66,7 @@ namespace CatanRoguelike.Tests
                      })
                 Assert.IsTrue(seen.Contains(need), "missing " + need);
             Assert.IsTrue(seen.Contains(MatchCommandType.CastVote) || seen.Contains(MatchCommandType.PlaceBid)
-                          || seen.Contains(MatchCommandType.PlaySabotage) || seen.Contains(MatchCommandType.BuySabotage),
+                          || seen.Contains(MatchCommandType.PlaySabotage) || seen.Contains(MatchCommandType.BuyMarketSabotage),
                 "a shenanigan (vote, bid or sabotage) should show up in the seed window");
             Assert.IsTrue(seen.Contains(MatchCommandType.SpendFish) || seen.Contains(MatchCommandType.FishForCard)
                           || seen.Contains(MatchCommandType.PassOldBoot),
@@ -162,7 +162,7 @@ namespace CatanRoguelike.Tests
             && seen.Contains(MatchCommandType.Discard)
             && seen.Contains(MatchCommandType.PickQuest)
             && (seen.Contains(MatchCommandType.CastVote) || seen.Contains(MatchCommandType.PlaceBid)
-                || seen.Contains(MatchCommandType.PlaySabotage) || seen.Contains(MatchCommandType.BuySabotage))
+                || seen.Contains(MatchCommandType.PlaySabotage) || seen.Contains(MatchCommandType.BuyMarketSabotage))
             && (seen.Contains(MatchCommandType.SpendFish) || seen.Contains(MatchCommandType.FishForCard)
                 || seen.Contains(MatchCommandType.PassOldBoot));
 

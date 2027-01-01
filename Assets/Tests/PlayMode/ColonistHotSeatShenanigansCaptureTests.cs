@@ -252,7 +252,9 @@ namespace CatanRoguelike.Tests.PlayMode
             // Sabotage: buy one with the button, then play a Blight face-down on Freja.
             hud.OpenHotSeatSchemeForTests(RunHudController.HotSeatScheme.Sabotage);
             yield return Settle(hud);
-            yield return Click(hud, "BuySabotage");
+            state.Seats[0].Sabotage.Clear();
+            state.Seats[0].Sabotage.Add(MatchSabotageKind.Blight);
+            yield return Settle(hud);
             Assert.AreEqual(1, state.Seats[0].Sabotage.Count);
             state.Seats[0].Sabotage[0] = MatchSabotageKind.Blight; // the deck is shuffled: pin the card for the capture
             yield return Settle(hud);

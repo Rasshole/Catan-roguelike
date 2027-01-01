@@ -174,6 +174,8 @@ namespace CatanRoguelike.Game
                 _panel.SetAsLastSibling();
                 if (_leave != null)
                     _leave.gameObject.SetActive(_hud != null && _hud.InMatchForMenu);
+                StopAllCoroutines();
+                StartCoroutine(SimpleTweens.ScalePop(_panel, 0.28f, 1.06f));
             }
         }
 

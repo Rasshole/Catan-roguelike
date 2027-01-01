@@ -85,6 +85,8 @@ namespace CatanRoguelike.Core.Net
         public List<MatchViewSabotage> VisibleSabotage { get; set; } = new();
         public List<int> PickOrder { get; set; } = new();
         public int PickStep { get; set; }
+        public ResourceBundle BlackMarketDeal { get; set; }
+        public List<int> BlackMarketDevBought { get; set; } = new();
         public bool CivsRevealed { get; set; }
         public string LastMessage { get; set; } = "";
         /// <summary>Seconds until the open trade closes, from the host clock. 0 when no offer is open.</summary>
@@ -161,6 +163,8 @@ namespace CatanRoguelike.Core.Net
                 WashedRoads = state.WashedRoads.Select(CloneWashed).ToList(),
                 PickOrder = new List<int>(state.PickOrder),
                 PickStep = state.PickStep,
+                BlackMarketDeal = state.BlackMarketDeal,
+                BlackMarketDevBought = new List<int>(state.BlackMarketDevBought),
                 CivsRevealed = civsRevealed,
                 LastMessage = state.Log.Count > 0 ? state.Log[state.Log.Count - 1] : ""
             };

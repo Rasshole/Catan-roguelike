@@ -87,12 +87,10 @@ namespace CatanRoguelike.Core.Match
         private static MatchCommand ChooseBlackMarket(MatchController match, int seat)
         {
             var me = match.State.Seats[seat];
-            if (match.ShenanigansOn && me.Sabotage.Count < MatchController.MaxSabotageHeld
-                && me.Hand.CanAfford(MatchController.SabotageCost) && me.Sabotage.Count == 0)
-                return MatchCommand.Simple(MatchCommandType.BuyMarketSabotage, seat);
-            if (match.State.DevDeck.Count > 0 && me.Hand.CanAfford(match.DevCardCostFor(seat))
-                && me.DevCardsBought == 0)
+            if (match.CanBuyMarketDeal(seat))
                 return MatchCommand.Simple(MatchCommandType.BuyMarketDevCard, seat);
+            if (match.CanBuySabotage(seat))
+                return MatchCommand.Simple(MatchCommandType.BuyMarketSabotage, seat);
             return MatchCommand.Simple(MatchCommandType.LeaveBlackMarket, seat);
         }
 
@@ -158,8 +156,6 @@ namespace CatanRoguelike.Core.Match
                 }
             }
 
-            if (hand.Total >= 8 && me.Sabotage.Count == 0 && match.CanBuySabotage(seat))
-                return MatchCommand.Simple(MatchCommandType.BuySabotage, seat);
             return null;
         }
 

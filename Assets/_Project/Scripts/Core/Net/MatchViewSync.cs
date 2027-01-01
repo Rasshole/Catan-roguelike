@@ -63,6 +63,10 @@ namespace CatanRoguelike.Core.Net
             state.LastAuction = view.LastAuction;
             state.LastSabotageReveal = view.LastSabotageReveal;
             state.PickStep = view.PickStep;
+            state.BlackMarketDeal = view.BlackMarketDeal;
+            state.BlackMarketDevBought.Clear();
+            if (view.BlackMarketDevBought != null)
+                state.BlackMarketDevBought.AddRange(view.BlackMarketDevBought);
             state.PickOrder.Clear();
             state.PickOrder.AddRange(view.PickOrder ?? new List<int>());
             if (view.EventTileQ.HasValue && view.EventTileR.HasValue)

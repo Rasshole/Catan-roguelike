@@ -327,7 +327,15 @@ namespace CatanRoguelike.Tests
             Assert.AreEqual(MatchPhase.BlackMarket, match.State.Phase);
             Assert.AreEqual(2, match.State.Round);
             Assert.IsTrue(match.State.Seats.All(s => s.Sabotage.Count >= 1), "everyone receives a sabotage card");
+            var deal = match.State.BlackMarketDeal;
+            Assert.AreEqual(3, deal.Total);
+            Assert.IsFalse(deal.Wheat == 1 && deal.Sheep == 1 && deal.Stone == 1 && deal.Wood == 0 && deal.Brick == 0,
+                "the deal is not the normal development-card price");
             int seat = match.State.ActingSeat;
+            match.State.Seats[seat].Hand = deal;
+            Assert.IsTrue(match.Apply(MatchCommand.Simple(MatchCommandType.BuyMarketDevCard, seat)).Ok);
+            Assert.IsFalse(match.Apply(MatchCommand.Simple(MatchCommandType.BuyMarketDevCard, seat)).Ok, "only one deal");
+            Assert.IsFalse(match.Apply(MatchCommand.Simple(MatchCommandType.BuySabotage, seat)).Ok, "no sabotage shop on your turn");
             Assert.IsTrue(match.Apply(MatchCommand.Simple(MatchCommandType.LeaveBlackMarket, seat)).Ok);
         }
 
@@ -343,14 +351,17 @@ namespace CatanRoguelike.Tests
         [Test]
         public void Sabotage_Buy_CostsGrainAndOre_MaxTwo()
         {
-            var match = AtMain(3, 1451);
-            match.State.Seats[0].Hand = Cards(wheat: 3, stone: 3);
-            Assert.IsTrue(match.Apply(MatchCommand.Simple(MatchCommandType.BuySabotage, 0)).Ok);
-            Assert.IsTrue(match.Apply(MatchCommand.Simple(MatchCommandType.BuySabotage, 0)).Ok);
-            Assert.IsFalse(match.Apply(MatchCommand.Simple(MatchCommandType.BuySabotage, 0)).Ok);
-            Assert.AreEqual(Cards(wheat: 1, stone: 1), match.State.Seats[0].Hand);
-            Assert.AreEqual(2, match.State.Seats[0].Sabotage.Count);
-            Assert.That(match.State.Log.Last(), Does.Not.Contain("Blight").And.Not.Contain("Spoiled").And.Not.Contain("Washed"));
+            var match = new MatchController(MatchConfig.Create(3, 3, 1451, partyRules: true));
+            StepTo(match, () => match.State.Phase == MatchPhase.BlackMarket || match.IsOver);
+            int seat = match.State.ActingSeat;
+            Assert.IsFalse(match.Apply(MatchCommand.Simple(MatchCommandType.BuySabotage, seat)).Ok);
+            match.State.Seats[seat].Sabotage.Clear();
+            match.State.Seats[seat].Hand = Cards(wheat: 3, stone: 3);
+            Assert.IsTrue(match.Apply(MatchCommand.Simple(MatchCommandType.BuyMarketSabotage, seat)).Ok);
+            Assert.IsTrue(match.Apply(MatchCommand.Simple(MatchCommandType.BuyMarketSabotage, seat)).Ok);
+            Assert.IsFalse(match.Apply(MatchCommand.Simple(MatchCommandType.BuyMarketSabotage, seat)).Ok);
+            Assert.AreEqual(Cards(wheat: 1, stone: 1), match.State.Seats[seat].Hand);
+            Assert.AreEqual(2, match.State.Seats[seat].Sabotage.Count);
         }
 
         [Test]
@@ -519,7 +530,7 @@ namespace CatanRoguelike.Tests
             foreach (var t in new[]
                      {
                          MatchCommandType.PlaceBid,
-                         MatchCommandType.BuySabotage, MatchCommandType.PlaySabotage, MatchCommandType.GuessSaboteur,
+                         MatchCommandType.BuyMarketSabotage, MatchCommandType.PlaySabotage, MatchCommandType.GuessSaboteur,
                          MatchCommandType.RerollToken
                      })
                 Assert.Contains(t, seen.ToList(), $"the AI never used {t}");

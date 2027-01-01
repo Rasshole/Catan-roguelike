@@ -327,6 +327,7 @@ namespace CatanRoguelike.Game
             }
 
             SetRect(card, new Vector2(0.5f, 0.5f), pos, size);
+            PopWindow(card, name);
             return card;
         }
 

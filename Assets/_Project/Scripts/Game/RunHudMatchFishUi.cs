@@ -99,6 +99,7 @@ namespace CatanRoguelike.Game
             picker.preserveAspect = false;
             ColonistUiKit.Apply(picker, UiKitPiece.FrameMedium);
             SetRect(picker.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, 10f + h / 2f), new Vector2(580f, h));
+            PopWindow(picker.rectTransform, FishPickerName);
             string head = _hsFishMode switch
             {
                 MatchController.FishSpendSteal => $"Steal a card for {MatchController.FishSpendSteal} fish: whom?",

@@ -404,23 +404,18 @@ namespace CatanRoguelike.Core.Match
         }
 
         public bool CanBuySabotage(int seat) =>
-            ShenanigansOn && seat == State.CurrentSeat && State.Phase == MatchPhase.Main
+            ShenanigansOn && State.Phase == MatchPhase.BlackMarket && seat == State.ActingSeat
             && State.Seats[seat].Sabotage.Count < MaxSabotageHeld && State.Seats[seat].Hand.CanAfford(SabotageCost);
+
+        public bool CanBuyMarketDeal(int seat) =>
+            State.Phase == MatchPhase.BlackMarket && seat == State.ActingSeat
+            && !State.BlackMarketDevBought.Contains(seat) && State.DevDeck.Count > 0
+            && State.Seats[seat].Hand.CanAfford(State.BlackMarketDeal);
 
         public MatchSabotage PendingSabotageOn(int target) => State.PendingSabotage.FirstOrDefault(p => p.Target == target);
 
-        private MatchCommandResult BuySabotage(MatchCommand c)
-        {
-            if (State.Phase != MatchPhase.Main)
-                return MatchCommandResult.Rejected("Roll first.");
-            if (State.Seats[c.Seat].Sabotage.Count >= MaxSabotageHeld)
-                return MatchCommandResult.Rejected($"You can hold {MaxSabotageHeld} sabotage cards.");
-            if (!TryPay(SabotageCost))
-                return MatchCommandResult.Rejected("Can't afford a sabotage card.");
-            State.Seats[c.Seat].Sabotage.Add(DrawSabotage());
-            AppendLog($"{State.Seats[c.Seat].Name} bought a sabotage card.");
-            return MatchCommandResult.Accepted;
-        }
+        private MatchCommandResult BuySabotage(MatchCommand c) =>
+            MatchCommandResult.Rejected("Sabotage cards are only sold at the Black Market.");
 
         /// <summary>Hexes a Blight on <paramref name="target"/> may hit (numbered, touching one of their buildings).</summary>
         public IEnumerable<HexCoord> BlightTiles(int target) => RerollableTiles(target);
@@ -615,6 +610,8 @@ namespace CatanRoguelike.Core.Match
                 State.PickOrder.Add(i);
             State.PickStep = 0;
             State.CurrentSeat = 0;
+            State.BlackMarketDeal = RollBlackMarketDeal();
+            State.BlackMarketDevBought.Clear();
             State.Phase = MatchPhase.BlackMarket;
             if (ShenanigansOn)
             {
@@ -626,7 +623,32 @@ namespace CatanRoguelike.Core.Match
                 }
             }
 
-            AppendLog($"Round {State.Round + 1}: the Black Market opens. Everyone takes 1 sabotage card and may buy more.");
+            AppendLog($"Round {State.Round + 1}: the Black Market opens. Deal: {DealText(State.BlackMarketDeal)} for 1 development card.");
+        }
+
+        private ResourceBundle RollBlackMarketDeal()
+        {
+            var normal = DevCardCost;
+            for (int attempt = 0; attempt < 24; attempt++)
+            {
+                var deal = ResourceBundle.Zero;
+                for (int i = 0; i < 3; i++)
+                    deal.Add(AllResources[State.PartyRng.Next(AllResources.Length)], 1);
+                if (deal.Wood != normal.Wood || deal.Brick != normal.Brick || deal.Wheat != normal.Wheat
+                    || deal.Sheep != normal.Sheep || deal.Stone != normal.Stone)
+                    return deal;
+            }
+
+            return new ResourceBundle { Wood = 2, Brick = 1 };
+        }
+
+        public static string DealText(ResourceBundle deal)
+        {
+            var parts = new List<string>();
+            foreach (var r in AllResources)
+                if (deal[r] > 0)
+                    parts.Add(deal[r] + " " + r);
+            return parts.Count == 0 ? "nothing" : string.Join(" + ", parts);
         }
 
         private MatchCommandResult LeaveBlackMarket(MatchCommand c)
@@ -652,11 +674,15 @@ namespace CatanRoguelike.Core.Match
         {
             if (State.Phase != MatchPhase.BlackMarket)
                 return MatchCommandResult.Rejected("The Black Market is closed.");
+            if (State.BlackMarketDevBought.Contains(c.Seat))
+                return MatchCommandResult.Rejected("You already bought the Black Market deal.");
             if (State.DevDeck.Count == 0)
                 return MatchCommandResult.Rejected("The development deck is empty.");
-            var cost = DevCardCostFor(c.Seat);
+            var cost = State.BlackMarketDeal;
+            if (cost.Total <= 0)
+                return MatchCommandResult.Rejected("There is no deal.");
             if (!State.Seats[c.Seat].Hand.CanAfford(cost))
-                return MatchCommandResult.Rejected("Can't afford a development card.");
+                return MatchCommandResult.Rejected("Can't afford the Black Market deal.");
             var hand = State.Seats[c.Seat].Hand;
             hand.Pay(cost);
             State.Seats[c.Seat].Hand = hand;
@@ -664,7 +690,8 @@ namespace CatanRoguelike.Core.Match
             State.DevDeck.RemoveAt(State.DevDeck.Count - 1);
             State.Seats[c.Seat].NewDevCards.Add(card);
             State.Seats[c.Seat].DevCardsBought++;
-            AppendLog($"{State.Seats[c.Seat].Name} bought a development card at the Black Market.");
+            State.BlackMarketDevBought.Add(c.Seat);
+            AppendLog($"{State.Seats[c.Seat].Name} bought the Black Market deal.");
             return MatchCommandResult.Accepted;
         }
 

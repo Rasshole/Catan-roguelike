@@ -148,7 +148,8 @@ namespace CatanRoguelike.Core.Match
             sb.Append("V").Append((int)BallotDecree).Append(':').Append(string.Join(",", Votes))
                 .Append(':').Append((int)ActiveDecree)
                 .Append(":A").Append((int)AuctionItem).Append(':').Append(string.Join(",", Bids.Select(B)))
-                .Append(":K").Append(string.Join(",", SabotageDeck.Select(k => (int)k))).Append('|');
+                .Append(":K").Append(string.Join(",", SabotageDeck.Select(k => (int)k)))
+                .Append(":M").Append(B(BlackMarketDeal)).Append(':').Append(string.Join(",", BlackMarketDevBought)).Append('|');
             foreach (var b in Bounties)
                 sb.Append($"BO{b.Poster}>{b.Target}:{B(b.Reward)}@{b.Round};");
             foreach (var p in PendingSabotage)

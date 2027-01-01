@@ -261,6 +261,10 @@ namespace CatanRoguelike.Core.Match
         public int PickStep { get; set; }
         /// <summary>Round index whose black market already opened, or -1.</summary>
         public int BlackMarketRound { get; set; } = -1;
+        /// <summary>This market's development-card price: 3 cards, never the normal Grain+Wool+Ore.</summary>
+        public ResourceBundle BlackMarketDeal { get; set; }
+        /// <summary>Seats that already bought this market's development-card deal.</summary>
+        public List<int> BlackMarketDevBought { get; } = new();
         public List<CivilizationId> CivDeck { get; } = new();
         public List<MatchQuestId> QuestDeck { get; } = new();
         public List<MatchTraitId> TraitDeck { get; } = new();

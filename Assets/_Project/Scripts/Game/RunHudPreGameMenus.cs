@@ -50,7 +50,9 @@ namespace CatanRoguelike.Game
             {
                 if (_preGameRoot != null)
                     ColonistSceneDestroy.SafeDestroy(_preGameRoot.gameObject);
+                BeginWindowPops();
                 _preGameRoot = BuildPreGame(state);
+                EndWindowPops();
                 _preGameKey = key;
             }
 

@@ -112,7 +112,31 @@ namespace CatanRoguelike.Game
             }
 
             SetRect(card, new Vector2(0.5f, 0.5f), offset, size);
+            PopWindow(card, name);
             return card;
+        }
+
+        private readonly System.Collections.Generic.HashSet<string> _windowPopSeen = new();
+        private readonly System.Collections.Generic.HashSet<string> _windowPopNow = new();
+
+        private void BeginWindowPops() => _windowPopNow.Clear();
+
+        private void EndWindowPops()
+        {
+            _windowPopSeen.Clear();
+            foreach (var key in _windowPopNow)
+                _windowPopSeen.Add(key);
+        }
+
+        /// <summary>Pop a window the first time it opens. Later HUD rebuilds keep it at full size.</summary>
+        private void PopWindow(RectTransform card, string key)
+        {
+            if (card == null || string.IsNullOrEmpty(key))
+                return;
+            _windowPopNow.Add(key);
+            if (_windowPopSeen.Contains(key))
+                return;
+            StartCoroutine(SimpleTweens.ScalePop(card, 0.28f, 1.06f));
         }
 
         private static readonly Vector2 HsModalOffset = new(-190f, 110f);

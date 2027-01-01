@@ -524,16 +524,13 @@ namespace CatanRoguelike.Game
             var me = state.Seats[seat];
             HsText(card, "Kicker", $"SABOTAGE  ·  {me.Sabotage.Count}/{MatchController.MaxSabotageHeld} held", 16,
                 new Vector2(0.5f, 1f), new Vector2(0f, -112f), new Vector2(620f, 22f), ColonistUiKit.InkGold, FontStyle.Bold);
-            HsButton(card, "BuySabotage", "Buy one · 1 Grain + 1 Ore", new Vector2(1f, 1f), new Vector2(-210f, -150f),
-                new Vector2(260f, 44f), match.CanBuySabotage(seat), false,
-                () => _hotSeat.Apply(MatchCommand.Simple(MatchCommandType.BuySabotage, seat)), 17);
             var kinds = me.Sabotage.Distinct().ToList();
             if (!kinds.Contains(_hsSabotageKind))
                 _hsSabotageKind = kinds.Count > 0 ? kinds[0] : MatchSabotageKind.None;
             if (kinds.Count == 0)
             {
                 var none = HsText(card, "NoCards",
-                    "No sabotage cards. Buy one, or win one at the Night Market. Played face-down, the victim learns who it was only when it bites (or if they guess).",
+                    "No sabotage cards. The Black Market is the only place to buy them. Played face-down, the victim learns who it was only when it bites (or if they guess).",
                     18, new Vector2(0.5f, 1f), new Vector2(0f, -280f), new Vector2(540f, 110f), ColonistUiKit.InkMuted,
                     FontStyle.Italic);
                 none.horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -729,6 +726,15 @@ namespace CatanRoguelike.Game
             }
         }
 
+        private static string DealLabel(ResourceBundle deal)
+        {
+            var parts = new System.Collections.Generic.List<string>();
+            foreach (var r in MatchController.AllResources)
+                if (deal[r] > 0)
+                    parts.Add(deal[r] + " " + ResourceLabel(r));
+            return parts.Count == 0 ? "no deal" : string.Join(" + ", parts);
+        }
+
         private void BuildBlackMarket(MatchState state)
         {
             int seat = state.ActingSeat;
@@ -741,15 +747,17 @@ namespace CatanRoguelike.Game
                 new Vector2(0f, -48f), new Vector2(640f, 22f), ColonistUiKit.InkGold, FontStyle.Bold);
             HsText(card, "Title", $"{me.Name}, the market is open", 28, new Vector2(0.5f, 1f),
                 new Vector2(0f, -86f), new Vector2(640f, 36f), ColonistUiKit.Ink, FontStyle.Bold);
+            string deal = DealLabel(state.BlackMarketDeal);
+            bool bought = state.BlackMarketDevBought.Contains(seat);
             var blurb = HsText(card, "Blurb",
-                "Everyone already received 1 sabotage card. Buy more at the usual prices, then leave.",
+                bought ? "You already bought this visit's development card."
+                    : $"Today's deal: 1 development card for {deal}. You may buy it once.",
                 17, new Vector2(0.5f, 1f), new Vector2(0f, -128f), new Vector2(640f, 40f), ColonistUiKit.InkMuted, FontStyle.Italic);
             blurb.horizontalOverflow = HorizontalWrapMode.Wrap;
 
-            bool canDev = state.DevDeck.Count > 0 && me.Hand.CanAfford(match.DevCardCostFor(seat));
-            bool canSab = match.ShenanigansOn && me.Sabotage.Count < MatchController.MaxSabotageHeld
-                          && me.Hand.CanAfford(MatchController.SabotageCost);
-            HsButton(card, "MarketDev", "Buy development card · 1 Grain, 1 Wool, 1 Ore", new Vector2(0.5f, 1f),
+            bool canDev = match.CanBuyMarketDeal(seat);
+            bool canSab = match.CanBuySabotage(seat);
+            HsButton(card, "MarketDev", bought ? "Deal already bought" : "Buy the deal · " + deal, new Vector2(0.5f, 1f),
                 new Vector2(0f, -200f), new Vector2(520f, 52f), canDev, true,
                 () => _hotSeat.Apply(MatchCommand.Simple(MatchCommandType.BuyMarketDevCard, seat)), 18);
             HsButton(card, "MarketSab", "Buy sabotage card · 1 Grain, 1 Ore", new Vector2(0.5f, 1f),

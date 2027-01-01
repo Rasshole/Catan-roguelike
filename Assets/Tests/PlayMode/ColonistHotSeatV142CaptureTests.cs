@@ -267,8 +267,8 @@ namespace CatanRoguelike.Tests.PlayMode
             state.Seats[0].Hand = new ResourceBundle { Wood = 2, Brick = 1, Wheat = 2, Sheep = 2, Stone = 2 };
             hud.OpenHotSeatSchemeForTests(RunHudController.HotSeatScheme.Sabotage);
             yield return Settle(hud);
-            yield return Click(hud, "BuySabotage");
-            state.Seats[0].Sabotage[0] = MatchSabotageKind.Blight;
+            state.Seats[0].Sabotage.Clear();
+            state.Seats[0].Sabotage.Add(MatchSabotageKind.Blight);
             yield return Settle(hud);
             yield return Click(hud, "Target_1");
             var hexes = match.BlightTiles(1).ToList();

@@ -167,6 +167,7 @@ namespace CatanRoguelike.Game
             float top = Mathf.Max(rowCentre + 60f, -1060f + h);
             top = Mathf.Min(top, -24f);
             SetRect(card, new Vector2(1f, 1f), new Vector2(-20f - 360f - 14f - 235f, top - h / 2f), card.sizeDelta);
+            PopWindow(card, "CivInfoPopup");
             // A small pointer toward the clicked row.
             var tip = CreateImage(card, "Pointer", DiscSprite());
             tip.color = PlayerPieceVisuals.ColorForSeat(seatIndex);

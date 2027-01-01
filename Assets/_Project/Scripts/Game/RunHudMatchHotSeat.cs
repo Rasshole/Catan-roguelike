@@ -266,6 +266,7 @@ namespace CatanRoguelike.Game
 
         private void RebuildHotSeat()
         {
+            BeginWindowPops();
             EnsureCanvasBuilt();
             if (!_canvas.gameObject.activeSelf)
                 _canvas.gameObject.SetActive(true);
@@ -322,6 +323,7 @@ namespace CatanRoguelike.Game
             HideRunHudForHotSeat();
             LiftFishPickerToTop();
             NoteHotSeatPanels();
+            EndWindowPops();
         }
 
         private void BuildHotSeatBanner(MatchState state)
@@ -809,6 +811,7 @@ namespace CatanRoguelike.Game
 
             var card = CreateCardFrame(dim.rectTransform, "PassCard", wide: true);
             SetRect(card, new Vector2(0.5f, 0.5f), new Vector2(0f, 10f), new Vector2(760f, 470f));
+            PopWindow(card, "PassCard");
             var disc = CreateDisc(card, "SeatDisc", PlayerPieceVisuals.ColorForSeat(seat.Index), 120f);
             SetRect(disc.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -110f), new Vector2(120f, 120f));
             var num = RunHudUiFactory.CreateText(disc.rectTransform, "N", (seat.Index + 1).ToString(), 56,
@@ -854,6 +857,7 @@ namespace CatanRoguelike.Game
             dim.raycastTarget = true;
             Stretch(dim.rectTransform);
             var card = CreateCardFrame(dim.rectTransform, "GameOverCard", wide: true);
+            PopWindow(card, "GameOverCard");
             bool party = state.Config.PartyRules;
             var sliced = party ? ColonistRoguelikeArt.GetCardFrameSliced(true) : null;
             if (sliced != null)
