@@ -458,7 +458,7 @@ how the group can playtest the rules before any server exists.
     number token on one of your own tiles. Each seat seals a bid of cards (or passes) on its own pass screen; the
     highest bid wins and pays the second-highest (at least 1 card), ties go to the player with the fewest points,
     losers pay nothing. The result screen shows the winner and price only.
-  - **Sabotage cards** (bought for 1 Grain + 1 Ore, max 2 held, deck of 4 × 3 kinds, also won at the Night Market):
+  - **Sabotage cards** (bought for 1 Brick + 1 Wool, max 2 held, deck of 4 × 3 kinds, also won at the Night Market):
     Blight (one hex yields nothing for the target on their next roll), Spoiled Grain (target discards 1 Grain at
     their next dawn), both played face-down; Washed-out Road (signed, one of the target's roads doesn't count until
     nightfall). A player with a face-down card on them may pay 1 card before rolling to name the saboteur: right

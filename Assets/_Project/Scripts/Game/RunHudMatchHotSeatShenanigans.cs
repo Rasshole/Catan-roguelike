@@ -760,7 +760,7 @@ namespace CatanRoguelike.Game
             HsButton(card, "MarketDev", bought ? "Deal already bought" : "Buy the deal · " + deal, new Vector2(0.5f, 1f),
                 new Vector2(0f, -200f), new Vector2(520f, 52f), canDev, true,
                 () => _hotSeat.Apply(MatchCommand.Simple(MatchCommandType.BuyMarketDevCard, seat)), 18);
-            HsButton(card, "MarketSab", "Buy sabotage card · 1 Grain, 1 Ore", new Vector2(0.5f, 1f),
+            HsButton(card, "MarketSab", "Buy sabotage card · 1 Brick, 1 Wool", new Vector2(0.5f, 1f),
                 new Vector2(0f, -266f), new Vector2(520f, 52f), canSab, false,
                 () => _hotSeat.Apply(MatchCommand.Simple(MatchCommandType.BuyMarketSabotage, seat)), 18);
             HsButton(card, "MarketLeave", "Leave the market", new Vector2(0.5f, 0f),

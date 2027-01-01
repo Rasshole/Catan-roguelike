@@ -356,11 +356,11 @@ namespace CatanRoguelike.Tests
             int seat = match.State.ActingSeat;
             Assert.IsFalse(match.Apply(MatchCommand.Simple(MatchCommandType.BuySabotage, seat)).Ok);
             match.State.Seats[seat].Sabotage.Clear();
-            match.State.Seats[seat].Hand = Cards(wheat: 3, stone: 3);
+            match.State.Seats[seat].Hand = Cards(brick: 3, sheep: 3);
             Assert.IsTrue(match.Apply(MatchCommand.Simple(MatchCommandType.BuyMarketSabotage, seat)).Ok);
             Assert.IsTrue(match.Apply(MatchCommand.Simple(MatchCommandType.BuyMarketSabotage, seat)).Ok);
             Assert.IsFalse(match.Apply(MatchCommand.Simple(MatchCommandType.BuyMarketSabotage, seat)).Ok);
-            Assert.AreEqual(Cards(wheat: 1, stone: 1), match.State.Seats[seat].Hand);
+            Assert.AreEqual(Cards(brick: 1, sheep: 1), match.State.Seats[seat].Hand);
             Assert.AreEqual(2, match.State.Seats[seat].Sabotage.Count);
         }
 

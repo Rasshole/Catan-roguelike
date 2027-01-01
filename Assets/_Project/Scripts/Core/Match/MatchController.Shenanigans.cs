@@ -20,7 +20,7 @@ namespace CatanRoguelike.Core.Match
         public const int MaxBountyReward = 3;
         public const int MaxSabotageHeld = 2;
         public const int SabotageCopies = 4;
-        public static readonly ResourceBundle SabotageCost = new() { Wheat = 1, Stone = 1 };
+        public static readonly ResourceBundle SabotageCost = new() { Brick = 1, Sheep = 1 };
 
         // ---------- night ----------
 
