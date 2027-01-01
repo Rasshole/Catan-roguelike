@@ -205,10 +205,10 @@ namespace CatanRoguelike.Tests
         public void V163_Quests_SeaMaster_DevExpert_Metropolis_SixHarvests_Highway_HarbourVp_CardCollector()
         {
             Assert.AreEqual("Six Harvests", MatchPartyLibrary.Quest(MatchQuestId.Diverse).Name);
-            Assert.AreEqual("Harbour VP", MatchPartyLibrary.Quest(MatchQuestId.TwinHarbours).Name);
+            Assert.AreEqual("Harbour Holds", MatchPartyLibrary.Quest(MatchQuestId.TwinHarbours).Name);
             Assert.AreEqual(5, MatchPartyLibrary.Quest(MatchQuestId.RoadBuilder).Target);
             Assert.AreEqual(4, MatchPartyLibrary.Quest(MatchQuestId.GrandArmy).Target);
-            Assert.AreEqual(4, MatchPartyLibrary.Quest(MatchQuestId.Metropolis).Target);
+            Assert.AreEqual(3, MatchPartyLibrary.Quest(MatchQuestId.Metropolis).Target);
             Assert.AreEqual(3, MatchPartyLibrary.Quest(MatchQuestId.OreBaron).Target);
 
             var m = Game(CivilizationId.ForestFolk, fishermen: true);

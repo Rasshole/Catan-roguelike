@@ -142,7 +142,7 @@ namespace CatanRoguelike.Tests
             match.State.Config.VictoryPoints = me.VictoryPoints + 1;
             while (match.State.Phase != MatchPhase.Main) Step(match);
             me.QuestDone = false;
-            me.Quest = MatchQuestId.Metropolis; // 1 VP (v163): 3 cities and 1 settlement
+            me.Quest = MatchQuestId.Metropolis; // 1 VP: 3 cities
             var spots = match.UpgradableSettlements(0).ToList();
             int upgraded = 0;
             foreach (var v in spots)

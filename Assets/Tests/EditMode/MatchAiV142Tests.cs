@@ -844,14 +844,14 @@ namespace CatanRoguelike.Tests
             spots.Add(Place(m, me, BuildingType.City));
             spots.Add(Place(m, me, BuildingType.City));
             spots.Add(Place(m, me, BuildingType.Settlement));
-            Assert.IsFalse(Done(m, me), "3 buildings alone");
+            Assert.IsFalse(Done(m, me), "2 cities is not enough");
             var fourth = Place(m, me, BuildingType.Settlement);
             var fifth = Place(m, me, BuildingType.Settlement);
-            Assert.IsFalse(Done(m, me), "2 cities + 3 settlements is not enough in v163");
+            Assert.IsFalse(Done(m, me), "2 cities + 3 settlements is not enough");
             Assert.Greater(MatchAi.QuestBuildGain(m, me, fourth, BuildingType.City), 0, "the AI values the 3rd city");
             m.State.Board.VertexBuildings[fourth] = (BuildingType.City, owner);
-            Assert.IsTrue(Done(m, me), "v163: 3 cities and 1 settlement");
-            Assert.GreaterOrEqual(MatchPartyLibrary.Buildings(m, me), 4);
+            Assert.IsTrue(Done(m, me), "3 cities complete Metropolis");
+            Assert.GreaterOrEqual(MatchPartyLibrary.Buildings(m, me), 3);
             Assert.IsTrue(m.State.Board.VertexBuildings.ContainsKey(fifth));
         }
 

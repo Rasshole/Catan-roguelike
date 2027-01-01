@@ -742,30 +742,104 @@ namespace CatanRoguelike.Game
                 return;
             var me = state.Seats[seat];
             var match = _hotSeat.Match;
-            var card = HsModal("BlackMarket", new Vector2(720f, 460f), new Vector2(-190f, 20f));
-            HsText(card, "Kicker", $"ROUND {state.Round + 1}  ·  BLACK MARKET", 16, new Vector2(0.5f, 1f),
-                new Vector2(0f, -48f), new Vector2(640f, 22f), ColonistUiKit.InkGold, FontStyle.Bold);
-            HsText(card, "Title", $"{me.Name}, the market is open", 28, new Vector2(0.5f, 1f),
-                new Vector2(0f, -86f), new Vector2(640f, 36f), ColonistUiKit.Ink, FontStyle.Bold);
-            string deal = DealLabel(state.BlackMarketDeal);
-            bool bought = state.BlackMarketDevBought.Contains(seat);
+            var dim = CreateImage(_hotSeatRoot, "BlackMarketDim", null);
+            dim.preserveAspect = false;
+            dim.color = new Color(0.05f, 0.03f, 0.02f, 0.62f);
+            dim.raycastTarget = true;
+            Stretch(dim.rectTransform);
+            if (!_windowPopSeen.Contains("BlackMarketDim"))
+                StartCoroutine(SimpleTweens.FadeGraphic(dim, 0f, 0.62f, 0.22f));
+            _windowPopNow.Add("BlackMarketDim");
+
+            var card = HsModal("BlackMarket", new Vector2(980f, 640f), new Vector2(-190f, 16f));
+            HsText(card, "Kicker", $"ROUND {state.Round + 1}  ·  AFTER DARK  ·  ONE VISIT EACH", 15, new Vector2(0.5f, 1f),
+                new Vector2(0f, -46f), new Vector2(860f, 22f), ColonistUiKit.InkGold, FontStyle.Bold);
+            HsText(card, "Title", $"{me.Name}, the Black Market is open", 30, new Vector2(0.5f, 1f),
+                new Vector2(0f, -84f), new Vector2(860f, 38f), ColonistUiKit.Ink, FontStyle.Bold);
             var blurb = HsText(card, "Blurb",
-                bought ? "You already bought this visit's development card."
-                    : $"Today's deal: 1 development card for {deal}. You may buy it once.",
-                17, new Vector2(0.5f, 1f), new Vector2(0f, -128f), new Vector2(640f, 40f), ColonistUiKit.InkMuted, FontStyle.Italic);
+                "Two stalls only. The development deal is a random 3-card price and you may buy it once. Sabotage is sold here and nowhere else.",
+                16, new Vector2(0.5f, 1f), new Vector2(0f, -122f), new Vector2(860f, 40f), ColonistUiKit.InkMuted, FontStyle.Italic);
             blurb.horizontalOverflow = HorizontalWrapMode.Wrap;
 
+            bool bought = state.BlackMarketDevBought.Contains(seat);
             bool canDev = match.CanBuyMarketDeal(seat);
             bool canSab = match.CanBuySabotage(seat);
-            HsButton(card, "MarketDev", bought ? "Deal already bought" : "Buy the deal · " + deal, new Vector2(0.5f, 1f),
-                new Vector2(0f, -200f), new Vector2(520f, 52f), canDev, true,
+            BuildMarketStall(card, "DealStall", new Vector2(-230f, -28f), "TODAY'S DEAL",
+                bought ? "Already bought" : "1 development card",
+                bought ? "You already took this visit's deal." : "Pay the price below. The card is random, same as a normal buy.",
+                state.BlackMarketDeal, me.Hand, bought);
+            BuildMarketStall(card, "SabStall", new Vector2(230f, -28f), "SABOTAGE",
+                "1 sabotage card",
+                me.Sabotage.Count >= MatchController.MaxSabotageHeld
+                    ? "You already hold the maximum of 2 sabotage cards."
+                    : "A face-down card you can play later. Price never changes.",
+                MatchController.SabotageCost, me.Hand, false);
+
+            HsButton(card, "MarketDev", bought ? "Deal already bought" : "Buy the deal", new Vector2(0.5f, 1f),
+                new Vector2(-230f, -430f), new Vector2(360f, 52f), canDev, true,
                 () => _hotSeat.Apply(MatchCommand.Simple(MatchCommandType.BuyMarketDevCard, seat)), 18);
-            HsButton(card, "MarketSab", "Buy sabotage card · 1 Brick, 1 Wool", new Vector2(0.5f, 1f),
-                new Vector2(0f, -266f), new Vector2(520f, 52f), canSab, false,
+            HsButton(card, "MarketSab", "Buy sabotage · 1 Brick + 1 Wool", new Vector2(0.5f, 1f),
+                new Vector2(230f, -430f), new Vector2(360f, 52f), canSab, false,
                 () => _hotSeat.Apply(MatchCommand.Simple(MatchCommandType.BuyMarketSabotage, seat)), 18);
             HsButton(card, "MarketLeave", "Leave the market", new Vector2(0.5f, 0f),
-                new Vector2(0f, 48f), new Vector2(280f, 52f), true, true,
+                new Vector2(0f, 42f), new Vector2(280f, 52f), true, true,
                 () => _hotSeat.Apply(MatchCommand.Simple(MatchCommandType.LeaveBlackMarket, seat)), 20);
+        }
+
+        private void BuildMarketStall(RectTransform card, string key, Vector2 pos, string kicker, string title,
+            string note, ResourceBundle price, ResourceBundle hand, bool soldOut)
+        {
+            var stall = CreateImage(card, key, null);
+            stall.preserveAspect = false;
+            ColonistUiKit.Apply(stall, UiKitPiece.FrameMedium);
+            SetRect(stall.rectTransform, new Vector2(0.5f, 0.5f), pos, new Vector2(420f, 340f));
+            PopWindow(stall.rectTransform, "BlackMarket" + key);
+            var rt = stall.rectTransform;
+            var ink = ColonistUiKit.TextOn(UiKitPiece.FrameMedium);
+            HsText(rt, "Kicker", kicker, 14, new Vector2(0.5f, 1f), new Vector2(0f, -28f), new Vector2(380f, 20f),
+                ColonistUiKit.InkGold, FontStyle.Bold);
+            HsText(rt, "Title", title, 24, new Vector2(0.5f, 1f), new Vector2(0f, -58f), new Vector2(380f, 32f),
+                soldOut ? ColonistUiKit.InkMuted : ink, FontStyle.Bold);
+            var body = HsText(rt, "Note", note, 16, new Vector2(0.5f, 1f), new Vector2(0f, -108f), new Vector2(370f, 56f),
+                ColonistUiKit.InkMuted, FontStyle.Italic);
+            body.horizontalOverflow = HorizontalWrapMode.Wrap;
+            HsText(rt, "PriceHead", soldOut ? "PAID" : "PRICE", 13, new Vector2(0.5f, 1f), new Vector2(0f, -156f),
+                new Vector2(360f, 18f), ColonistUiKit.InkGold, FontStyle.Bold);
+            MarketPriceRow(rt, price, hand, -214f);
+        }
+
+        private void MarketPriceRow(RectTransform parent, ResourceBundle price, ResourceBundle hand, float y)
+        {
+            var parts = new System.Collections.Generic.List<ResourceType>();
+            foreach (var r in MatchController.AllResources)
+                if (price[r] > 0)
+                    parts.Add(r);
+            if (parts.Count == 0)
+            {
+                HsText(parent, "NoPrice", "No price", 16, new Vector2(0.5f, 1f), new Vector2(0f, y),
+                    new Vector2(300f, 24f), ColonistUiKit.InkMuted, FontStyle.Italic);
+                return;
+            }
+
+            float pitch = 78f;
+            for (int i = 0; i < parts.Count; i++)
+            {
+                var r = parts[i];
+                float x = (i - (parts.Count - 1) / 2f) * pitch;
+                var chip = CreateImage(parent, "Price_" + r, null);
+                chip.preserveAspect = false;
+                if (!ColonistUiKit.Apply(chip, UiKitPiece.Chip, 1f, new Color(1f, 0.97f, 0.86f, 1f)))
+                    chip.color = new Color(1f, 0.95f, 0.80f, 0.9f);
+                SetRect(chip.rectTransform, new Vector2(0.5f, 1f), new Vector2(x, y), new Vector2(70f, 86f));
+                var icon = CreateImage(chip.rectTransform, "Icon", ColonistHudResourceSprites.Get(r));
+                SetRect(icon.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -28f), new Vector2(40f, 40f));
+                bool enough = hand[r] >= price[r];
+                HsText(chip.rectTransform, "Amt", price[r] + " " + ResourceLabel(r), 12, new Vector2(0.5f, 0f),
+                    new Vector2(0f, 22f), new Vector2(66f, 18f),
+                    enough ? ColonistUiKit.InkGood : ColonistUiKit.InkBad, FontStyle.Bold);
+                HsText(chip.rectTransform, "Have", "have " + hand[r], 11, new Vector2(0.5f, 0f),
+                    new Vector2(0f, 8f), new Vector2(66f, 14f), ColonistUiKit.InkMuted, FontStyle.Italic);
+            }
         }
 
         // ---------- seat strip marks ----------

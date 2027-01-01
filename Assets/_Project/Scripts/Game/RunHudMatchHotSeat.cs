@@ -29,6 +29,7 @@ namespace CatanRoguelike.Game
         private readonly List<CanvasGroup> _hotSeatHidden = new();
         private RectTransform _hsTimerRoot;
         private Text _hsTimerText;
+        private Text _hsTimerLabel;
         private Image _hsTimerDisc;
         private static Sprite _discSprite;
         private HotSeatBoardInput _hsBoardInput;
@@ -516,9 +517,9 @@ namespace CatanRoguelike.Game
             Stretch(ring.rectTransform);
             _hsTimerDisc = CreateDisc(holder, "Disc", new Color(0.16f, 0.11f, 0.07f, 0.96f), 136f);
             SetRect(_hsTimerDisc.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(136f, 136f));
-            var label = RunHudUiFactory.CreateText(holder, "Label", s.Acting.IsAi ? "AI TURN" : s.Clock.Enabled ? "TURN TIME" : "UNTIMED", 13,
+            _hsTimerLabel = RunHudUiFactory.CreateText(holder, "Label", TimerCaption(s), 13,
                 TextAnchor.MiddleCenter, ColonistUiKit.Cream, FontStyle.Bold);
-            SetRect(label.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 38f), new Vector2(130f, 18f));
+            SetRect(_hsTimerLabel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 38f), new Vector2(130f, 18f));
             _hsTimerText = RunHudUiFactory.CreateText(holder, "Seconds", "", 46, TextAnchor.MiddleCenter,
                 ColonistUiKit.Cream, FontStyle.Bold);
             _hsTimerText.horizontalOverflow = HorizontalWrapMode.Overflow;
@@ -527,6 +528,7 @@ namespace CatanRoguelike.Game
 
             var seat = s.Current;
             string chargeText = !s.Clock.Enabled ? "No turn timer"
+                : s.State.Phase == MatchPhase.CivPick ? "3 min to pick a leader"
                 : s.Match.IsPregame ? "+90 s (after setup)"
                 : seat.ExtraTimeUsedThisTurn ? "+90 s used this turn"
                 : $"+90 s  ·  {seat.ExtraTimeCharges} charge{(seat.ExtraTimeCharges == 1 ? "" : "s")}";
@@ -551,11 +553,22 @@ namespace CatanRoguelike.Game
             AddShadow(hint.gameObject, 1.2f);
         }
 
+        private static string TimerCaption(HotSeatSession s)
+        {
+            if (s.Acting.IsAi)
+                return "AI TURN";
+            if (!s.Clock.Enabled)
+                return "UNTIMED";
+            return s.State.Phase == MatchPhase.CivPick ? "LEADER PICK" : "TURN TIME";
+        }
+
         private void UpdateHotSeatTimer()
         {
             if (_hotSeat == null || _hsTimerText == null)
                 return;
             var clock = _hotSeat.Clock;
+            if (_hsTimerLabel != null)
+                _hsTimerLabel.text = TimerCaption(_hotSeat);
             if (_hotSeat.Acting.IsAi || _hotSeat.IsOver || !clock.Enabled)
             {
                 _hsTimerText.text = "—";
@@ -828,8 +841,8 @@ namespace CatanRoguelike.Game
             bool picking = _hotSeat.State.IsPicking;
             string why = discard && _hotSeat.State.PendingDiscards.TryGetValue(seat.Index, out int owed)
                 ? $"A 7 was rolled: {seat.Name} must discard {owed}. Everyone else, look away."
-                : phase == MatchPhase.CivPick
-                    ? $"{seat.Name} picks a civilization in secret. Everyone else, look away; all picks are revealed together."
+                    : phase == MatchPhase.CivPick
+                    ? $"{seat.Name} has 3 minutes to pick a civilization in secret. Everyone else, look away; all picks are revealed together."
                     : phase == MatchPhase.Vote
                         ? $"{seat.Name} votes on the decree in secret. Everyone else, look away: only the totals are revealed."
                     : phase == MatchPhase.Auction

@@ -38,14 +38,14 @@ namespace CatanRoguelike.Tests
         public void V161_Quests_SeaMaster_DevExpert_SwappedRoadBuilderHighway_AndCounters()
         {
             Assert.AreEqual("Sea Master", MatchPartyLibrary.Quest(MatchQuestId.Harbourmaster).Name);
-            Assert.AreEqual("Highway", MatchPartyLibrary.Quest(MatchQuestId.RoadBuilder).Name);
+            Assert.AreEqual("Long Road", MatchPartyLibrary.Quest(MatchQuestId.RoadBuilder).Name);
             Assert.AreEqual(5, MatchPartyLibrary.Quest(MatchQuestId.RoadBuilder).Target);
-            Assert.AreEqual("Road Builder", MatchPartyLibrary.Quest(MatchQuestId.Highway).Name);
+            Assert.AreEqual("Road Network", MatchPartyLibrary.Quest(MatchQuestId.Highway).Name);
             Assert.AreEqual(8, MatchPartyLibrary.Quest(MatchQuestId.Highway).Target);
             Assert.AreEqual("Development Expert", MatchPartyLibrary.Quest(MatchQuestId.OreBaron).Name);
             Assert.AreEqual(3, MatchPartyLibrary.Quest(MatchQuestId.OreBaron).Target);
             Assert.AreEqual(5, MatchPartyLibrary.Quest(MatchQuestId.OreEmpire).Target);
-            Assert.AreEqual(7, MatchPartyLibrary.Quest(MatchQuestId.Trader).Target);
+            Assert.AreEqual(5, MatchPartyLibrary.Quest(MatchQuestId.Trader).Target);
             Assert.AreEqual(4, MatchPartyLibrary.Quest(MatchQuestId.GrandArmy).Target);
 
             // Sea Master: any coastal / lake / harbour vertex counts

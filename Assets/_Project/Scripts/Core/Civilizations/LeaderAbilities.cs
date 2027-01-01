@@ -7,26 +7,29 @@ namespace CatanRoguelike.Core.Civilizations
     {
         public static string Describe(CivilizationId civ, bool singlePlayer = false) => civ switch
         {
-            CivilizationId.SeaFolk => "Your fish tokens: 28% one, 37% two, 35% three fish.",
+            CivilizationId.SeaFolk =>
+                "Your fish tokens favour bigger hauls: 28% one fish, 37% two fish, 35% three fish.",
             CivilizationId.ForestFolk => singlePlayer
-                ? "Every 3rd road after setup costs no Lumber. At 8 roads, first Lumber bank trade each day is 2:1."
-                : "Every 3rd road after setup costs no Lumber. At 8 roads, first Lumber bank trade each turn is 2:1.",
+                ? "Every 3rd road after setup costs no Lumber. At 8 roads, your first Lumber bank trade each day is 2:1."
+                : "Every 3rd road after setup costs no Lumber. At 8 roads, your first Lumber bank trade each turn is 2:1.",
             CivilizationId.MerchantRepublic => singlePlayer
-                ? "Days 1–7: first bank trade each day is 3:1. From day 8: first trade is 2:1, further trades 3:1."
-                : "Rounds 1–7: first bank trade each turn is 3:1. From round 8: first trade is 2:1, further trades 3:1.",
-            CivilizationId.SteppeNomads => "The first two settlements you build after setup cost 1 less Brick.",
-            CivilizationId.HighlandClans => "Your first 2 cities cost 1 less Ore.",
+                ? "Days 1–7: first bank trade each day is 3:1. From day 8: first trade 2:1, later trades 3:1."
+                : "Rounds 1–7: first bank trade each turn is 3:1. From round 8: first trade 2:1, later trades 3:1.",
+            CivilizationId.SteppeNomads =>
+                "Your first two settlements after setup each cost 1 less Brick.",
+            CivilizationId.HighlandClans =>
+                "Your first two cities each cost 1 less Ore.",
             CivilizationId.ShepherdKingdom => singlePlayer
-                ? "First Wool bank trade each day is 2:1; further Wool trades are 3:1."
-                : "First Wool bank trade each turn is 2:1; further Wool trades are 3:1.",
+                ? "Your first Wool bank trade each day is 2:1. Later Wool bank trades that day are 3:1."
+                : "Your first Wool bank trade each turn is 2:1. Later Wool bank trades that turn are 3:1.",
             CivilizationId.Academy => singlePlayer
                 ? "Every third night, draw 1 extra card."
-                : "Your 2nd and 3rd development cards cost 1 less Grain.",
+                : "Your 2nd and 3rd development cards cost 1 less Grain. The first card is full price.",
             CivilizationId.NorthernRaiders => singlePlayer
-                ? "Up to 5 times per game: when a 7 is rolled, steal 1 random resource from your opponent."
-                : "Up to 5 times per game: on any 7, steal 1 random card from the richest opponent.",
+                ? "Up to 5 times per game, when a 7 is rolled, steal 1 random resource from your opponent."
+                : "Up to 5 times per game: on any 7, steal 1 random card from the opponent holding the most cards.",
             CivilizationId.SunKingdom =>
-                "Blocked cities yield 1 once per turn (50/50 if two resources). A blocked settlement is 50/50 for 1 or 0.",
+                "Blocked cities still pay 1, once per turn (coin flip if two). A blocked settlement is a coin flip for 1 or 0.",
             _ => ""
         };
 

@@ -145,6 +145,9 @@ namespace CatanRoguelike.Game
             dim.color = new Color(0.04f, 0.03f, 0.02f, 0.55f);
             dim.raycastTarget = true;
             Stretch(dim.rectTransform);
+            if (!_windowPopSeen.Contains(name + "Dim"))
+                StartCoroutine(SimpleTweens.FadeGraphic(dim, 0f, 0.55f, 0.22f));
+            _windowPopNow.Add(name + "Dim");
             return HsModal(name, size, new Vector2(-190f, 6f));
         }
 
@@ -155,7 +158,7 @@ namespace CatanRoguelike.Game
                 new Vector2(0f, -60f), new Vector2(900f, 22f), ColonistUiKit.InkGold, FontStyle.Bold);
             HsText(card, "Title", $"{seat.Name}: choose your civilization", 32, new Vector2(0.5f, 1f),
                 new Vector2(0f, -98f), new Vector2(1000f, 42f), ColonistUiKit.Ink, FontStyle.Bold);
-            HsText(card, "Sub", "Picked before placement · revealed once everyone has chosen", 17, new Vector2(0.5f, 1f),
+            HsText(card, "Sub", "3 minutes to choose · picked before placement · revealed once everyone has chosen", 17, new Vector2(0.5f, 1f),
                 new Vector2(0f, -132f), new Vector2(1000f, 24f), ColonistUiKit.InkMuted, FontStyle.Italic);
 
             var offer = seat.CivOffer
@@ -205,6 +208,7 @@ namespace CatanRoguelike.Game
                     string.IsNullOrEmpty(drawback) ? ColonistUiKit.InkMuted : new Color(0.62f, 0.16f, 0.1f, 1f),
                     FontStyle.Italic);
                 panel.gameObject.AddComponent<ButtonJuice>();
+                PopWindow(rt, "CivPickCard_" + i);
                 int seatIndex = seat.Index;
                 var c = civ;
                 HsButton(rt, "PickCiv_" + i, "Lead the " + (def.Name.StartsWith("The ") ? def.Name.Substring(4) : def.Name), new Vector2(0.5f, 0f), new Vector2(0f, 52f),
@@ -326,6 +330,7 @@ namespace CatanRoguelike.Game
                 int now = q.CurrentProgress(_hotSeat.Match, seat.Index);
                 HsText(rt, "Progress", $"now {now} / {q.Target}", 15, new Vector2(0.5f, 0f), new Vector2(0f, 26f),
                     new Vector2(330f, 20f), chosen ? ColonistUiKit.Cream : ColonistUiKit.InkMuted, FontStyle.Bold);
+                PopWindow(rt, "QuestPickCard_" + i);
             }
 
             bool ready = _hsQuestChoice != MatchQuestId.None;
@@ -371,6 +376,7 @@ namespace CatanRoguelike.Game
                 desc.resizeTextForBestFit = true;
                 desc.resizeTextMinSize = 14;
                 desc.resizeTextMaxSize = 18;
+                PopWindow(rt, "TraitPickCard_" + i);
             }
 
             bool ready = _hsTraitChoice != MatchTraitId.None;
