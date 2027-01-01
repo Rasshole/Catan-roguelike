@@ -249,23 +249,6 @@ namespace CatanRoguelike.Tests.PlayMode
             state.Seats[2].Hand = new ResourceBundle { Brick = 2, Stone = 1 };
             yield return Settle(hud);
 
-            // Bounty: pick the mark (leader portraits), put up 2 cards.
-            Assert.AreEqual("Schemes", FindButton(hud.HotSeatRootForTests, "Action_2").GetComponentInChildren<Text>().text,
-                "a Schemes button on the action bar");
-            yield return Click(hud, "Action_2");
-            Assert.AreEqual(RunHudController.HotSeatScheme.Bounty, hud.HotSeatSchemeForTests);
-            Assert.IsNull(Find(hud, "DevCards"), "the scheme panel takes the dev-card space");
-            yield return Click(hud, "Mark_1");
-            yield return Click(hud, "BountyMore_Sheep");
-            yield return Click(hud, "BountyMore_Wood");
-            StringAssert.Contains("Post 2 on Freja", FindButton(hud.HotSeatRootForTests, "PostBounty").GetComponentInChildren<Text>().text);
-            MaybeWrite(hud, "v141-bounty.png");
-            yield return Click(hud, "PostBounty");
-            Assert.AreEqual(1, state.Bounties.Count);
-            Assert.AreEqual(1, state.Bounties[0].Target);
-            Assert.AreEqual(2, state.Bounties[0].Reward.Total);
-            Assert.IsNotNull(Find(hud, "SeatStrip/Seat_1/Bounty"), "the strip marks the bounty holder");
-
             // Sabotage: buy one with the button, then play a Blight face-down on Freja.
             hud.OpenHotSeatSchemeForTests(RunHudController.HotSeatScheme.Sabotage);
             yield return Settle(hud);

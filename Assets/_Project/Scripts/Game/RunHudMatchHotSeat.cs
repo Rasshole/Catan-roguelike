@@ -346,6 +346,7 @@ namespace CatanRoguelike.Game
                     : $"place {state.FreeRoadsLeft} free road{(state.FreeRoadsLeft == 1 ? "" : "s")}",
                 MatchPhase.Vote => $"secret ballot · {state.Acting.Name} votes",
                 MatchPhase.Auction => $"Night Market · {state.Acting.Name} bids in secret",
+                MatchPhase.BlackMarket => $"Black Market · {state.Acting.Name} may buy",
                 MatchPhase.Main => state.LastRoll > 0 ? $"rolled {state.LastRoll} · build or end turn" : "build or end turn",
                 _ => "game over"
             };

@@ -90,7 +90,7 @@ namespace CatanRoguelike.Game
 
         private bool HotSeatBoardBlocked() =>
             _hotSeat != null && (_hsVictimCommand != null || _hotSeat.State.IsPicking || _hotSeat.State.IsBallot
-                                  || _hsRevealShowing);
+                                  || _hotSeat.State.Phase == MatchPhase.BlackMarket || _hsRevealShowing);
 
         // ---------- civilization pick ----------
 
@@ -398,6 +398,12 @@ namespace CatanRoguelike.Game
             ColonistUiKit.Apply(panel, UiKitPiece.FrameMedium);
             SetRect(panel.rectTransform, new Vector2(0f, 1f), new Vector2(210f, -236f), new Vector2(380f, 236f));
             var rt = panel.rectTransform;
+            if (_fxEventAnimKey != state.Round + ":" + state.ActiveEvent)
+            {
+                _fxEventAnimKey = state.Round + ":" + state.ActiveEvent;
+                StartCoroutine(SimpleTweens.ScalePop(rt, 0.35f, 1.08f));
+                GameAudio.Play(Sfx.Auction, 0.7f);
+            }
             var ink = ColonistUiKit.TextOn(UiKitPiece.FrameMedium);
             var emblem = CreateImage(rt, "Emblem", ColonistRoguelikeArt.GetEventCategoryEmblem(ev.Category));
             SetRect(emblem.rectTransform, new Vector2(0f, 1f), new Vector2(70f, -76f), new Vector2(84f, 84f));

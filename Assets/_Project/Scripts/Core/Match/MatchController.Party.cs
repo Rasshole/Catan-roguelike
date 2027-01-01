@@ -306,6 +306,7 @@ namespace CatanRoguelike.Core.Match
                 AppendLog($"Traits chosen. {State.Current.Name} rolls.");
                 if (EventsOn)
                     DrawEvent();
+                MaybeOpenBlackMarket();
             }
             else
             {

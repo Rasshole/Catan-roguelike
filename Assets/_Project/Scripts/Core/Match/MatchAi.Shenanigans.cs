@@ -84,6 +84,18 @@ namespace CatanRoguelike.Core.Match
             return MatchCommand.Bid(seat, amount > 0 ? MatchController.SuggestDiscard(hand, amount) : ResourceBundle.Zero);
         }
 
+        private static MatchCommand ChooseBlackMarket(MatchController match, int seat)
+        {
+            var me = match.State.Seats[seat];
+            if (match.ShenanigansOn && me.Sabotage.Count < MatchController.MaxSabotageHeld
+                && me.Hand.CanAfford(MatchController.SabotageCost) && me.Sabotage.Count == 0)
+                return MatchCommand.Simple(MatchCommandType.BuyMarketSabotage, seat);
+            if (match.State.DevDeck.Count > 0 && me.Hand.CanAfford(match.DevCardCostFor(seat))
+                && me.DevCardsBought == 0)
+                return MatchCommand.Simple(MatchCommandType.BuyMarketDevCard, seat);
+            return MatchCommand.Simple(MatchCommandType.LeaveBlackMarket, seat);
+        }
+
         /// <summary>Pip weight a seat collects from its buildings (cities count twice).</summary>
         public static int ProductionPips(MatchController match, int seat)
         {
@@ -134,13 +146,6 @@ namespace CatanRoguelike.Core.Match
             int leader = Leader(state, seat);
             var lead = state.Seats[leader];
             bool leaderAhead = lead.PublicVictoryPoints >= me.PublicVictoryPoints + 2;
-
-            if (hand.Total >= 7 && match.BountyBy(seat) == null && leaderAhead && lead.CardCount > 0)
-            {
-                var reward = ResourceBundle.Zero;
-                reward.Add(MatchController.AllResources.OrderByDescending(r => hand[r]).ThenBy(r => (int)r).First(), 1);
-                return MatchCommand.Bounty(seat, leader, reward);
-            }
 
             // v142: sabotage only on a leader who is actually ahead.
             if (me.Sabotage.Count > 0 && lead.PublicVictoryPoints > me.PublicVictoryPoints)

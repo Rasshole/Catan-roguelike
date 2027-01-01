@@ -35,7 +35,9 @@ namespace CatanRoguelike.Core.Match
         /// <summary>v159: start of round 3 — each seat picks 1 of 2 offered traits.</summary>
         TraitPick = 12,
         /// <summary>v164: Sun Kingdom chooses which card a robber, knight or fish steal takes.</summary>
-        StealPick = 13
+        StealPick = 13,
+        /// <summary>Every third round: each seat visits the black market in turn.</summary>
+        BlackMarket = 14
     }
 
     /// <summary>v135: classic development cards.</summary>
@@ -257,6 +259,8 @@ namespace CatanRoguelike.Core.Match
         /// <summary>Seats in pick order for <see cref="MatchPhase.CivPick"/> / <see cref="MatchPhase.QuestPick"/>.</summary>
         public List<int> PickOrder { get; } = new();
         public int PickStep { get; set; }
+        /// <summary>Round index whose black market already opened, or -1.</summary>
+        public int BlackMarketRound { get; set; } = -1;
         public List<CivilizationId> CivDeck { get; } = new();
         public List<MatchQuestId> QuestDeck { get; } = new();
         public List<MatchTraitId> TraitDeck { get; } = new();
@@ -283,7 +287,7 @@ namespace CatanRoguelike.Core.Match
             : FishReplaceSeat >= 0 ? FishReplaceSeat
             : Phase == MatchPhase.Discard && PendingDiscards.Count > 0
             ? PendingDiscards.Keys.First()
-            : (Phase == MatchPhase.Vote || Phase == MatchPhase.Auction) && PickStep < PickOrder.Count
+            : (Phase == MatchPhase.Vote || Phase == MatchPhase.Auction || Phase == MatchPhase.BlackMarket) && PickStep < PickOrder.Count
                 ? PickOrder[PickStep]
                 : CurrentSeat;
 
@@ -318,6 +322,7 @@ namespace CatanRoguelike.Core.Match
         {
             var sb = new StringBuilder();
             sb.Append(Phase).Append('|').Append(CurrentSeat).Append('|').Append(SetupStep).Append('|')
+                .Append(BlackMarketRound).Append('|').Append(PickStep).Append('|')
                 .Append(Round).Append('|').Append(TurnNumber).Append('|').Append(LastRoll).Append('|')
                 .Append(RobberFromSeven ? 1 : 0).Append('|')
                 .Append(PendingStealVictim).Append('|').Append(PendingStealThief).Append('|')

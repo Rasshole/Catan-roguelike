@@ -37,6 +37,9 @@ namespace CatanRoguelike.Game
         private float _pirateMovedAt = -100f;
 
         private readonly Dictionary<HexTileView, float> _pops = new();
+        private Transform _actionGlow;
+        private float _actionGlowUntil = -100f;
+        private Vector3 _actionGlowAt;
 
         public int ActiveDropCountForTests => _drops.Count;
         public bool RobberSlidingForTests => HudMotion.Now - _robberMovedAt < SlideSeconds;
@@ -50,6 +53,62 @@ namespace CatanRoguelike.Game
                         n++;
                 return n;
             }
+        }
+
+        /// <summary>Glow the hex, corner or edge another player just used.</summary>
+        public void PulseLastAction(MatchCommand command)
+        {
+            if (command == null || !MatchMotion)
+                return;
+            Vector3? at = null;
+            switch (command.Type)
+            {
+                case MatchCommandType.PlaceSetupSettlement:
+                case MatchCommandType.BuildSettlement:
+                case MatchCommandType.BuildCity:
+                {
+                    var (x, z) = HexMath.VertexToWorldPosition(command.Vertex, hexScale);
+                    at = new Vector3(x, tileHeight + 0.05f, z);
+                    break;
+                }
+                case MatchCommandType.PlaceSetupRoad:
+                case MatchCommandType.BuildRoad:
+                case MatchCommandType.BuildShip:
+                case MatchCommandType.MoveShip:
+                {
+                    var (x, z) = HexMath.EdgeMidpoint(command.Edge, hexScale);
+                    at = new Vector3(x, tileHeight + 0.05f, z);
+                    break;
+                }
+                case MatchCommandType.MoveRobber:
+                case MatchCommandType.MovePirate:
+                {
+                    var (x, z) = HexMath.ToWorldPosition(command.Hex, hexScale);
+                    at = new Vector3(x, tileHeight + 0.08f, z);
+                    break;
+                }
+            }
+
+            if (!at.HasValue)
+                return;
+            _actionGlowAt = at.Value;
+            _actionGlowUntil = HudMotion.Now + 2.4f;
+            EnsureActionGlow();
+        }
+
+        private void EnsureActionGlow()
+        {
+            if (_actionGlow != null)
+                return;
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            go.name = "LastActionGlow";
+            go.transform.SetParent(transform, false);
+            var col = go.GetComponent<Collider>();
+            if (col != null)
+                ColonistSceneDestroy.SafeDestroy(col);
+            var renderer = go.GetComponent<Renderer>();
+            renderer.sharedMaterial = BuiltInMaterials.CreateUnlit(new Color(1f, 0.86f, 0.35f, 0.55f), false);
+            _actionGlow = go.transform;
         }
 
         private void ResetMotion()
@@ -67,6 +126,9 @@ namespace CatanRoguelike.Game
             _pirateAt = null;
             _pirate = null;
             _pirateMovedAt = -100f;
+            _actionGlowUntil = -100f;
+            if (_actionGlow != null)
+                _actionGlow.gameObject.SetActive(false);
         }
 
         private void BeginPieceTracking()
@@ -222,6 +284,18 @@ namespace CatanRoguelike.Game
                 }
                 else
                     _pirate.localPosition = _pirateBase;
+            }
+
+            if (_actionGlow != null)
+            {
+                bool on = now < _actionGlowUntil;
+                _actionGlow.gameObject.SetActive(on);
+                if (on)
+                {
+                    float pulse = 1.15f + 0.18f * Mathf.Sin(now * 8f);
+                    _actionGlow.position = transform.TransformPoint(_actionGlowAt);
+                    _actionGlow.localScale = new Vector3(pulse, 0.02f, pulse);
+                }
             }
 
             if (_pops.Count > 0)

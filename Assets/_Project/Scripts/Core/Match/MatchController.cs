@@ -224,6 +224,9 @@ namespace CatanRoguelike.Core.Match
                 MatchCommandType.RerollToken => RerollToken(command),
                 MatchCommandType.ChooseHarbourPilotResource => ChooseHarbourPilotResource(command),
                 MatchCommandType.ChooseStolenResource => ChooseStolenResource(command),
+                MatchCommandType.LeaveBlackMarket => LeaveBlackMarket(command),
+                MatchCommandType.BuyMarketDevCard => BuyMarketDevCard(command),
+                MatchCommandType.BuyMarketSabotage => BuyMarketSabotage(command),
                 MatchCommandType.BuildShip => BuildShip(command),
                 MatchCommandType.MoveShip => MoveShip(command),
                 MatchCommandType.MovePirate => MovePirate(command),
@@ -1367,6 +1370,8 @@ namespace CatanRoguelike.Core.Match
                     else if (EventsOn)
                         DrawEvent();
                 }
+
+                MaybeOpenBlackMarket();
             }
 
             return MatchCommandResult.Accepted;

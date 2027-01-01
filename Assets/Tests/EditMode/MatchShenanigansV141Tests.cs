@@ -294,24 +294,11 @@ namespace CatanRoguelike.Tests
         {
             var match = AtMain(3, 1441);
             match.State.Seats[0].Hand = Cards(sheep: 3);
-            Assert.IsFalse(match.Apply(MatchCommand.Bounty(0, 0, Cards(sheep: 1))).Ok, "not on yourself");
-            Assert.IsFalse(match.Apply(MatchCommand.Bounty(0, 1, Cards(sheep: 3, wood: 1))).Ok, "max 3 cards");
-            Assert.IsTrue(match.Apply(MatchCommand.Bounty(0, 1, Cards(sheep: 2))).Ok);
-            Assert.AreEqual(1, match.State.Seats[0].Hand.Sheep, "the reward is paid into escrow");
-            Assert.AreEqual(1, match.BountiesOn(1).Count());
-            Assert.IsFalse(match.Apply(MatchCommand.Bounty(0, 2, Cards(sheep: 1))).Ok, "one bounty up at a time");
-
-            // Seat 2 rolls a 7 later: put them on the robber step and rob seat 1 on one of seat 1's tiles.
-            match.State.CurrentSeat = 2;
-            match.State.Phase = MatchPhase.MoveRobber;
-            match.State.Seats[1].Hand = Cards(wood: 1);
-            var hex = match.State.Board.Tiles.Values.Select(t => t.Coord)
-                .First(h => h != match.State.Board.RobberTile && match.RobberVictims(2, h).Contains(1));
-            int before = match.State.Seats[2].CardCount;
-            Assert.IsTrue(match.Apply(MatchCommand.Robber(2, hex, 1)).Ok);
-            Assert.AreEqual(before + 1 + 2, match.State.Seats[2].CardCount, "the stolen card + the bounty");
+            Assert.IsFalse(match.Apply(MatchCommand.Bounty(0, 0, Cards(sheep: 1))).Ok, "bounties are removed");
+            Assert.IsFalse(match.Apply(MatchCommand.Bounty(0, 1, Cards(sheep: 3, wood: 1))).Ok, "bounties are removed");
+            Assert.IsFalse(match.Apply(MatchCommand.Bounty(0, 1, Cards(sheep: 2))).Ok, "bounties are removed");
+            Assert.AreEqual(3, match.State.Seats[0].Hand.Sheep, "nothing is paid into escrow");
             Assert.IsEmpty(match.State.Bounties);
-            Assert.That(match.State.Log.Last(), Does.Contain("claims"));
         }
 
         [Test]
@@ -319,17 +306,8 @@ namespace CatanRoguelike.Tests
         {
             var match = AtMain(3, 1442);
             match.State.Seats[0].Hand = Cards(sheep: 1);
-            Assert.IsTrue(match.Apply(MatchCommand.Bounty(0, 1, Cards(sheep: 1))).Ok);
-            match.State.CurrentSeat = 2;
-            match.State.Phase = MatchPhase.MoveRobber;
-            match.State.Seats[1].Hand = ResourceBundle.Zero;
-            var hex = match.State.Board.Tiles.Values.Select(t => t.Coord)
-                .First(h => h != match.State.Board.RobberTile && OwnedTileSeat(match, h, 2) == 1
-                            && !match.RobberVictims(2, h).Any());
-            Assert.IsFalse(match.Apply(MatchCommand.Robber(2, hex, 1)).Ok, "nothing to steal from an empty hand");
-            Assert.IsTrue(match.Apply(MatchCommand.Robber(2, hex, -1)).Ok);
-            Assert.AreEqual(hex, match.State.Board.RobberTile);
-            Assert.AreEqual(1, match.State.Bounties.Count, "the bounty stays up");
+            Assert.IsFalse(match.Apply(MatchCommand.Bounty(0, 1, Cards(sheep: 1))).Ok);
+            Assert.IsEmpty(match.State.Bounties);
         }
 
         [Test]
@@ -337,12 +315,20 @@ namespace CatanRoguelike.Tests
         {
             var match = AtMain(3, 1443);
             match.State.Seats[0].Hand = Cards(brick: 2);
-            Assert.IsTrue(match.Apply(MatchCommand.Bounty(0, 2, Cards(brick: 2))).Ok);
-            StepTo(match, () => match.State.Round >= MatchController.ActLength || match.State.Bounties.Count == 0);
-            if (match.State.Bounties.Count == 0 && match.State.Round < MatchController.ActLength)
-                Assert.That(match.State.Log, Has.Some.Contains("claims"));
-            else
-                Assert.That(match.State.Log, Has.Some.Contains("unclaimed bounties return"));
+            Assert.IsFalse(match.Apply(MatchCommand.Bounty(0, 2, Cards(brick: 2))).Ok);
+            Assert.AreEqual(2, match.State.Seats[0].Hand.Brick);
+        }
+
+        [Test]
+        public void BlackMarket_OpensOnRoundThree_GivesASabotageCard()
+        {
+            var match = new MatchController(MatchConfig.Create(3, 3, 1660, partyRules: true));
+            StepTo(match, () => match.State.Phase == MatchPhase.BlackMarket || match.IsOver);
+            Assert.AreEqual(MatchPhase.BlackMarket, match.State.Phase);
+            Assert.AreEqual(2, match.State.Round);
+            Assert.IsTrue(match.State.Seats.All(s => s.Sabotage.Count >= 1), "everyone receives a sabotage card");
+            int seat = match.State.ActingSeat;
+            Assert.IsTrue(match.Apply(MatchCommand.Simple(MatchCommandType.LeaveBlackMarket, seat)).Ok);
         }
 
         // ---------- sabotage ----------
@@ -532,7 +518,7 @@ namespace CatanRoguelike.Tests
 
             foreach (var t in new[]
                      {
-                         MatchCommandType.PlaceBid, MatchCommandType.PostBounty,
+                         MatchCommandType.PlaceBid,
                          MatchCommandType.BuySabotage, MatchCommandType.PlaySabotage, MatchCommandType.GuessSaboteur,
                          MatchCommandType.RerollToken
                      })
@@ -547,7 +533,8 @@ namespace CatanRoguelike.Tests
             Assert.AreEqual(a.State.ComputeHash(), b.State.ComputeHash());
             a.State.Seats[0].Hand = Cards(sheep: 1);
             b.State.Seats[0].Hand = Cards(sheep: 1);
-            Assert.IsTrue(a.Apply(MatchCommand.Bounty(0, 1, Cards(sheep: 1))).Ok);
+            Assert.IsFalse(a.Apply(MatchCommand.Bounty(0, 1, Cards(sheep: 1))).Ok);
+            a.State.Seats[0].Sabotage.Add(MatchSabotageKind.SpoiledGrain);
             Assert.AreNotEqual(a.State.ComputeHash(), b.State.ComputeHash());
             b.State.Seats[0].Sabotage.Add(MatchSabotageKind.Blight);
             Assert.AreNotEqual(a.State.ComputeHash(), b.State.ComputeHash());

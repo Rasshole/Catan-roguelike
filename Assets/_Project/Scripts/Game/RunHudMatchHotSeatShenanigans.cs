@@ -56,7 +56,9 @@ namespace CatanRoguelike.Game
             _hsBountyReward = ResourceBundle.Zero;
             _hsSabotageKind = MatchSabotageKind.None;
             _hsSabotageSpot = -1;
-            if (scheme != HotSeatScheme.None)
+            if (scheme == HotSeatScheme.Bounty)
+                _hsScheme = HotSeatScheme.Sabotage;
+            if (_hsScheme != HotSeatScheme.None)
             {
                 _hsTradeOpen = false;
                 _hsPicker = null;
@@ -98,6 +100,8 @@ namespace CatanRoguelike.Game
                 BuildBallot(state);
             else if (state.Phase == MatchPhase.Auction)
                 BuildBidCard(state);
+            else if (state.Phase == MatchPhase.BlackMarket)
+                BuildBlackMarket(state);
             else if (state.Phase == MatchPhase.Roll)
                 BuildGuessPanel(state);
             else if (HsSchemeOnTable)
@@ -446,34 +450,21 @@ namespace CatanRoguelike.Game
             const float h = 640f;
             var card = HsModal("SchemePanel", new Vector2(HsTradeWidth, h), new Vector2(HsTradeX, HsTradeOffsetY(h)));
             var me = state.Seats[seat];
-            var tabs = new[] { HotSeatScheme.Bounty, HotSeatScheme.Sabotage, HotSeatScheme.Reroll };
+            var tabs = new[] { HotSeatScheme.Sabotage, HotSeatScheme.Reroll };
             for (int i = 0; i < tabs.Length; i++)
             {
                 var tab = tabs[i];
-                string label = tab switch
-                {
-                    HotSeatScheme.Bounty => "Bounty",
-                    HotSeatScheme.Sabotage => $"Sabotage · {me.Sabotage.Count}",
-                    _ => $"Reroll · {me.Rerolls}"
-                };
-                HsButton(card, "SchemeTab_" + tab, label, new Vector2(0.5f, 1f), new Vector2(-210f + i * 196f, -62f),
-                    new Vector2(184f, 48f), true, _hsScheme == tab, () => OpenScheme(tab), 18);
+                string label = tab == HotSeatScheme.Sabotage ? $"Sabotage · {me.Sabotage.Count}" : $"Reroll · {me.Rerolls}";
+                HsButton(card, "SchemeTab_" + tab, label, new Vector2(0.5f, 1f), new Vector2(-120f + i * 220f, -62f),
+                    new Vector2(200f, 48f), true, _hsScheme == tab, () => OpenScheme(tab), 18);
             }
 
             HsButton(card, "SchemeClose", "✕", new Vector2(1f, 1f), new Vector2(-62f, -62f), new Vector2(52f, 48f), true, false,
                 () => OpenScheme(HotSeatScheme.None), 20);
-            switch (_hsScheme)
-            {
-                case HotSeatScheme.Bounty:
-                    BuildBountyTab(card, state, seat);
-                    break;
-                case HotSeatScheme.Sabotage:
-                    BuildSabotageTab(card, state, seat);
-                    break;
-                default:
-                    BuildRerollTab(card, state, seat);
-                    break;
-            }
+            if (_hsScheme == HotSeatScheme.Sabotage)
+                BuildSabotageTab(card, state, seat);
+            else
+                BuildRerollTab(card, state, seat);
         }
 
         private void BuildBountyTab(RectTransform card, MatchState state, int seat)
@@ -589,11 +580,10 @@ namespace CatanRoguelike.Game
                 }
 
                 var img = HsTradePortrait(card, "Target_" + t, t, new Vector2(0f, 1f), new Vector2(x, -246f), 62f);
-                var b = img.gameObject.AddComponent<Button>();
-                b.targetGraphic = img;
-                b.onClick.AddListener(() =>
+                int picked = t;
+                MakeTradePortraitButton(img, true, () =>
                 {
-                    _hsSchemeTarget = t;
+                    _hsSchemeTarget = picked;
                     _hsSabotageSpot = -1;
                     HsMark();
                 });
@@ -739,23 +729,44 @@ namespace CatanRoguelike.Game
             }
         }
 
+        private void BuildBlackMarket(MatchState state)
+        {
+            int seat = state.ActingSeat;
+            if (!_hotSeat.IsHandVisible(seat))
+                return;
+            var me = state.Seats[seat];
+            var match = _hotSeat.Match;
+            var card = HsModal("BlackMarket", new Vector2(720f, 460f), new Vector2(-190f, 20f));
+            HsText(card, "Kicker", $"ROUND {state.Round + 1}  ·  BLACK MARKET", 16, new Vector2(0.5f, 1f),
+                new Vector2(0f, -48f), new Vector2(640f, 22f), ColonistUiKit.InkGold, FontStyle.Bold);
+            HsText(card, "Title", $"{me.Name}, the market is open", 28, new Vector2(0.5f, 1f),
+                new Vector2(0f, -86f), new Vector2(640f, 36f), ColonistUiKit.Ink, FontStyle.Bold);
+            var blurb = HsText(card, "Blurb",
+                "Everyone already received 1 sabotage card. Buy more at the usual prices, then leave.",
+                17, new Vector2(0.5f, 1f), new Vector2(0f, -128f), new Vector2(640f, 40f), ColonistUiKit.InkMuted, FontStyle.Italic);
+            blurb.horizontalOverflow = HorizontalWrapMode.Wrap;
+
+            bool canDev = state.DevDeck.Count > 0 && me.Hand.CanAfford(match.DevCardCostFor(seat));
+            bool canSab = match.ShenanigansOn && me.Sabotage.Count < MatchController.MaxSabotageHeld
+                          && me.Hand.CanAfford(MatchController.SabotageCost);
+            HsButton(card, "MarketDev", "Buy development card · 1 Grain, 1 Wool, 1 Ore", new Vector2(0.5f, 1f),
+                new Vector2(0f, -200f), new Vector2(520f, 52f), canDev, true,
+                () => _hotSeat.Apply(MatchCommand.Simple(MatchCommandType.BuyMarketDevCard, seat)), 18);
+            HsButton(card, "MarketSab", "Buy sabotage card · 1 Grain, 1 Ore", new Vector2(0.5f, 1f),
+                new Vector2(0f, -266f), new Vector2(520f, 52f), canSab, false,
+                () => _hotSeat.Apply(MatchCommand.Simple(MatchCommandType.BuyMarketSabotage, seat)), 18);
+            HsButton(card, "MarketLeave", "Leave the market", new Vector2(0.5f, 0f),
+                new Vector2(0f, 48f), new Vector2(280f, 52f), true, true,
+                () => _hotSeat.Apply(MatchCommand.Simple(MatchCommandType.LeaveBlackMarket, seat)), 20);
+        }
+
         // ---------- seat strip marks ----------
 
-        /// <summary>Bounty and face-down marks on a strip row (public: amounts and targets, never authors).</summary>
+        /// <summary>Face-down sabotage mark on a strip row (the author stays hidden).</summary>
         private void BuildSeatShenaniganMarks(RectTransform row, MatchState state, int i)
         {
             if (!_hotSeat.Match.ShenanigansOn)
                 return;
-            int bounty = _hotSeat.Match.BountiesOn(i).Sum(b => b.Reward.Total);
-            if (bounty > 0)
-            {
-                var tag = CreateDisc(row, "Bounty", new Color(0.62f, 0.16f, 0.1f, 1f), 32f);
-                SetRect(tag.rectTransform, new Vector2(0f, 0.5f), new Vector2(16f, 30f), new Vector2(32f, 32f));
-                var n = RunHudUiFactory.CreateText(tag.rectTransform, "N", "$" + bounty, 14, TextAnchor.MiddleCenter,
-                    ColonistUiKit.Cream, FontStyle.Bold);
-                Stretch(n.rectTransform);
-            }
-
             if (_hotSeat.Match.PendingSabotageOn(i) != null)
             {
                 var back = CreateImage(row, "FaceDown", null);

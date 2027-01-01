@@ -580,9 +580,10 @@ namespace CatanRoguelike.Game
 
             var seats = _online?.LobbySeats;
             int count = seats?.Count ?? 0;
+            float seatPitch = count > 5 ? 52f : 70f;
             for (int i = 0; i < count; i++)
             {
-                float y = -260f - i * 70f;
+                float y = -250f - i * seatPitch;
                 var seat = seats[i];
                 string kind = seat.Kind == SeatKind.Ai ? "AI"
                     : seat.Kind == SeatKind.Human ? (seat.Connected ? "Human" : "Away") : "Open";
@@ -615,7 +616,7 @@ namespace CatanRoguelike.Game
             BuildOnlineLobbyRules(card, host);
 
             if (!string.IsNullOrEmpty(_onlineError))
-                OnlineErrorLabel(card, new Vector2(0f, -710f));
+                OnlineErrorLabel(card, new Vector2(0f, -830f));
 
             AddMenuButton(card, "OnlineLobbyBack", "Leave", new Vector2(-400f, -860f), new Vector2(200f, 58f), false, 20,
                 CloseOnlineMenu);
@@ -690,28 +691,43 @@ namespace CatanRoguelike.Game
             var draft = _online?.DraftConfig;
             if (draft == null)
                 return;
-            string summary = $"Map: {OnlineMapLabel(draft.MapSize)}  ·  "
+            string summary = $"Map: {OnlineMapLabel(draft.MapSize)}  ·  {draft.VictoryPoints} VP  ·  "
                 + (draft.Fishermen ? "Fishermen" : "No fishermen") + "  ·  "
+                + (draft.FriendlyRobber ? "Friendly robber" : "Robber anywhere") + "  ·  "
                 + (draft.PartyRules ? "Civs & quests" : "Classic rules") + "  ·  "
+                + (draft.PartyRules && draft.EventCards ? "Events" : "No events") + "  ·  "
+                + (draft.PartyRules && draft.Shenanigans ? "Sabotage" : "No sabotage") + "  ·  "
                 + (draft.TurnTimer ? "Timer " + OnlineTimerLabel(draft) : "No timer");
             var label = RunHudUiFactory.CreateText(card, "OnlineRules", host ? "RULES  (only you can change these)" : summary,
                 16, TextAnchor.MiddleCenter, ColonistUiKit.InkGold, FontStyle.Bold);
-            SetRect(label.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -680f), new Vector2(1200f, 24f));
+            label.horizontalOverflow = HorizontalWrapMode.Wrap;
+            SetRect(label.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -668f), new Vector2(1400f, 40f));
             if (!host)
             {
                 return;
             }
 
             AddMenuButton(card, "OnlineMap", "Map: " + OnlineMapLabel(draft.MapSize),
-                new Vector2(-420f, -740f), new Vector2(260f, 50f), false, 16, CycleOnlineMap);
+                new Vector2(-560f, -730f), new Vector2(200f, 46f), false, 15, CycleOnlineMap);
             AddMenuButton(card, "OnlineFishermen", draft.Fishermen ? "Fishermen: On" : "Fishermen: Off",
-                new Vector2(-140f, -740f), new Vector2(240f, 50f), draft.Fishermen, 16, () =>
+                new Vector2(-340f, -730f), new Vector2(200f, 46f), draft.Fishermen, 15, () =>
                     _online.SetRules(c => c.Fishermen = !c.Fishermen));
-            AddMenuButton(card, "OnlineParty", draft.PartyRules ? "Civs & quests: On" : "Civs & quests: Off",
-                new Vector2(140f, -740f), new Vector2(260f, 50f), draft.PartyRules, 16, () =>
+            AddMenuButton(card, "OnlineFriendly", draft.FriendlyRobber ? "Friendly robber: On" : "Friendly robber: Off",
+                new Vector2(-110f, -730f), new Vector2(230f, 46f), draft.FriendlyRobber, 15, () =>
+                    _online.SetRules(c => c.FriendlyRobber = !c.FriendlyRobber));
+            AddMenuButton(card, "OnlineVp", "VP: " + draft.VictoryPoints,
+                new Vector2(130f, -730f), new Vector2(140f, 46f), false, 15, CycleOnlineVp);
+            AddMenuButton(card, "OnlineParty", draft.PartyRules ? "Civs: On" : "Civs: Off",
+                new Vector2(300f, -730f), new Vector2(150f, 46f), draft.PartyRules, 15, () =>
                     _online.SetRules(c => c.PartyRules = !c.PartyRules));
             AddMenuButton(card, "OnlineTimer", "Timer: " + OnlineTimerLabel(draft),
-                new Vector2(420f, -740f), new Vector2(220f, 50f), draft.TurnTimer, 16, CycleOnlineTimer);
+                new Vector2(500f, -730f), new Vector2(180f, 46f), draft.TurnTimer, 15, CycleOnlineTimer);
+            AddMenuButton(card, "OnlineEvents", draft.PartyRules && draft.EventCards ? "Events: On" : "Events: Off",
+                new Vector2(-200f, -786f), new Vector2(200f, 46f), draft.PartyRules && draft.EventCards, 15, () =>
+                    _online.SetRules(c => c.EventCards = !c.EventCards));
+            AddMenuButton(card, "OnlineSabotage", draft.PartyRules && draft.Shenanigans ? "Sabotage: On" : "Sabotage: Off",
+                new Vector2(40f, -786f), new Vector2(220f, 46f), draft.PartyRules && draft.Shenanigans, 15, () =>
+                    _online.SetRules(c => c.Shenanigans = !c.Shenanigans));
         }
 
         private void CycleOnlineMap()
@@ -722,6 +738,15 @@ namespace CatanRoguelike.Game
             int i = System.Array.IndexOf(OnlineMaps, cur);
             var next = OnlineMaps[(i + 1) % OnlineMaps.Length];
             _online.SetRules(c => c.MapSize = next);
+        }
+
+        private void CycleOnlineVp()
+        {
+            if (_online == null || !_online.IsHost)
+                return;
+            int vp = _online.DraftConfig.VictoryPoints;
+            int next = vp >= RunHudController.MaxSetupVictoryPoints ? RunHudController.MinSetupVictoryPoints : vp + 1;
+            _online.SetRules(c => c.VictoryPoints = next);
         }
 
         private void CycleOnlineTimer()
@@ -819,6 +844,7 @@ namespace CatanRoguelike.Game
                 MatchPhase.TraitPick => "is picking a trait",
                 MatchPhase.Vote => "is voting",
                 MatchPhase.Auction => "is bidding",
+                MatchPhase.BlackMarket => "is at the Black Market",
                 MatchPhase.Discard => "is discarding",
                 _ => "is playing"
             };

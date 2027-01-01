@@ -141,7 +141,19 @@ namespace CatanRoguelike.Core.Match
                 SyncFromNetwork();
                 if (IsOver)
                     LastMessage = Online.StatusMessage;
-                Changed?.Invoke();
+                // Rebuilding the table every frame destroys buttons between mouse-down and mouse-up,
+                // so online clicks (civ pick, and everything else) never land. Only notify on a real change.
+                ulong hash = Match != null ? Match.State.ComputeHash() : 0;
+                int log = Match?.CommandLog.Count ?? 0;
+                string message = LastMessage ?? "";
+                if (hash != _onlineSeenHash || log != _onlineSeenLog || message != _onlineSeenMessage)
+                {
+                    _onlineSeenHash = hash;
+                    _onlineSeenLog = log;
+                    _onlineSeenMessage = message;
+                    Changed?.Invoke();
+                }
+
                 return;
             }
 
@@ -351,5 +363,9 @@ namespace CatanRoguelike.Core.Match
         private (int seat, int turn, int step, MatchPhase phase) Key() =>
             Match == null ? default
             : (Match.State.ActingSeat, Match.State.TurnNumber, Match.State.SetupStep, Match.State.Phase);
+
+        private ulong _onlineSeenHash;
+        private int _onlineSeenLog = -1;
+        private string _onlineSeenMessage;
     }
 }

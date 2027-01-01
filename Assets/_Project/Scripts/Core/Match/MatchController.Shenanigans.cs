@@ -146,7 +146,10 @@ namespace CatanRoguelike.Core.Match
             string tie = tieBreaker >= 0 ? $" (tie: {State.Seats[tieBreaker].Name}, with the fewest points, decides)" : "";
             AppendLog($"Ballot: {yes} aye, {no} nay{tie} – {DecreeName(decree)} {(passed ? "passes" : "fails")}.");
             if (!passed)
+            {
+                MaybeOpenBlackMarket();
                 return;
+            }
 
             if (decree == MatchDecreeId.RichestDiscardsToSeven)
             {
@@ -175,6 +178,8 @@ namespace CatanRoguelike.Core.Match
                     }
                 }
             }
+
+            MaybeOpenBlackMarket();
         }
 
         /// <summary>v142 Wealth Tax: nobody with fewer cards pays.</summary>
@@ -293,6 +298,7 @@ namespace CatanRoguelike.Core.Match
             State.PickOrder.Clear();
             State.PickStep = 0;
             State.Phase = MatchPhase.Roll;
+            MaybeOpenBlackMarket();
         }
 
         /// <summary>Tiles whose token <paramref name="seat"/> may reroll (numbered, touching one of its buildings).</summary>
@@ -346,22 +352,8 @@ namespace CatanRoguelike.Core.Match
 
         public IEnumerable<MatchBounty> BountiesOn(int target) => State.Bounties.Where(b => b.Target == target);
 
-        private MatchCommandResult PostBounty(MatchCommand c)
-        {
-            if (State.Phase != MatchPhase.Main)
-                return MatchCommandResult.Rejected("Roll first.");
-            if (c.Victim < 0 || c.Victim >= State.Seats.Count || c.Victim == c.Seat)
-                return MatchCommandResult.Rejected("Post the bounty on another player.");
-            if (!IsValidBundle(c.Offer) || c.Offer.Total < 1 || c.Offer.Total > MaxBountyReward)
-                return MatchCommandResult.Rejected($"A bounty pays 1–{MaxBountyReward} cards.");
-            if (BountyBy(c.Seat) != null)
-                return MatchCommandResult.Rejected("You already have a bounty up.");
-            if (!TryPay(c.Offer))
-                return MatchCommandResult.Rejected("You don't have those cards.");
-            State.Bounties.Add(new MatchBounty { Poster = c.Seat, Target = c.Victim, Reward = c.Offer, Round = State.Round });
-            AppendLog($"{State.Seats[c.Seat].Name} posts a bounty of {c.Offer.Total} on {State.Seats[c.Victim].Name}.");
-            return MatchCommandResult.Accepted;
-        }
+        private MatchCommandResult PostBounty(MatchCommand c) =>
+            MatchCommandResult.Rejected("Bounties are no longer part of the game.");
 
         /// <summary>The robber stole from <paramref name="victim"/>: the mover collects every bounty on them (not their own).</summary>
         private void ClaimBounties(int mover, int victim)
@@ -599,6 +591,99 @@ namespace CatanRoguelike.Core.Match
                 Give(State.Seats[i], picks[i].Value, -1);
                 Give(State.Seats[(i + 1) % n], picks[i].Value, 1);
             }
+        }
+
+        // ---------- black market ----------
+
+        /// <summary>Display rounds 3, 6, 9… (State.Round 2, 5, 8…).</summary>
+        public static bool IsBlackMarketRound(int round) => round > 0 && (round + 1) % 3 == 0;
+
+        private void MaybeOpenBlackMarket()
+        {
+            if (!PartyRules || State.Phase != MatchPhase.Roll || !IsBlackMarketRound(State.Round))
+                return;
+            if (State.BlackMarketRound == State.Round)
+                return;
+            BeginBlackMarket();
+        }
+
+        private void BeginBlackMarket()
+        {
+            State.BlackMarketRound = State.Round;
+            State.PickOrder.Clear();
+            for (int i = 0; i < State.Seats.Count; i++)
+                State.PickOrder.Add(i);
+            State.PickStep = 0;
+            State.CurrentSeat = 0;
+            State.Phase = MatchPhase.BlackMarket;
+            if (ShenanigansOn)
+            {
+                foreach (var seat in State.Seats)
+                {
+                    if (seat.Sabotage.Count >= MaxSabotageHeld)
+                        continue;
+                    seat.Sabotage.Add(DrawSabotage());
+                }
+            }
+
+            AppendLog($"Round {State.Round + 1}: the Black Market opens. Everyone takes 1 sabotage card and may buy more.");
+        }
+
+        private MatchCommandResult LeaveBlackMarket(MatchCommand c)
+        {
+            if (State.Phase != MatchPhase.BlackMarket)
+                return MatchCommandResult.Rejected("The Black Market is closed.");
+            AppendLog($"{State.Seats[c.Seat].Name} leaves the Black Market.");
+            State.PickStep++;
+            if (State.PickStep >= State.PickOrder.Count)
+            {
+                State.PickOrder.Clear();
+                State.PickStep = 0;
+                State.CurrentSeat = 0;
+                State.Phase = MatchPhase.Roll;
+                AppendLog($"The Black Market closes. {State.Current.Name} rolls.");
+            }
+            else
+                State.CurrentSeat = State.PickOrder[State.PickStep];
+            return MatchCommandResult.Accepted;
+        }
+
+        private MatchCommandResult BuyMarketDevCard(MatchCommand c)
+        {
+            if (State.Phase != MatchPhase.BlackMarket)
+                return MatchCommandResult.Rejected("The Black Market is closed.");
+            if (State.DevDeck.Count == 0)
+                return MatchCommandResult.Rejected("The development deck is empty.");
+            var cost = DevCardCostFor(c.Seat);
+            if (!State.Seats[c.Seat].Hand.CanAfford(cost))
+                return MatchCommandResult.Rejected("Can't afford a development card.");
+            var hand = State.Seats[c.Seat].Hand;
+            hand.Pay(cost);
+            State.Seats[c.Seat].Hand = hand;
+            var card = State.DevDeck[State.DevDeck.Count - 1];
+            State.DevDeck.RemoveAt(State.DevDeck.Count - 1);
+            State.Seats[c.Seat].NewDevCards.Add(card);
+            State.Seats[c.Seat].DevCardsBought++;
+            AppendLog($"{State.Seats[c.Seat].Name} bought a development card at the Black Market.");
+            return MatchCommandResult.Accepted;
+        }
+
+        private MatchCommandResult BuyMarketSabotage(MatchCommand c)
+        {
+            if (State.Phase != MatchPhase.BlackMarket)
+                return MatchCommandResult.Rejected("The Black Market is closed.");
+            if (!ShenanigansOn)
+                return MatchCommandResult.Rejected("Sabotage cards are off.");
+            if (State.Seats[c.Seat].Sabotage.Count >= MaxSabotageHeld)
+                return MatchCommandResult.Rejected($"You can hold {MaxSabotageHeld} sabotage cards.");
+            if (!State.Seats[c.Seat].Hand.CanAfford(SabotageCost))
+                return MatchCommandResult.Rejected("Can't afford a sabotage card.");
+            var hand = State.Seats[c.Seat].Hand;
+            hand.Pay(SabotageCost);
+            State.Seats[c.Seat].Hand = hand;
+            State.Seats[c.Seat].Sabotage.Add(DrawSabotage());
+            AppendLog($"{State.Seats[c.Seat].Name} bought a sabotage card at the Black Market.");
+            return MatchCommandResult.Accepted;
         }
     }
 }

@@ -91,7 +91,13 @@ namespace CatanRoguelike.Core.Match
         /// <summary>v159: start of round 3 — Pick = the MatchTraitId (one of the seat's trait offer).</summary>
         PickTrait = 38,
         /// <summary>v164: Sun Kingdom victim chooses the resource given up to a robber, knight or fish steal. Receive = that resource.</summary>
-        ChooseStolenResource = 39
+        ChooseStolenResource = 39,
+        /// <summary>Black market: leave without buying more.</summary>
+        LeaveBlackMarket = 40,
+        /// <summary>Black market: buy one development card at the normal price.</summary>
+        BuyMarketDevCard = 41,
+        /// <summary>Black market: buy one sabotage card at the normal price.</summary>
+        BuyMarketSabotage = 42
     }
 
     /// <summary>

@@ -43,6 +43,8 @@ namespace CatanRoguelike.Game
         private int _fxLastTick = -1;
         private bool _fxOverSeen;
         private bool[] _fxQuestSeen;
+        private string _fxEventAnimKey;
+        private bool _fxFlyFromBoard;
 
         /// <summary>Tests: cards currently flying across the table.</summary>
         public int FlyingCardCountForTests => _fxRoot == null ? 0 : _fxRoot.Cast<Transform>().Count(t => t.name.StartsWith("FlyCard"));
@@ -64,6 +66,8 @@ namespace CatanRoguelike.Game
             _fxLogSeen = _hotSeat?.Match.CommandLog.Count ?? 0;
             _fxHands = _hotSeat?.State.Seats.Select(s => s.Hand).ToArray();
             _fxQuestSeen = _hotSeat?.State.Seats.Select(s => s.QuestDone).ToArray();
+            _fxEventAnimKey = null;
+            _fxFlyFromBoard = false;
             _fxRolling = false;
             _fxLastTick = -1;
             _fxOverSeen = false;
@@ -144,19 +148,25 @@ namespace CatanRoguelike.Game
             root.SetAsLastSibling();
 
             bool rolled = false;
+            var boardView = UnityEngine.Object.FindFirstObjectByType<BoardView>();
+            int viewer = _hotSeat.IsOnline ? _hotSeat.LocalSeat : _hotSeat.State.ActingSeat;
             for (int i = _fxLogSeen; i < match.CommandLog.Count; i++)
             {
                 var c = match.CommandLog[i];
                 if (c.Type == MatchCommandType.RollDice)
                     rolled = true;
                 PlayCommandSfx(c, state);
+                if (boardView != null && c.Seat != viewer)
+                    boardView.PulseLastAction(c);
             }
 
             _fxLogSeen = match.CommandLog.Count;
             if (rolled && state.LastDieA > 0)
                 _diceRoll = StartCoroutine(RollDiceRoutine(state.LastDieA, state.LastDieB));
 
+            _fxFlyFromBoard = rolled;
             FlyHandChanges(state);
+            _fxFlyFromBoard = false;
 
             for (int i = 0; i < state.Seats.Count && _fxQuestSeen != null; i++)
             {
@@ -482,7 +492,7 @@ namespace CatanRoguelike.Game
                 }
 
                 for (int k = 0; k < left && flown < MaxFlyPerBatch; k++, flown++)
-                    LaunchCard(BankAnchor(), SeatAnchor(seat, r), r, true, flown);
+                    LaunchCard(_fxFlyFromBoard ? BoardAnchor() : BankAnchor(), SeatAnchor(seat, r), r, true, flown);
             }
 
             if (gains.Count > 0)
@@ -500,6 +510,15 @@ namespace CatanRoguelike.Game
         private bool Reveal(MatchState state, int to, int from) =>
             _hotSeat.IsHandVisible(to) || _hotSeat.IsHandVisible(from)
             || (state.Seats[to].IsAi && state.Seats[from].IsAi && _hotSeat.HumanCount == 0);
+
+        private Vector3 BoardAnchor()
+        {
+            var board = UnityEngine.Object.FindFirstObjectByType<BoardView>();
+            var cam = Camera.main;
+            if (board != null && cam != null)
+                return cam.WorldToScreenPoint(board.GetBoardWorldCenter());
+            return BankAnchor();
+        }
 
         private Vector3 BankAnchor()
         {

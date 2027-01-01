@@ -79,6 +79,8 @@ namespace CatanRoguelike.Core.Match
                     var me = state.Seats[seat];
                     return MatchCommand.PickTrait(seat, me.TraitOffer[0]);
                 }
+                case MatchPhase.BlackMarket:
+                    return ChooseBlackMarket(match, seat);
                 default:
                     return null;
             }
