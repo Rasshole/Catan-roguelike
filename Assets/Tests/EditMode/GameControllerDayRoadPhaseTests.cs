@@ -22,9 +22,15 @@ namespace CatanRoguelike.Tests
                 game.State.TodayRolls = new System.Collections.Generic.Dictionary<ResourceType, int>(game.State.TomorrowRolls);
             if (game.State.TodayDiceRolls.Count == 0 && game.State.TomorrowDiceRolls.Count > 0)
                 game.State.TodayDiceRolls = new System.Collections.Generic.List<int>(game.State.TomorrowDiceRolls);
-            game.SkipNightCard();
+            GameControllerTestHelpers.SkipNightAndResolveMorning(game);
 
             Assert.AreEqual(GamePhase.DayPlayerActions, game.State.Phase);
+
+            // v152: the Pioneer no longer gets a free first road each day.
+            var supplies = game.State.PlayerInventory;
+            supplies.Wood += 1;
+            supplies.Brick += 1;
+            game.State.PlayerInventory = supplies;
 
             bool placed = false;
             foreach (var edge in game.Placement.GetValidRoadSpots(game.State.Board, PlayerId.Human, setupPhase: false))

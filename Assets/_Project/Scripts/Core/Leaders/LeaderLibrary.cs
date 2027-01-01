@@ -23,19 +23,19 @@ namespace CatanRoguelike.Core.Leaders
         public static readonly Dictionary<LeaderId, LeaderDefinition> All = new()
         {
             [LeaderId.Merchant] = new(LeaderId.Merchant, "The Merchant",
-                "Shop trades cost 1 fewer resource (minimum 2:1).",
+                Civilizations.LeaderAbilities.Describe(Civilizations.CivilizationId.MerchantRepublic, true),
                 LevelUpPerkId.ExtraShopDeal, LevelUpPerkId.RiskyDealsSafe, LevelUpPerkId.PortDiscount),
 
             [LeaderId.Pioneer] = new(LeaderId.Pioneer, "The Pioneer",
-                "Your first road each day is free.",
+                Civilizations.LeaderAbilities.Describe(Civilizations.CivilizationId.ForestFolk, true),
                 LevelUpPerkId.DoubleRoadBuilder, LevelUpPerkId.LongRoadBonus, LevelUpPerkId.CheapSettlements),
 
             [LeaderId.Warlord] = new(LeaderId.Warlord, "The Warlord",
-                "Knight steals 2 resources instead of 1.",
+                Civilizations.LeaderAbilities.Describe(Civilizations.CivilizationId.NorthernRaiders, true),
                 LevelUpPerkId.EmbargoExtended, LevelUpPerkId.MonopolyFull, LevelUpPerkId.KnightMovesRobberTwice),
 
             [LeaderId.Architect] = new(LeaderId.Architect, "The Architect",
-                "Master Builder and threshold-aware builds cost 10% less.",
+                Civilizations.LeaderAbilities.Describe(Civilizations.CivilizationId.HighlandClans, true),
                 LevelUpPerkId.CityProductionBoost, LevelUpPerkId.FirstCityVp, LevelUpPerkId.CheapCities)
         };
 

@@ -4,7 +4,7 @@ namespace CatanRoguelike.Core.Data
 {
     public static class BalanceConfig
     {
-        public const int VictoryPointGoal = 10;
+        public const int VictoryPointGoal = 12;
         public const int LongestRouteVictoryPoints = 3;
         public const int LongestRouteMinimum = 3;
         public const int LargestArmyThreshold = 2;

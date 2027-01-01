@@ -156,6 +156,7 @@ namespace CatanRoguelike.Core.Cards
         private bool ApplyKnight(GameState state, PlayerId player, Hex.HexCoord? target)
         {
             if (!target.HasValue || !state.Board.TryGetTile(target.Value, out _)) return false;
+            if (state.Board.SeaFishGrounds.ContainsKey(target.Value)) return false;
             state.Board.PlaceRobber(target.Value);
 
             int steals = ModifierService.GetKnightStealAmount(state, player);

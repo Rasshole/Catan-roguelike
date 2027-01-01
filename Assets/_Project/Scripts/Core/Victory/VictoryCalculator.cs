@@ -65,9 +65,11 @@ namespace CatanRoguelike.Core.Victory
         {
             RefreshVictoryPoints(state);
 
-            if (state.PlayerVictoryPoints >= BalanceConfig.VictoryPointGoal)
+            int humanGoal = BalanceConfig.VictoryPointGoal + (state.OldBootPlayer == (int)PlayerId.Human ? 1 : 0);
+            int aiGoal = BalanceConfig.VictoryPointGoal + (state.OldBootPlayer == (int)PlayerId.Ai ? 1 : 0);
+            if (state.PlayerVictoryPoints >= humanGoal)
                 return PlayerId.Human;
-            if (state.AiVictoryPoints >= BalanceConfig.VictoryPointGoal)
+            if (state.AiVictoryPoints >= aiGoal)
                 return PlayerId.Ai;
             return null;
         }

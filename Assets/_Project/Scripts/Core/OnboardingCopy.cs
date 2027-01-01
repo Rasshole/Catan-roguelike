@@ -79,7 +79,7 @@ namespace CatanRoguelike.Core
                 OnboardingBeat.FirstNight =>
                     "Night: preview tomorrow's dice and weather, play one card or skip.",
                 OnboardingBeat.FirstDay =>
-                    "Shop, build, move the robber, then End Day — first to 10 VP wins.",
+                    "Shop, build, move the robber, then End Day — first to 12 VP wins.",
                 OnboardingBeat.GameOver => null,
                 _ => null
             };

@@ -44,7 +44,7 @@ namespace CatanRoguelike.Tests.SimRunner
       game.State.PlayerHand.Add(CardId.YearOfPlenty);
 
       Assert.IsTrue(SimDriver.TryPlayUsefulNightCard(game));
-      Assert.AreEqual(GamePhase.DayPlayerActions, game.State.Phase);
+      Assert.AreEqual(GamePhase.DayProduction, game.State.Phase);
       CollectionAssert.DoesNotContain(game.State.PlayerHand, CardId.YearOfPlenty);
       Assert.Greater(game.State.PlayerInventory[ResourceType.Wheat], 0);
     }

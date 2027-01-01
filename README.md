@@ -30,7 +30,7 @@ Catan-inspireret roguelike prototype med dag/nat-cyklus, yield-rolls, shop, udvi
 5. **Nat:** Træk 1 kort, spil max 1 (hånd max 5); tilfældigt event (~22 %)
 6. **Dag:** Produktion → shop → byg/sabotage → afslut dag → AI tur
 7. **Level-up:** Hver 5. dag (max 3 gange) — vælg perk
-8. **Win:** 10 VP — settlements, cities, longest route (≥5 veje), bonus-VP (fx Harbor Charter, LongRoadBonus-perk)
+8. **Win:** 12 VP — settlements, cities, longest route (≥5 veje), bonus-VP (fx Harbor Charter, LongRoadBonus-perk)
 
 Under spillet viser IMGUI løbende VP-breakdown. Ved game over: run-summary med seed, dag, kort, leader og VP-fordeling + **Restart**.
 

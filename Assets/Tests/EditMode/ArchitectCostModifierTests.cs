@@ -110,8 +110,8 @@ namespace CatanRoguelike.Tests
 
             var effective = game.GetEffectiveCost(PlayerId.Human, SampleCost);
 
-            AssertBundleEqual(Scale(SampleCost, 0.65f), effective,
-                "Architect Master Builder should be 35% off (0.65), not blanket 10% plus 0.65");
+            AssertBundleEqual(Scale(SampleCost, 0.75f), effective,
+                "v152: The Architect only discounts the first city; Master Builder is the normal 25% off");
         }
 
         [Test]
@@ -126,7 +126,7 @@ namespace CatanRoguelike.Tests
                 game.State, PlayerId.Human, SampleCost, isSettlement: false, isCity: false, isRoad: true);
             var effective = game.GetEffectiveCost(PlayerId.Human, baseCost);
 
-            AssertBundleEqual(Scale(SampleCost, 0.65f), effective);
+            AssertBundleEqual(Scale(SampleCost, 0.75f), effective);
         }
 
         private static ResourceBundle ExpectedTenPercentOff(ResourceBundle cost) =>
