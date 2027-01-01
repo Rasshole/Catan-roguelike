@@ -498,7 +498,7 @@ namespace CatanRoguelike.Game
                 int road = state.LongestRoadSeat == seat.Index ? MatchController.LongestRoadPoints : 0;
                 int army = state.LargestArmySeat == seat.Index ? MatchController.LargestArmyPoints : 0;
                 int questVp = seat.QuestDone && quest != null ? quest.Points : 0;
-                int cards = Math.Max(0, seat.HiddenVictoryPoints - questVp);
+                int cards = System.Math.Max(0, seat.HiddenVictoryPoints - questVp);
                 HsText(card, "Vp_" + i,
                     $"{settlements} settlements · {cities} cities · road {road} · army {army} · quest {questVp} · cards {cards}",
                     14, new Vector2(0.5f, 1f), new Vector2(40f, y - 40f), new Vector2(760f, 20f),
