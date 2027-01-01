@@ -163,7 +163,15 @@ namespace CatanRoguelike.Game
             Controller.OnBoardRebuilt += HandleBoardRebuilt;
             Controller.OnAutosavePoint += HandleAutosavePoint;
 
-            boardView.Initialize(Controller);
+            try
+            {
+                boardView.Initialize(Controller);
+            }
+            catch (System.Exception ex)
+            {
+                // A missing player-build shader must not skip the main menu.
+                Debug.LogException(ex);
+            }
             ui.Initialize(Controller, Meta, boardInput);
             EnsureRunHud();
             EnsureFeel();

@@ -109,14 +109,20 @@ namespace CatanRoguelike.Game
 
         public static Material CreateUnlitTransparent(Texture2D texture, bool zWrite = false)
         {
-            var shader = Shader.Find(UnlitTransparentShaderName);
+            // Player builds strip shaders that are only found by name. Sprites/Default stays included
+            // and can draw the same transparent board quads if Unlit/Transparent was stripped.
+            var shader = Shader.Find(UnlitTransparentShaderName)
+                         ?? Shader.Find("Sprites/Default")
+                         ?? Shader.Find("Unlit/Texture")
+                         ?? Shader.Find(UnlitColorShaderName);
             if (shader == null)
-                throw new System.InvalidOperationException("Unlit/Transparent shader not found.");
+                throw new System.InvalidOperationException("No transparent board shader was found.");
 
             var mat = new Material(shader);
-            if (mat.HasProperty("_MainTex"))
+            if (texture != null && mat.HasProperty("_MainTex"))
                 mat.mainTexture = texture;
-            mat.SetInt("_ZWrite", zWrite ? 1 : 0);
+            if (mat.HasProperty("_ZWrite"))
+                mat.SetInt("_ZWrite", zWrite ? 1 : 0);
             mat.renderQueue = zWrite ? 3000 : 3085;
             return mat;
         }
