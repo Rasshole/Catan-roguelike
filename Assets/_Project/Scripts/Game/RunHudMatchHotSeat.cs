@@ -823,7 +823,7 @@ namespace CatanRoguelike.Game
                     }));
                     buttons.Add(("Buy card", false, human && s.Match.CanBuyDevCard(state.CurrentSeat) && free,
                         () => s.Apply(MatchCommand.Simple(MatchCommandType.BuyDevCard, state.CurrentSeat))));
-                    if (state.Config.PartyRules)
+                    if (s.Match.ShenanigansOn)
                         buttons.Add((_hsScheme != HotSeatScheme.None && free ? "Close sabotage" : "Sabotage", false, human && free,
                             () => OpenScheme(_hsScheme == HotSeatScheme.None ? HotSeatScheme.Sabotage : HotSeatScheme.None)));
                     if (s.Match.SeafarersOn)

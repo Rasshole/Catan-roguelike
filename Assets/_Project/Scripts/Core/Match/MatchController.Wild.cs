@@ -386,7 +386,7 @@ namespace CatanRoguelike.Core.Match
                     return MatchCommandResult.Rejected($"You have no {c.Receive}.");
                 Give(target, c.Receive, -1);
                 Give(State.Seats[State.ChoiceAuthor], c.Receive, 1);
-                AppendLog($"{target.Name} pays 1 {c.Receive} as Toll.");
+                AppendLog($"{target.Name} pays 1 {c.Receive} to {State.Seats[State.ChoiceAuthor].Name}.");
             }
             else if (State.ChoiceKind == MatchSabotageKind.Spy)
             {

@@ -39,11 +39,11 @@ namespace CatanRoguelike.Core.Match
         Blight = 1,
         /// <summary>Breaks one of the target's roads until they repair it.</summary>
         WashedOutRoad = 2,
-        /// <summary>The target discards 1 Grain at their next dawn (before their roll).</summary>
+        /// <summary>At their next dawn, the target discards 2 Grain if they have 2 or more, otherwise 1 if they have 1.</summary>
         SpoiledGrain = 3,
         /// <summary>The target cannot use harbours for a full round.</summary>
         ClosedHarbour = 4,
-        /// <summary>One chosen city of the target produces nothing for a full round.</summary>
+        /// <summary>For one round, one chosen city of the target produces only 1 resource, like a settlement.</summary>
         BlockedCity = 5,
         /// <summary>The target pays 1 Wood or 1 Brick to the author.</summary>
         Toll = 6,

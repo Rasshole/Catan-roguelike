@@ -85,9 +85,7 @@ namespace CatanRoguelike.Tests
                 Assert.AreEqual(0, me.TraitOffer.Count, "v159: traits are offered at round 3");
                 var points = me.QuestOffer.Select(q => MatchPartyLibrary.Quest(q).Points).ToList();
                 Assert.IsTrue(points.All(p => p == 1), "every quest is worth 1 VP (v155)");
-                var tiers = me.QuestOffer.Select(q => MatchPartyLibrary.Quest(q).IsHarder).ToList();
-                Assert.Contains(false, tiers, "an easier quest is offered");
-                Assert.Contains(true, tiers, "a harder quest is offered");
+                Assert.AreEqual(3, me.QuestOffer.Distinct().Count(), "three quests from one pool");
                 CollectionAssert.IsEmpty(me.QuestOffer.Intersect(quests), "quests are unique per match");
                 foreach (var q in me.QuestOffer)
                     Assert.IsFalse(MatchPartyLibrary.Quest(q).IsComplete(match, seat), "never already done");

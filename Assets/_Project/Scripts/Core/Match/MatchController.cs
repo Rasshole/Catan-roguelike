@@ -95,13 +95,12 @@ namespace CatanRoguelike.Core.Match
 
             // v135: harbours (same discovery as the single-player board, so the 3D view and the rules agree).
             State.Ports.AddRange(PortAccess.DiscoverPorts(board));
-            // v135: development deck — classic 25 (14 K, 5 VP, 2 RB, 2 YoP, 2 Mono); 5–6 player extension 34.
-            bool big = config.SeatCount >= 5;
-            AddCards(MatchDevCard.Knight, big ? 20 : 14);
+            // Same development deck for every table: 5-player knight and VP counts, with 5 of each progress card.
+            AddCards(MatchDevCard.Knight, 20);
             AddCards(MatchDevCard.VictoryPoint, 5);
-            AddCards(MatchDevCard.RoadBuilding, big ? 3 : 2);
-            AddCards(MatchDevCard.YearOfPlenty, big ? 3 : 2);
-            AddCards(MatchDevCard.Monopoly, big ? 3 : 2);
+            AddCards(MatchDevCard.RoadBuilding, 5);
+            AddCards(MatchDevCard.YearOfPlenty, 5);
+            AddCards(MatchDevCard.Monopoly, 5);
             for (int i = State.DevDeck.Count - 1; i > 0; i--)
             {
                 int j = State.Rng.Next(i + 1);
@@ -739,10 +738,9 @@ namespace CatanRoguelike.Core.Match
                     // v141 Blight: this hex produces nothing for the target on this roll.
                     if (State.ActiveBlight != null && State.ActiveBlight.Target == seat && State.ActiveBlight.Hex == tile.Coord)
                         continue;
-                    if (State.BlockedCitySeat == seat && State.TurnNumber < State.BlockedCityUntil
+                    bool cityAsSettlement = State.BlockedCitySeat == seat && State.TurnNumber < State.BlockedCityUntil
                         && b.type == BuildingType.City
-                        && v.Hex.Q == State.BlockedCityQ && v.Hex.R == State.BlockedCityR && v.CornerIndex == State.BlockedCityCorner)
-                        continue;
+                        && v.Hex.Q == State.BlockedCityQ && v.Hex.R == State.BlockedCityR && v.CornerIndex == State.BlockedCityCorner;
                     if (State.RobberHangover && State.HangoverTile == tile.Coord && State.HangoverRound == State.Round
                         && State.Rng.Next(2) == 0)
                         continue;
@@ -758,7 +756,7 @@ namespace CatanRoguelike.Core.Match
                         gains[seat].Add(tile.Resource, 1);
                         continue;
                     }
-                    int amount = MatchCivRules.HitAmount(civ, tile.Resource, b.type == BuildingType.City ? 2 : 1) * factor + brickBonus;
+                    int amount = MatchCivRules.HitAmount(civ, tile.Resource, b.type == BuildingType.City && !cityAsSettlement ? 2 : 1) * factor + brickBonus;
                     gains[seat].Add(tile.Resource, amount);
                 }
             }

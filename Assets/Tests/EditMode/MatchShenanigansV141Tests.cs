@@ -378,6 +378,7 @@ namespace CatanRoguelike.Tests
             Assert.IsTrue(match.Apply(MatchCommand.Simple(MatchCommandType.EndTurn, 0)).Ok);
             match.State.Seats[1].Hand = Cards(wheat: 2);
             Assert.IsTrue(match.Apply(MatchCommand.Simple(MatchCommandType.RollDice, 1)).Ok);
+            Assert.That(match.State.Log, Has.Some.Contains("loses 2 Grain"));
             var reveal = match.State.LastSabotageReveal;
             Assert.AreEqual(MatchSabotageKind.SpoiledGrain, reveal.Kind);
             Assert.AreEqual(0, reveal.Author);

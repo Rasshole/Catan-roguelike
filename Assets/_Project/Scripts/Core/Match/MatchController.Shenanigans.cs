@@ -253,10 +253,19 @@ namespace CatanRoguelike.Core.Match
 
         private void BeginAuction()
         {
-            // Rare items only: token reroll (twice as likely), a sabotage card, a Victory Point card.
-            int roll = State.PartyRng.Next(4);
-            State.AuctionItem = roll < 2 ? MatchAuctionItem.TokenReroll
-                : roll == 2 ? MatchAuctionItem.SabotageCard : MatchAuctionItem.VictoryPointCard;
+            // Rare items only: token reroll (twice as likely), a sabotage card when sabotage is on, a Victory Point card.
+            if (ShenanigansOn)
+            {
+                int roll = State.PartyRng.Next(4);
+                State.AuctionItem = roll < 2 ? MatchAuctionItem.TokenReroll
+                    : roll == 2 ? MatchAuctionItem.SabotageCard : MatchAuctionItem.VictoryPointCard;
+            }
+            else
+            {
+                State.AuctionItem = State.PartyRng.Next(3) < 2
+                    ? MatchAuctionItem.TokenReroll
+                    : MatchAuctionItem.VictoryPointCard;
+            }
             State.Bids.Clear();
             for (int i = 0; i < State.Seats.Count; i++)
                 State.Bids.Add(ResourceBundle.Zero);
@@ -433,10 +442,10 @@ namespace CatanRoguelike.Core.Match
         {
             MatchSabotageKind.Blight => "One hex produces nothing for the target for a full round from when this is played.",
             MatchSabotageKind.WashedOutRoad => "Breaks one of the target's roads. They must repair it before building new roads.",
-            MatchSabotageKind.SpoiledGrain => "The target discards 1 Grain at their next dawn.",
+            MatchSabotageKind.SpoiledGrain => "At their next dawn, the target discards 2 Grain if they have 2 or more, otherwise 1 Grain if they have 1.",
             MatchSabotageKind.ClosedHarbour => "The target cannot use harbours for a full round. Their bank trades are 4:1.",
-            MatchSabotageKind.BlockedCity => "One chosen city of the target produces nothing for a full round.",
-            MatchSabotageKind.Toll => "The target pays you 1 Wood or 1 Brick. They choose if they have both.",
+            MatchSabotageKind.BlockedCity => "For one round, one chosen city of the target produces only 1 resource, like a settlement.",
+            MatchSabotageKind.Toll => "The target pays the player who played this card 1 Wood or 1 Brick. They choose if they have both.",
             MatchSabotageKind.Spy => "Look at the target's hand and take 1 card of your choice.",
             MatchSabotageKind.Tax => "Name a resource. The target gives you 1 of it, or 1 random resource if they have none.",
             MatchSabotageKind.FalseTrail => "Move the robber to a random tile the target has that you do not also have. No steal.",
@@ -572,7 +581,7 @@ namespace CatanRoguelike.Core.Match
                     State.BlockedCityCorner = city.CornerIndex;
                     State.BlockedCityUntil = FullRoundUntil();
                     Reveal(kind, c.Seat, c.Victim, false);
-                    AppendLog($"Blocked City: one of {target.Name}'s cities produces nothing for a full round.");
+                    AppendLog($"Blocked City: one of {target.Name}'s cities produces only 1 resource for a full round.");
                     break;
                 }
                 case MatchSabotageKind.Toll:
@@ -595,7 +604,7 @@ namespace CatanRoguelike.Core.Match
                         var paid = wood ? ResourceType.Wood : ResourceType.Brick;
                         Give(target, paid, -1);
                         Give(author, paid, 1);
-                        AppendLog($"Toll: {target.Name} pays 1 {paid}.");
+                        AppendLog($"Toll: {target.Name} pays 1 {paid} to {author.Name}.");
                     }
                     break;
                 }
@@ -680,10 +689,10 @@ namespace CatanRoguelike.Core.Match
             Reveal(p.Kind, p.Author, p.Target, false);
             if (p.Kind == MatchSabotageKind.SpoiledGrain)
             {
-                bool lost = target.Hand.Wheat > 0;
-                if (lost)
-                    Give(target, ResourceType.Wheat, -1);
-                AppendLog($"Spoiled Grain by {author}: {target.Name} {(lost ? "loses 1 Grain" : "has no Grain to lose")}.");
+                int lost = target.Hand.Wheat >= 2 ? 2 : target.Hand.Wheat >= 1 ? 1 : 0;
+                if (lost > 0)
+                    Give(target, ResourceType.Wheat, -lost);
+                AppendLog($"Spoiled Grain by {author}: {target.Name} {(lost > 0 ? $"loses {lost} Grain" : "has no Grain to lose")}.");
             }
             else if (p.Kind == MatchSabotageKind.Blight)
             {

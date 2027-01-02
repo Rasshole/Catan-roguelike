@@ -32,8 +32,7 @@ namespace CatanRoguelike.Core.Match
         /// <summary>v143: with shenanigans off the ballot, auction and chaos cards stay out of the deck.</summary>
         private IEnumerable<EventId> EventPool() =>
             MatchPartyLibrary.Events.Select(e => e.Id)
-                .Where(id => !IsSpecialEvent(id))
-                .Where(id => ShenanigansOn || (id != EventId.Decree && id != EventId.NightMarket && id != EventId.Chaos));
+                .Where(id => !IsSpecialEvent(id));
 
         internal static bool IsSpecialEvent(EventId id) => id switch
         {
@@ -217,15 +216,16 @@ namespace CatanRoguelike.Core.Match
                     chosen.Add(q);
             }
 
-            // A mix: one easier quest, one harder quest, then the next fitting one (all 1 VP since v155).
-            Take(plausible.Where(q => !q.IsHarder));
-            Take(plausible.Where(q => q.IsHarder));
+            // One pool: offer the next fitting quests, with no easier/harder split.
             Take(plausible);
             while (chosen.Count < MatchPartyLibrary.QuestOfferSize && defs.Any(q => !chosen.Contains(q)))
                 Take(defs);
 
             seat.QuestOffer.Clear();
-            seat.QuestOffer.AddRange(chosen.OrderBy(q => q.IsHarder).ThenBy(q => deck.IndexOf(q.Id)).Select(q => q.Id));
+            seat.QuestOffer.AddRange(chosen
+                .OrderBy(q => q.Plausible(this, idx) ? 0 : 1)
+                .ThenBy(q => deck.IndexOf(q.Id))
+                .Select(q => q.Id));
             foreach (var q in seat.QuestOffer)
                 deck.Remove(q);
 

@@ -89,8 +89,10 @@ namespace CatanRoguelike.Tests
             match.State.Seats[0].Sabotage.Add(MatchSabotageKind.Toll);
             Assert.IsTrue(match.Apply(MatchCommand.Sabotage(0, MatchSabotageKind.Toll, 1)).Ok);
             Assert.AreEqual(MatchPhase.SabotageChoice, match.State.Phase);
+            int woodBefore = match.State.Seats[0].Hand.Wood;
             Assert.IsTrue(match.Apply(MatchCommand.PickResource(1, ResourceType.Wood)).Ok);
             Assert.AreEqual(0, match.State.Seats[1].Hand.Wood);
+            Assert.AreEqual(woodBefore + 1, match.State.Seats[0].Hand.Wood);
 
             match.State.Seats[1].Hand = new ResourceBundle { Sheep = 2 };
             match.State.Seats[0].Sabotage.Add(MatchSabotageKind.Tax);

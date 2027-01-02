@@ -50,17 +50,17 @@ namespace CatanRoguelike.Tests
             Assert.AreEqual(1, match.State.Seats[0].Hand[other]);
         }
 
-        [TestCase(4, 25, 14, 2)]
-        [TestCase(5, 34, 20, 3)]
-        public void DevDeck_HasClassicComposition(int seats, int total, int knights, int each)
+        [TestCase(4)]
+        [TestCase(5)]
+        public void DevDeck_HasClassicComposition(int seats)
         {
             var deck = new MatchController(MatchConfig.Create(seats, 1, 5)).State.DevDeck;
-            Assert.AreEqual(total, deck.Count);
-            Assert.AreEqual(knights, deck.Count(c => c == MatchDevCard.Knight));
+            Assert.AreEqual(40, deck.Count);
+            Assert.AreEqual(20, deck.Count(c => c == MatchDevCard.Knight));
             Assert.AreEqual(5, deck.Count(c => c == MatchDevCard.VictoryPoint));
-            Assert.AreEqual(each, deck.Count(c => c == MatchDevCard.RoadBuilding));
-            Assert.AreEqual(each, deck.Count(c => c == MatchDevCard.YearOfPlenty));
-            Assert.AreEqual(each, deck.Count(c => c == MatchDevCard.Monopoly));
+            Assert.AreEqual(5, deck.Count(c => c == MatchDevCard.RoadBuilding));
+            Assert.AreEqual(5, deck.Count(c => c == MatchDevCard.YearOfPlenty));
+            Assert.AreEqual(5, deck.Count(c => c == MatchDevCard.Monopoly));
         }
 
         [Test]
@@ -344,7 +344,7 @@ namespace CatanRoguelike.Tests
             var match = new MatchController(MatchConfig.Create(seats, 0, seed));
             MatchRunner.RunToEnd(match);
             Assert.IsTrue(match.IsOver);
-            Assert.Less(match.State.DevDeck.Count, seats >= 5 ? 34 : 25, "AI buys development cards");
+            Assert.Less(match.State.DevDeck.Count, 40, "AI buys development cards");
             var replay = MatchController.Replay(match.State.Config, match.CommandLog);
             Assert.AreEqual(match.State.ComputeHash(), replay.State.ComputeHash());
         }

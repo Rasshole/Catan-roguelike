@@ -82,7 +82,7 @@ namespace CatanRoguelike.Game
             _hotSeat != null && _hsScheme != HotSeatScheme.None && !_hotSeat.IsOver && !_hotSeat.PassScreenPending
             && _hotSeat.State.Phase == MatchPhase.Main && _hotSeat.CanIssueTurnActions && _hotSeat.State.ActiveTrade == null;
 
-        private bool PartyTable => _hotSeat != null && _hotSeat.Match.ShenanigansOn;
+        private bool PartyTable => _hotSeat != null && _hotSeat.Match.PartyRules;
 
         private void BuildShenanigans()
         {
@@ -855,32 +855,37 @@ namespace CatanRoguelike.Game
             HsText(card, "Title", $"{me.Name}, the Black Market is open", 28, new Vector2(0.5f, 1f),
                 new Vector2(0f, -76f), new Vector2(1060f, 34f), ColonistUiKit.Ink, FontStyle.Bold);
             var blurb = HsText(card, "Blurb",
-                "Development deal once per visit. Sabotage only here. Reroll tokens and hand-size upgrades are also for sale. You may trade and spend fish.",
+                match.ShenanigansOn
+                    ? "Development deal once per visit. Sabotage only here. Reroll tokens and hand-size upgrades are also for sale. You may trade and spend fish."
+                    : "Development deal once per visit. Reroll tokens and hand-size upgrades are also for sale. You may trade and spend fish.",
                 15, new Vector2(0.5f, 1f), new Vector2(0f, -110f), new Vector2(1060f, 36f), ColonistUiKit.InkMuted, FontStyle.Italic);
             blurb.horizontalOverflow = HorizontalWrapMode.Wrap;
 
             bool bought = state.BlackMarketDevBought.Contains(seat);
             bool canDev = match.CanBuyMarketDeal(seat);
-            bool canSab = match.CanBuySabotage(seat);
+            bool canSab = match.ShenanigansOn && match.CanBuySabotage(seat);
             bool canReroll = match.CanBuyMarketReroll(seat);
             bool canHand = match.CanBuyMarketHandUpgrade(seat);
             BuildMarketStall(card, "DealStall", new Vector2(-420f, -10f), "TODAY'S DEAL",
                 bought ? "Already bought" : "1 development card",
                 bought ? "You already took this visit's deal." : "Pay the price below. The card is random.",
                 state.BlackMarketDeal, me.Hand, bought, new Vector2(270f, 300f));
-            BuildMarketStall(card, "SabStall", new Vector2(-140f, -10f), "SABOTAGE",
-                "1 sabotage card",
-                me.Sabotage.Count >= MatchController.MaxSabotageHeld
-                    ? "You already hold the maximum of 2 sabotage cards."
-                    : "A face-down card you can play later.",
-                MatchController.SabotageCost, me.Hand, false, new Vector2(270f, 300f));
+            if (match.ShenanigansOn)
+            {
+                BuildMarketStall(card, "SabStall", new Vector2(-140f, -10f), "SABOTAGE",
+                    "1 sabotage card",
+                    me.Sabotage.Count >= MatchController.MaxSabotageHeld
+                        ? "You already hold the maximum of 2 sabotage cards."
+                        : "A face-down card you can play later.",
+                    MatchController.SabotageCost, me.Hand, false, new Vector2(270f, 300f));
+            }
             var rerollPrice = new ResourceBundle();
-            BuildMarketStall(card, "RerollStall", new Vector2(140f, -10f), "REROLL TOKEN",
+            BuildMarketStall(card, "RerollStall", match.ShenanigansOn ? new Vector2(140f, -10f) : new Vector2(0f, -10f), "REROLL TOKEN",
                 "1 reroll card",
                 $"Pay {match.MarketRerollPrice} cards of any kind. Use it on a tile you touch.",
                 rerollPrice, me.Hand, false, new Vector2(270f, 300f));
             HsText(card, "RerollAny", match.MarketRerollPrice + " cards", 16, new Vector2(0.5f, 0.5f),
-                new Vector2(140f, -78f), new Vector2(240f, 22f), ColonistUiKit.Ink, FontStyle.Bold);
+                new Vector2(match.ShenanigansOn ? 140f : 0f, -78f), new Vector2(240f, 22f), ColonistUiKit.Ink, FontStyle.Bold);
             BuildMarketStall(card, "HandStall", new Vector2(420f, -10f), "HAND SIZE",
                 me.HandUpgrades >= MatchController.HandUpgradeCap ? "Fully upgraded" : "+1 hand size",
                 me.HandUpgrades >= MatchController.HandUpgradeCap
@@ -891,11 +896,12 @@ namespace CatanRoguelike.Game
             HsButton(card, "MarketDev", bought ? "Deal already bought" : "Buy the deal", new Vector2(0.5f, 1f),
                 new Vector2(-420f, -470f), new Vector2(250f, 46f), canDev, true,
                 () => _hotSeat.Apply(MatchCommand.Simple(MatchCommandType.BuyMarketDevCard, seat)), 16);
-            HsButton(card, "MarketSab", "Buy sabotage", new Vector2(0.5f, 1f),
-                new Vector2(-140f, -470f), new Vector2(250f, 46f), canSab, false,
-                () => _hotSeat.Apply(MatchCommand.Simple(MatchCommandType.BuyMarketSabotage, seat)), 16);
+            if (match.ShenanigansOn)
+                HsButton(card, "MarketSab", "Buy sabotage", new Vector2(0.5f, 1f),
+                    new Vector2(-140f, -470f), new Vector2(250f, 46f), canSab, false,
+                    () => _hotSeat.Apply(MatchCommand.Simple(MatchCommandType.BuyMarketSabotage, seat)), 16);
             HsButton(card, "MarketReroll", "Buy reroll", new Vector2(0.5f, 1f),
-                new Vector2(140f, -470f), new Vector2(250f, 46f), canReroll, false,
+                new Vector2(match.ShenanigansOn ? 140f : 0f, -470f), new Vector2(250f, 46f), canReroll, false,
                 () => _hotSeat.Apply(MatchCommand.MarketReroll(seat, MatchController.SuggestDiscard(me.Hand, match.MarketRerollPrice))), 16);
             HsButton(card, "MarketHand", me.HandUpgrades >= MatchController.HandUpgradeCap ? "Hand size maxed" : "Buy hand size",
                 new Vector2(0.5f, 1f), new Vector2(420f, -470f), new Vector2(250f, 46f), canHand, true,

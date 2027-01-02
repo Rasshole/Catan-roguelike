@@ -562,7 +562,7 @@ namespace CatanRoguelike.Core.Match
             if (q == null)
                 return -1;
             double progress = q.Target > 0 ? (double)q.CurrentProgress(match, seat) / q.Target : 0;
-            double baseRate = q.IsHarder ? 0.38 : 0.45;
+            double baseRate = 0.42;
             uint h = unchecked((uint)(match.State.Config.Seed * 374761393 + seat * 668265263 + (int)id * 2246822519u));
             h ^= h >> 13;
             h *= 1274126177u;

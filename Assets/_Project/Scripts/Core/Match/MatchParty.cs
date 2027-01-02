@@ -15,7 +15,6 @@ namespace CatanRoguelike.Core.Match
     public enum MatchQuestId
     {
         None = 0,
-        // easier
         Harbourmaster = 1,
         RoadBuilder = 2,
         Knighthood = 3,
@@ -25,7 +24,6 @@ namespace CatanRoguelike.Core.Match
         Diverse = 7,
         TownPlanner = 8,
         Trader = 9,
-        // harder (all quests are 1 VP since v155)
         TwinHarbours = 20,
         GrandArmy = 21,
         Metropolis = 22,
@@ -55,7 +53,7 @@ namespace CatanRoguelike.Core.Match
         public string Name { get; }
         public string Description { get; }
         public int Points { get; }
-        /// <summary>Difficulty tier, kept separate from the reward so offers still mix easier and harder quests.</summary>
+        /// <summary>Legacy id band. Quests are offered from one pool.</summary>
         public bool IsHarder => (int)Id >= (int)MatchQuestId.TwinHarbours;
         /// <summary>Target for the progress readout ("2/3").</summary>
         public int Target { get; }
