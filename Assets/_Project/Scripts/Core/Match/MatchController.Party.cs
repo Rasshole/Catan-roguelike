@@ -250,6 +250,7 @@ namespace CatanRoguelike.Core.Match
                 State.TurnNumber = 1;
                 State.Phase = MatchPhase.Roll;
                 AppendLog($"Quests chosen. {State.Current.Name} rolls first.");
+                BeginSeatTurn();
                 // v142 seat-edge compensation: the sims show the first seat losing ~3 points of win rate (it gets the
                 // last pick of the setup snake's second round), so it takes 1 card of its scarcest resource.
                 var first = State.Seats[0];
@@ -316,6 +317,12 @@ namespace CatanRoguelike.Core.Match
 
             if (trait == MatchTraitId.Quartermaster)
                 TryQuartermasterGrain(seat);
+            if (trait == MatchTraitId.TwinJokers)
+            {
+                GrantJoker(seat);
+                seat.SecondJokerTurn = State.TurnNumber + 3;
+                AppendLog($"{seat.Name} draws a Joker. Another Joker arrives in 3 turns.");
+            }
 
             AppendLog($"{seat.Name} chose {MatchPartyLibrary.Trait(trait)?.Name ?? trait.ToString()}.");
             State.PickStep++;
@@ -324,6 +331,7 @@ namespace CatanRoguelike.Core.Match
                 State.CurrentSeat = 0;
                 State.Phase = MatchPhase.Roll;
                 AppendLog($"Traits chosen. {State.Current.Name} rolls.");
+                TransformJokers(State.Current);
                 if (EventsOn)
                     DrawEvent();
                 MaybeOpenBlackMarket();
@@ -475,8 +483,14 @@ namespace CatanRoguelike.Core.Match
         private static ResourceType MostHeld(ResourceBundle hand) =>
             AllResources.OrderByDescending(r => hand[r]).ThenBy(r => (int)r).First();
 
-        private static void Give(MatchSeatState seat, ResourceType r, int n)
+        private void Give(MatchSeatState seat, ResourceType r, int n)
         {
+            if (n > 0)
+            {
+                ReceiveResources(seat, r, n);
+                return;
+            }
+
             var h = seat.Hand;
             h.Add(r, n);
             seat.Hand = h;

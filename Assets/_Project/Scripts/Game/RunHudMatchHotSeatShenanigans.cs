@@ -104,7 +104,8 @@ namespace CatanRoguelike.Game
                 BuildBidCard(state);
             else if (state.Phase == MatchPhase.BlackMarket)
                 BuildBlackMarket(state);
-            else if (state.Phase == MatchPhase.EventChoice || state.Phase == MatchPhase.SabotageChoice)
+            else if (state.Phase == MatchPhase.EventChoice || state.Phase == MatchPhase.SabotageChoice
+                     || state.Phase == MatchPhase.CardChoice)
                 BuildChoicePanel(state);
             else if (HsSchemeOnTable)
                 BuildSchemePanel(state);
@@ -529,14 +530,38 @@ namespace CatanRoguelike.Game
             ColonistUiKit.Apply(panel, UiKitPiece.FrameMedium);
             SetRect(panel.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(640f, 280f));
             StartCoroutine(SimpleTweens.ScalePop(panel.rectTransform, 0.28f, 1.06f));
-            string title = state.Phase != MatchPhase.EventChoice
+            if (state.Phase == MatchPhase.CardChoice && state.CardChoiceKind == MatchController.ChoiceScout)
+            {
+                HsText(panel.rectTransform, "Title", "SCOUT", 22, new Vector2(0.5f, 1f), new Vector2(0f, -36f), new Vector2(560f, 28f),
+                    ColonistUiKit.InkGold, FontStyle.Bold);
+                HsText(panel.rectTransform, "Body", MatchController.DevCardText(MatchDevCard.Scout), 16, new Vector2(0.5f, 1f),
+                    new Vector2(0f, -72f), new Vector2(560f, 40f), ColonistUiKit.Ink, FontStyle.Normal);
+                for (int i = 0; i < state.ScoutPeek.Count; i++)
+                {
+                    int pick = i;
+                    HsButton(panel.rectTransform, "Scout_" + i, state.ScoutPeek[i].ToString(), new Vector2(0.5f, 0f),
+                        new Vector2(-160f + i * 160f, 70f), new Vector2(150f, 48f), true, true, () =>
+                        {
+                            var cmd = MatchCommand.PickResource(seat, ResourceType.Wood);
+                            cmd.Pick = pick;
+                            _hotSeat.Apply(cmd);
+                        }, 14);
+                }
+                return;
+            }
+
+            string title = state.Phase == MatchPhase.CardChoice
+                ? "TITHE"
+                : state.Phase != MatchPhase.EventChoice
                 ? (state.ChoiceKind == MatchSabotageKind.Toll ? "TOLL" : "SPY")
                 : state.EventChoiceKind == MatchController.ChoiceDemolish ? "TORN DOWN"
                 : state.EventChoiceKind == MatchController.ChoiceDev ? "OPEN PLANS"
                 : state.EventChoiceKind == MatchController.ChoiceGold ? "GOLD"
                 : state.EventChoiceKind == MatchController.ChoiceMissedGain ? "FIRST HARVEST"
                 : "SHARED GIFT";
-            string body = state.Phase != MatchPhase.EventChoice
+            string body = state.Phase == MatchPhase.CardChoice
+                ? MatchController.DevCardText(MatchDevCard.Tithe)
+                : state.Phase != MatchPhase.EventChoice
                 ? (state.ChoiceKind == MatchSabotageKind.Toll ? "Pay 1 Wood or 1 Brick." : "Take 1 card from the hand you spied.")
                 : state.EventChoiceKind == MatchController.ChoiceDemolish ? "Choose a settlement to destroy, or a city if you have none."
                 : state.EventChoiceKind == MatchController.ChoiceDev ? "Choose any development card except a victory point."
@@ -564,7 +589,12 @@ namespace CatanRoguelike.Game
             }
             if (state.Phase == MatchPhase.EventChoice && state.EventChoiceKind == MatchController.ChoiceDev)
             {
-                var cards = new[] { MatchDevCard.Knight, MatchDevCard.RoadBuilding, MatchDevCard.YearOfPlenty, MatchDevCard.Monopoly };
+                var cards = new[]
+                {
+                    MatchDevCard.Knight, MatchDevCard.RoadBuilding, MatchDevCard.YearOfPlenty, MatchDevCard.Monopoly,
+                    MatchDevCard.Scout, MatchDevCard.HarbourDeed, MatchDevCard.Tithe, MatchDevCard.Festival,
+                    MatchDevCard.Watchtower, MatchDevCard.Mason, MatchDevCard.Courier, MatchDevCard.Joker
+                };
                 for (int i = 0; i < cards.Length; i++)
                 {
                     var cardPick = cards[i];
@@ -575,7 +605,8 @@ namespace CatanRoguelike.Game
                 return;
             }
             var options = MatchController.AllResources.Where(r =>
-                state.Phase == MatchPhase.EventChoice
+                state.Phase == MatchPhase.CardChoice && state.Seats[seat].Hand[r] > 0
+                || state.Phase == MatchPhase.EventChoice
                 || (state.ChoiceKind == MatchSabotageKind.Toll && (r == ResourceType.Wood || r == ResourceType.Brick)
                     && state.Seats[seat].Hand[r] > 0)
                 || (state.ChoiceKind == MatchSabotageKind.Spy && state.SpyTarget >= 0 && state.Seats[state.SpyTarget].Hand[r] > 0)

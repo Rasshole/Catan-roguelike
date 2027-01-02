@@ -72,8 +72,8 @@ namespace CatanRoguelike.Tests
         [Test]
         public void Pool_HasTenDistinctCivilizations_WithTextAndArtKeys()
         {
-            Assert.AreEqual(9, CivilizationLibrary.Pool.Count);
-            Assert.AreEqual(9, CivilizationLibrary.Pool.Select(c => c.Id).Distinct().Count());
+            Assert.AreEqual(10, CivilizationLibrary.Pool.Count);
+            Assert.AreEqual(10, CivilizationLibrary.Pool.Select(c => c.Id).Distinct().Count());
             foreach (var civ in CivilizationLibrary.Pool)
             {
                 Assert.AreNotEqual(CivilizationId.None, civ.Id);
@@ -111,7 +111,7 @@ namespace CatanRoguelike.Tests
                 offers.Add(string.Join(",", offer));
             }
 
-            Assert.AreEqual(9, seen.Count);
+            Assert.AreEqual(10, seen.Count);
             Assert.Greater(offers.Count, 20);
         }
 

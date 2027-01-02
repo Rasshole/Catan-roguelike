@@ -96,6 +96,7 @@ namespace CatanRoguelike.Tests
             int seat = match.State.ActingSeat;
             match.State.Seats[seat].Hand = new ResourceBundle { Wood = 2, Sheep = 2 };
             match.State.Seats[seat].SetFishTokens(3, 3, 2);
+            match.State.NoPlayerTrades = false;
             Assert.IsTrue(match.Apply(MatchCommand.Propose(seat, new ResourceBundle { Wood = 1 }, new ResourceBundle { Sheep = 1 })).Ok);
             Assert.IsNotNull(match.State.ActiveTrade);
             Assert.IsTrue(match.Apply(MatchCommand.Simple(MatchCommandType.CancelTrade, seat)).Ok);

@@ -78,6 +78,7 @@ namespace CatanRoguelike.Core.Net
             state.WildSeven = view.WildSeven;
             state.HarboursOpenThree = view.HarboursOpenThree;
             state.CalmTradeRatio = view.CalmTradeRatio;
+            state.HarbourDeedSeat = view.HarbourDeedSeat;
             state.SilentResource = view.SilentResource;
             state.SettlementGate = view.SettlementGate;
             state.DevCostDelta = view.DevCostDelta;

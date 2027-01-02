@@ -44,7 +44,9 @@ namespace CatanRoguelike.Core.Match
         Granary = 5,
         RoadCrew = 6,
         Quartermaster = 7,
-        Prospector = 8
+        Prospector = 8,
+        CityShare = 9,
+        TwinJokers = 10
     }
 
     public sealed class MatchQuestDefinition
@@ -182,6 +184,10 @@ namespace CatanRoguelike.Core.Match
                 "Your development cards cost no Wool. Once per game, when you have played more Knights than every other player, take 1 Grain. Playing the first Knight of the game counts."),
             new MatchTraitDefinition(MatchTraitId.Prospector, "Prospector",
                 "When your own roll gives you no resources, take 1 random resource. A 7 counts as giving you nothing. From round 8, anyone's empty roll can trigger this. At most once per round."),
+            new MatchTraitDefinition(MatchTraitId.CityShare, "City Share",
+                "Whenever any player builds a city, including you, take 1 random resource."),
+            new MatchTraitDefinition(MatchTraitId.TwinJokers, "Twin Jokers",
+                "Draw a Joker now, and another Joker in 3 turns."),
         };
 
         public static readonly IReadOnlyList<MatchEventDefinition> Events = new[]

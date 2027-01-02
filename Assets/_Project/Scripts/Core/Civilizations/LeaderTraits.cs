@@ -45,6 +45,7 @@ namespace CatanRoguelike.Core.Civilizations
                 [CivilizationId.ShepherdKingdom] = new("The Good Harvest", LeaderAbilities.Describe(CivilizationId.ShepherdKingdom, true), false),
                 [CivilizationId.Academy] = new("The Scholar", LeaderAbilities.Describe(CivilizationId.Academy, true), false),
                 [CivilizationId.SunKingdom] = new("The Sun Tithe", LeaderAbilities.Describe(CivilizationId.SunKingdom, true), false),
+                [CivilizationId.GamblersDen] = new("The House Edge", LeaderAbilities.Describe(CivilizationId.GamblersDen, true), false),
             };
 
         public static Trait Get(CivilizationId id) =>

@@ -53,8 +53,10 @@ namespace CatanRoguelike.Core.Match
         Tax = 8,
         /// <summary>The robber moves to a random tile the target has and the author does not.</summary>
         FalseTrail = 9,
-        /// <summary>For a full round, at most 2 of the target's rolled resources are blocked. Fish is untouched.</summary>
-        EmptyCart = 10
+        /// <summary>The next resources the target receives this turn are blocked, at most 2.</summary>
+        EmptyCart = 10,
+        /// <summary>The next resource the target receives goes to the player who played the card.</summary>
+        Divert = 11
     }
 
     /// <summary>v141: a resource bounty posted on another seat; the reward sits in escrow until claimed or returned.</summary>
@@ -177,6 +179,14 @@ namespace CatanRoguelike.Core.Match
         public int BlockedCityUntil { get; set; }
         public int EmptyCartSeat { get; set; } = -1;
         public int EmptyCartUntil { get; set; }
+        public int EmptyCartLeft { get; set; }
+        public int DivertSeat { get; set; } = -1;
+        public int DivertAuthor { get; set; } = -1;
+        public int HarbourDeedSeat { get; set; } = -1;
+        public int WatchtowerSeat { get; set; } = -1;
+        public int CardChoiceKind { get; set; }
+        public List<MatchDevCard> ScoutPeek { get; set; } = new();
+        public MatchPhase CardChoiceResume { get; set; } = MatchPhase.Main;
         public int BlightUntil { get; set; }
         public bool WildSeven { get; set; }
         public bool RobberHangover { get; set; }
@@ -242,7 +252,10 @@ namespace CatanRoguelike.Core.Match
                 .Append('/').Append(ClosedHarbourSeat).Append('/').Append(ClosedHarbourUntil)
                 .Append('/').Append(BlockedCitySeat).Append('/').Append(BlockedCityQ).Append(',').Append(BlockedCityR).Append(',').Append(BlockedCityCorner)
                 .Append('/').Append(BlockedCityUntil)
-                .Append('/').Append(EmptyCartSeat).Append('/').Append(EmptyCartUntil)
+                .Append('/').Append(EmptyCartSeat).Append('/').Append(EmptyCartUntil).Append('/').Append(EmptyCartLeft)
+                .Append('/').Append(DivertSeat).Append('/').Append(DivertAuthor)
+                .Append('/').Append(HarbourDeedSeat).Append('/').Append(WatchtowerSeat)
+                .Append('/').Append(CardChoiceKind).Append('/').Append(string.Join(",", ScoutPeek.Select(c => (int)c)))
                 .Append('/').Append(WildSeven ? 1 : 0).Append('/').Append(RobberHangover ? 1 : 0)
                 .Append('/').Append(HangoverTile.HasValue ? $"{HangoverTile.Value.Q},{HangoverTile.Value.R}" : "-")
                 .Append('/').Append(HangoverRound)

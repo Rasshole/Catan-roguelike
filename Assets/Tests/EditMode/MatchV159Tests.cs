@@ -218,9 +218,9 @@ namespace CatanRoguelike.Tests
         [Test]
         public void V159_BrickwrightsRemoved_NineLeadersTotal()
         {
-            Assert.AreEqual(9, CivilizationLibrary.Pool.Count);
-            Assert.AreEqual(8, CivilizationLibrary.Available(fishermen: false).Count);
-            Assert.AreEqual(9, CivilizationLibrary.Available(fishermen: true).Count);
+            Assert.AreEqual(10, CivilizationLibrary.Pool.Count);
+            Assert.AreEqual(9, CivilizationLibrary.Available(fishermen: false).Count);
+            Assert.AreEqual(10, CivilizationLibrary.Available(fishermen: true).Count);
             Assert.IsFalse(CivilizationLibrary.Pool.Any(c => c.Name.Contains("Brickwright")));
         }
     }

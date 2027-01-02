@@ -435,6 +435,7 @@ namespace CatanRoguelike.Core.Match
             MatchSabotageKind.Tax => "Tax",
             MatchSabotageKind.FalseTrail => "False Trail",
             MatchSabotageKind.EmptyCart => "Empty Cart",
+            MatchSabotageKind.Divert => "Divert",
             _ => "Sabotage"
         };
 
@@ -449,7 +450,8 @@ namespace CatanRoguelike.Core.Match
             MatchSabotageKind.Spy => "Look at the target's hand and take 1 card of your choice.",
             MatchSabotageKind.Tax => "Name a resource. The target gives you 1 of it, or 1 random resource if they have none.",
             MatchSabotageKind.FalseTrail => "Move the robber to a random tile the target has that you do not also have. No steal.",
-            MatchSabotageKind.EmptyCart => "For a full round, at most 2 of the target's rolled resources are blocked. Fish does not count.",
+            MatchSabotageKind.EmptyCart => "The next resources the player receives this turn is blocked (Max 2)",
+            MatchSabotageKind.Divert => "The next resource the target receives goes to the player who played the card instead.",
             _ => ""
         };
 
@@ -462,7 +464,8 @@ namespace CatanRoguelike.Core.Match
                 {
                     MatchSabotageKind.Blight, MatchSabotageKind.WashedOutRoad, MatchSabotageKind.SpoiledGrain,
                     MatchSabotageKind.ClosedHarbour, MatchSabotageKind.BlockedCity, MatchSabotageKind.Toll,
-                    MatchSabotageKind.Spy, MatchSabotageKind.Tax, MatchSabotageKind.FalseTrail, MatchSabotageKind.EmptyCart
+                    MatchSabotageKind.Spy, MatchSabotageKind.Tax, MatchSabotageKind.FalseTrail, MatchSabotageKind.EmptyCart,
+                    MatchSabotageKind.Divert
                 })
                     for (int i = 0; i < SabotageCopies; i++)
                         all.Add(k);
@@ -651,9 +654,16 @@ namespace CatanRoguelike.Core.Match
                 }
                 case MatchSabotageKind.EmptyCart:
                     State.EmptyCartSeat = c.Victim;
-                    State.EmptyCartUntil = FullRoundUntil();
+                    State.EmptyCartUntil = State.TurnNumber;
+                    State.EmptyCartLeft = 2;
                     Reveal(kind, c.Seat, c.Victim, false);
-                    AppendLog($"Empty Cart: at most 2 of {target.Name}'s rolled resources are blocked for a full round.");
+                    AppendLog($"Empty Cart: the next resources {target.Name} receives this turn are blocked (max 2).");
+                    break;
+                case MatchSabotageKind.Divert:
+                    State.DivertSeat = c.Victim;
+                    State.DivertAuthor = c.Seat;
+                    Reveal(kind, c.Seat, c.Victim, false);
+                    AppendLog($"Divert: the next resource {target.Name} receives goes to {author.Name}.");
                     break;
                 default:
                     return MatchCommandResult.Rejected("Unknown sabotage card.");

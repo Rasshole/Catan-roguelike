@@ -30,6 +30,8 @@ namespace CatanRoguelike.Core.Civilizations
                 : "Up to 5 times per game: on any 7, steal 1 random card from the opponent holding the most cards.",
             CivilizationId.SunKingdom =>
                 "Blocked cities still pay 1, once per turn (coin flip if two). A blocked settlement is a coin flip for 1 or 0.",
+            CivilizationId.GamblersDen =>
+                "Each time you draw a resource, 20% chance to get +1 of that resource, at most once per round.",
             _ => ""
         };
 
@@ -43,6 +45,7 @@ namespace CatanRoguelike.Core.Civilizations
             CivilizationId.Academy => "CARDS",
             CivilizationId.NorthernRaiders => "RAIDING",
             CivilizationId.SunKingdom => "DEFENCE",
+            CivilizationId.GamblersDen => "LUCK",
             _ => ""
         };
 

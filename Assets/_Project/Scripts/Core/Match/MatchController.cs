@@ -58,6 +58,7 @@ namespace CatanRoguelike.Core.Match
         public const int RoadBuildingRoads = 2;
 
         private readonly PlacementValidator _placement = new();
+        private bool _playingJoker;
         private readonly List<MatchCommand> _log = new();
 
         public MatchState State { get; }
@@ -95,12 +96,11 @@ namespace CatanRoguelike.Core.Match
 
             // v135: harbours (same discovery as the single-player board, so the 3D view and the rules agree).
             State.Ports.AddRange(PortAccess.DiscoverPorts(board));
-            // Same development deck for every table: 5-player knight and VP counts, with 5 of each progress card.
-            AddCards(MatchDevCard.Knight, 20);
-            AddCards(MatchDevCard.VictoryPoint, 5);
-            AddCards(MatchDevCard.RoadBuilding, 5);
-            AddCards(MatchDevCard.YearOfPlenty, 5);
-            AddCards(MatchDevCard.Monopoly, 5);
+            // Same development deck for every table: 30 Knights, 7 VP, and 3 of every other card.
+            AddCards(MatchDevCard.Knight, 30);
+            AddCards(MatchDevCard.VictoryPoint, 7);
+            foreach (var card in OtherDevCards)
+                AddCards(card, 3);
             for (int i = State.DevDeck.Count - 1; i > 0; i--)
             {
                 int j = State.Rng.Next(i + 1);
@@ -228,6 +228,14 @@ namespace CatanRoguelike.Core.Match
                 MatchCommandType.PlayRoadBuilding => PlayDevCard(command, MatchDevCard.RoadBuilding),
                 MatchCommandType.PlayYearOfPlenty => PlayDevCard(command, MatchDevCard.YearOfPlenty),
                 MatchCommandType.PlayMonopoly => PlayDevCard(command, MatchDevCard.Monopoly),
+                MatchCommandType.PlayScout => PlayDevCard(command, MatchDevCard.Scout),
+                MatchCommandType.PlayHarbourDeed => PlayDevCard(command, MatchDevCard.HarbourDeed),
+                MatchCommandType.PlayTithe => PlayDevCard(command, MatchDevCard.Tithe),
+                MatchCommandType.PlayFestival => PlayDevCard(command, MatchDevCard.Festival),
+                MatchCommandType.PlayWatchtower => PlayDevCard(command, MatchDevCard.Watchtower),
+                MatchCommandType.PlayMason => PlayDevCard(command, MatchDevCard.Mason),
+                MatchCommandType.PlayCourier => PlayDevCard(command, MatchDevCard.Courier),
+                MatchCommandType.PlayJoker => PlayJoker(command),
                 MatchCommandType.Discard => Discard(command),
                 MatchCommandType.ProposeTrade => ProposeTrade(command),
                 MatchCommandType.RespondTrade => RespondTrade(command),
@@ -412,6 +420,8 @@ namespace CatanRoguelike.Core.Match
             if (State.ActiveEvent == EventId.MarketDay) best = Math.Min(best, 3);
             if (CalmTradeOpen(seat))
                 best = Math.Min(best, State.CalmTradeRatio);
+            if (State.HarbourDeedSeat == seat)
+                best = Math.Min(best, 2);
             const int generic = 3;
             // v142 Harbour Tariff decree: the harbours are closed today.
             // Closed Harbour sabotage: that seat cannot use harbours for a full round.
@@ -551,7 +561,7 @@ namespace CatanRoguelike.Core.Match
         /// <summary>Whether <paramref name="seat"/> may play <paramref name="card"/> now (owned since before this turn, one per turn).</summary>
         public bool CanPlayDevCard(int seat, MatchDevCard card)
         {
-            if (card == MatchDevCard.VictoryPoint || seat != State.CurrentSeat)
+            if (card == MatchDevCard.VictoryPoint || card == MatchDevCard.Joker || seat != State.CurrentSeat)
                 return false;
             if (State.Phase != MatchPhase.Main && State.Phase != MatchPhase.Roll)
                 return false;
@@ -620,6 +630,7 @@ namespace CatanRoguelike.Core.Match
                 State.TurnNumber = 1;
                 State.Phase = MatchPhase.Roll;
                 AppendLog($"Setup complete. {State.Current.Name} rolls first.");
+                BeginSeatTurn();
             }
             else
             {
@@ -780,10 +791,9 @@ namespace CatanRoguelike.Core.Match
 
             for (int i = 0; i < gains.Length; i++)
             {
-                if (gains[i].Total == 0) continue;
-                var hand = State.Seats[i].Hand;
-                hand.Add(gains[i]);
-                State.Seats[i].Hand = hand;
+                foreach (var r in AllResources)
+                    if (gains[i][r] > 0)
+                        Give(State.Seats[i], r, gains[i][r]);
             }
 
             return gains;
@@ -861,6 +871,8 @@ namespace CatanRoguelike.Core.Match
                 return MatchCommandResult.Rejected("Today's decree: the robber can't enter a desert.");
             if (State.Config.FriendlyRobber && FriendlyRobberBlocks(hex))
                 return MatchCommandResult.Rejected("Friendly robber: that hex touches a player with too few points.");
+            if (WatchtowerBlocks(hex))
+                return MatchCommandResult.Rejected("Watchtower: the robber cannot be placed next to that player's buildings.");
             var victims = RobberVictims(c.Seat, hex).ToList();
             if (c.Victim >= 0 && !victims.Contains(c.Victim))
                 return MatchCommandResult.Rejected("That player can't be robbed there.");
@@ -1009,7 +1021,7 @@ namespace CatanRoguelike.Core.Match
 
         private MatchCommandResult PlayDevCard(MatchCommand c, MatchDevCard card)
         {
-            if (!CanPlayDevCard(c.Seat, card))
+            if (!_playingJoker && !CanPlayDevCard(c.Seat, card))
             {
                 if (State.Current.PlayedDevCardThisTurn)
                     return MatchCommandResult.Rejected("Only one development card per turn.");
@@ -1044,10 +1056,8 @@ namespace CatanRoguelike.Core.Match
                 }
                 case MatchDevCard.YearOfPlenty:
                 {
-                    var hand = seat.Hand;
-                    hand.Add(c.Give, 1);
-                    hand.Add(c.Receive, 1);
-                    seat.Hand = hand;
+                    Give(seat, c.Give, 1);
+                    Give(seat, c.Receive, 1);
                     AppendLog($"{seat.Name} played Year of Plenty.");
                     break;
                 }
@@ -1058,21 +1068,27 @@ namespace CatanRoguelike.Core.Match
                     {
                         if (other.Index == seat.Index || other.Hand[c.Receive] == 0)
                             continue;
-                        var oh = other.Hand;
-                        taken += oh[c.Receive];
-                        oh.Set(c.Receive, 0);
-                        other.Hand = oh;
+                        int n = other.Hand[c.Receive];
+                        taken += n;
+                        Give(other, c.Receive, -n);
                     }
 
-                    var mine = seat.Hand;
-                    mine.Add(c.Receive, taken);
-                    seat.Hand = mine;
+                    if (taken > 0)
+                        Give(seat, c.Receive, taken);
                     AppendLog($"{seat.Name} played Monopoly on {c.Receive} (+{taken}).");
+                    break;
+                }
+                default:
+                {
+                    var played = PlayNewDevCard(c, card);
+                    if (!played.Ok)
+                        return played;
                     break;
                 }
             }
 
-            seat.DevCards.Remove(card);
+            if (!_playingJoker)
+                seat.DevCards.Remove(card);
             seat.PlayedDevCardThisTurn = true;
             AfterBuild();
             return MatchCommandResult.Accepted;
@@ -1296,6 +1312,7 @@ namespace CatanRoguelike.Core.Match
             State.Board.VertexBuildings[v] = (BuildingType.City, State.Current.Owner);
             RecordLeaderBuild(State.Current, LeaderBuild.City);
             AppendLog($"{State.Current.Name} built a city.");
+            PayCityShare();
             AfterBuild();
             return MatchCommandResult.Accepted;
         }
@@ -1313,8 +1330,8 @@ namespace CatanRoguelike.Core.Match
             if (hand[c.Give] < ratio)
                 return MatchCommandResult.Rejected($"Need {ratio} {c.Give}.");
             hand.Add(c.Give, -ratio);
-            hand.Add(c.Receive, 1);
             State.Current.Hand = hand;
+            Give(State.Current, c.Receive, 1);
             State.Current.BankTradesThisTurn++;
             ConsumeCalmTrade(c.Seat);
             if (c.Give == ResourceType.Sheep)
@@ -1408,8 +1425,10 @@ namespace CatanRoguelike.Core.Match
             if (cards != get.Total)
                 return MatchCommandResult.Rejected($"That buys {cards} card(s), not {get.Total}.");
             hand.Pay(give);
-            hand.Add(get);
             State.Current.Hand = hand;
+            foreach (var r in AllResources)
+                if (get[r] > 0)
+                    Give(State.Current, r, get[r]);
             State.Current.BankTradesThisTurn += cards;
             ConsumeCalmTrade(c.Seat);
             State.Current.WoolBankTradesThisTurn += woolCards;
@@ -1454,6 +1473,8 @@ namespace CatanRoguelike.Core.Match
             State.Current.WoolBankTradesThisTurn = 0;
             State.Current.WoodBankTradesThisTurn = 0;
             State.Current.HasTakenFirstTurn = true;
+            if (State.HarbourDeedSeat == State.CurrentSeat)
+                State.HarbourDeedSeat = -1;
             State.ShipMovedThisTurn = false;
             State.ShipsBuiltThisTurn.Clear();
             if (State.ActiveTrade != null)
@@ -1464,6 +1485,7 @@ namespace CatanRoguelike.Core.Match
             ExpireTimedEffects();
             // v141: the night (event draw) may open a ballot or auction, which then hands over to the roll.
             State.Phase = MatchPhase.Roll;
+            BeginSeatTurn();
             if (State.CurrentSeat == 0)
             {
                 State.Round++;

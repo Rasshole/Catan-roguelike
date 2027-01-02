@@ -105,7 +105,17 @@ namespace CatanRoguelike.Core.Match
         /// <summary>Main: repair your washed-out road (must happen before building a new road).</summary>
         RepairRoad = 45,
         /// <summary>SabotageChoice or EventChoice: Receive = the chosen resource.</summary>
-        ResolveChoice = 46
+        ResolveChoice = 46,
+        PlayScout = 47,
+        PlayHarbourDeed = 48,
+        PlayTithe = 49,
+        PlayFestival = 50,
+        PlayWatchtower = 51,
+        /// <summary>Offer = any 4 resources. Vertex = the settlement to upgrade.</summary>
+        PlayMason = 52,
+        PlayCourier = 53,
+        /// <summary>Play this turn's Joker face. Give/Receive follow that face when it needs them.</summary>
+        PlayJoker = 54
     }
 
     /// <summary>

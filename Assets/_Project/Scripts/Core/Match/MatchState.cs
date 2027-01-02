@@ -41,7 +41,9 @@ namespace CatanRoguelike.Core.Match
         /// <summary>A sabotage card is waiting for a choice (Toll, Spy).</summary>
         SabotageChoice = 15,
         /// <summary>Shared Gift: each seat picks 1 resource from the bank.</summary>
-        EventChoice = 16
+        EventChoice = 16,
+        /// <summary>A development card is waiting for a choice (Scout, Tithe).</summary>
+        CardChoice = 17
     }
 
     /// <summary>v135: classic development cards.</summary>
@@ -51,7 +53,15 @@ namespace CatanRoguelike.Core.Match
         VictoryPoint = 1,
         RoadBuilding = 2,
         YearOfPlenty = 3,
-        Monopoly = 4
+        Monopoly = 4,
+        Scout = 5,
+        HarbourDeed = 6,
+        Tithe = 7,
+        Festival = 8,
+        Watchtower = 9,
+        Mason = 10,
+        Courier = 11,
+        Joker = 12
     }
 
     public enum TradeResponseKind
@@ -130,6 +140,12 @@ namespace CatanRoguelike.Core.Match
         public List<MatchDevCard> DevCards { get; set; } = new();
         /// <summary>v135: cards bought this turn — not playable until the next turn.</summary>
         public List<MatchDevCard> NewDevCards { get; set; } = new();
+        /// <summary>This turn's face of each Joker in hand. Shown so the table can see it will change again.</summary>
+        public List<MatchDevCard> JokerForms { get; set; } = new();
+        /// <summary>Gamblers Den has already paid its +1 this round.</summary>
+        public int GamblerRound { get; set; } = -1;
+        /// <summary>Turn number when the Twin Jokers trait draws its second Joker, or -1.</summary>
+        public int SecondJokerTurn { get; set; } = -1;
         public int KnightsPlayed { get; set; }
         public bool PlayedDevCardThisTurn { get; set; }
 
@@ -298,7 +314,7 @@ namespace CatanRoguelike.Core.Match
             : (Phase == MatchPhase.Vote || Phase == MatchPhase.Auction || Phase == MatchPhase.BlackMarket
                || Phase == MatchPhase.EventChoice) && PickStep < PickOrder.Count
                 ? PickOrder[PickStep]
-            : Phase == MatchPhase.SabotageChoice && ChoiceSeat >= 0 ? ChoiceSeat
+            : (Phase == MatchPhase.SabotageChoice || Phase == MatchPhase.CardChoice) && ChoiceSeat >= 0 ? ChoiceSeat
                 : CurrentSeat;
 
         /// <summary>v141: a secret ballot or sealed-bid auction is running (one private input per seat).</summary>

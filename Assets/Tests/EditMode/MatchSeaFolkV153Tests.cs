@@ -105,8 +105,8 @@ namespace CatanRoguelike.Tests
         [Test]
         public void PassAndPlay_FiveSeats_GetUniqueLeaders_WithoutSeaFolkWhenOff()
         {
-            Assert.AreEqual(8, CivilizationLibrary.Available(false).Count);
-            Assert.AreEqual(9, CivilizationLibrary.Available(true).Count);
+            Assert.AreEqual(9, CivilizationLibrary.Available(false).Count);
+            Assert.AreEqual(10, CivilizationLibrary.Available(true).Count);
             var allOff = new HashSet<CivilizationId>();
             bool seenOn = false;
             for (int seed = 0; seed < 30; seed++)
@@ -123,7 +123,7 @@ namespace CatanRoguelike.Tests
                 if (PickAll(on.Match).Contains(CivilizationId.SeaFolk))
                     seenOn = true;
             }
-            Assert.AreEqual(8, allOff.Count);
+            Assert.AreEqual(9, allOff.Count);
             CollectionAssert.DoesNotContain(allOff.ToList(), CivilizationId.SeaFolk);
             Assert.IsTrue(seenOn);
         }

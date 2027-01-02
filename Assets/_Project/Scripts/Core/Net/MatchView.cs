@@ -102,6 +102,7 @@ namespace CatanRoguelike.Core.Net
         public bool WildSeven { get; set; }
         public bool HarboursOpenThree { get; set; }
         public int CalmTradeRatio { get; set; }
+        public int HarbourDeedSeat { get; set; } = -1;
         public ResourceType? SilentResource { get; set; }
         public bool SettlementGate { get; set; }
         public int DevCostDelta { get; set; }
@@ -206,6 +207,7 @@ namespace CatanRoguelike.Core.Net
                 WildSeven = state.WildSeven,
                 HarboursOpenThree = state.HarboursOpenThree,
                 CalmTradeRatio = state.CalmTradeRatio,
+                HarbourDeedSeat = state.HarbourDeedSeat,
                 SilentResource = state.SilentResource,
                 SettlementGate = state.SettlementGate,
                 DevCostDelta = state.DevCostDelta,

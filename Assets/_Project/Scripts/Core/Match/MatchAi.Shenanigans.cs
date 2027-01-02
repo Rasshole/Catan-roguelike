@@ -177,6 +177,7 @@ namespace CatanRoguelike.Core.Match
                     return match.PendingSabotageOn(target) != null ? null : MatchCommand.Sabotage(seat, kind, target);
                 case MatchSabotageKind.ClosedHarbour:
                 case MatchSabotageKind.EmptyCart:
+                case MatchSabotageKind.Divert:
                     return MatchCommand.Sabotage(seat, kind, target);
                 case MatchSabotageKind.BlockedCity:
                 {

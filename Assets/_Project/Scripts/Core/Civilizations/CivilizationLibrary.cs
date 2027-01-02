@@ -92,7 +92,11 @@ namespace CatanRoguelike.Core.Civilizations
             new CivilizationDefinition(CivilizationId.SunKingdom, "Sun Kingdom", "Blessed by the noon sun",
                 LeaderAbilities.Describe(CivilizationId.SunKingdom, singlePlayer: true),
                 "", "SunKingdom",
-                LeaderId.Merchant, "Sun King Amaru", "")
+                LeaderId.Merchant, "Sun King Amaru", ""),
+            new CivilizationDefinition(CivilizationId.GamblersDen, "Gamblers Den", "One more card if the table smiles",
+                LeaderAbilities.Describe(CivilizationId.GamblersDen, singlePlayer: true),
+                "", "GamblersDen",
+                LeaderId.Merchant, "Gamblers Den", "")
         };
 
         /// <summary>v153: Sea Folk is only playable with Fishermen of Catan.</summary>

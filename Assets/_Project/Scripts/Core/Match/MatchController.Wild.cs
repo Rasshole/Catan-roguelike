@@ -21,8 +21,16 @@ namespace CatanRoguelike.Core.Match
                 State.ClosedHarbourSeat = -1;
             if (State.BlockedCitySeat >= 0 && State.TurnNumber >= State.BlockedCityUntil)
                 State.BlockedCitySeat = -1;
-            if (State.EmptyCartSeat >= 0 && State.TurnNumber >= State.EmptyCartUntil)
+            if (State.EmptyCartSeat >= 0 && State.TurnNumber > State.EmptyCartUntil)
+            {
                 State.EmptyCartSeat = -1;
+                State.EmptyCartLeft = 0;
+            }
+            if (State.WatchtowerSeat >= 0 && State.CurrentSeat == State.WatchtowerSeat && State.Phase == MatchPhase.Roll
+                && State.TurnNumber > 0)
+            {
+                // Cleared at the start of the watchtower player's next turn, in BeginSeatTurn.
+            }
         }
 
         public bool CanUpgradeCityNow(int seat)
@@ -36,19 +44,7 @@ namespace CatanRoguelike.Core.Match
 
         private void ApplyEmptyCart(ResourceBundle[] gains)
         {
-            if (State.EmptyCartSeat < 0 || State.TurnNumber >= State.EmptyCartUntil)
-                return;
-            int seat = State.EmptyCartSeat;
-            int blocked = 0;
-            while (blocked < 2 && gains[seat].Total > 0)
-            {
-                var held = AllResources.Where(r => gains[seat][r] > 0).ToList();
-                if (held.Count == 0)
-                    break;
-                var pick = held[State.Rng.Next(held.Count)];
-                gains[seat].Add(pick, -1);
-                blocked++;
-            }
+            // Empty Cart now blocks the next resources the target receives, in ReceiveResources.
         }
 
         private void TryAutoWildSeven()
@@ -359,6 +355,8 @@ namespace CatanRoguelike.Core.Match
                 return ResolveEventChoice(c);
             if (State.Phase == MatchPhase.SabotageChoice)
                 return ResolveSabotageChoice(c);
+            if (State.Phase == MatchPhase.CardChoice)
+                return ResolveCardChoice(c);
             return MatchCommandResult.Rejected("Nothing to choose.");
         }
 

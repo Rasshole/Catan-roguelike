@@ -95,6 +95,7 @@ namespace CatanRoguelike.Core.Match
                     return ChooseBlackMarket(match, seat);
                 case MatchPhase.EventChoice:
                 case MatchPhase.SabotageChoice:
+                case MatchPhase.CardChoice:
                     return ChooseResource(match, seat);
                 default:
                     return null;
@@ -131,8 +132,15 @@ namespace CatanRoguelike.Core.Match
             if (state.Phase == MatchPhase.EventChoice && state.EventChoiceKind == MatchController.ChoiceDev)
                 return MatchCommand.PickDev(seat, MatchDevCard.Knight);
 
+            if (state.Phase == MatchPhase.CardChoice && state.CardChoiceKind == MatchController.ChoiceScout)
+            {
+                var pick = MatchCommand.PickResource(seat, ResourceType.Wood);
+                pick.Pick = 0;
+                return pick;
+            }
+
             var mine = state.Seats[seat].Hand;
-            var want = MatchController.AllResources.OrderBy(r => mine[r]).ThenBy(r => (int)r).First();
+            var want = MatchController.AllResources.OrderBy(r => mine[r]).ThenBy(r => (int)r).First(r => mine[r] > 0 || state.Phase != MatchPhase.CardChoice);
             return MatchCommand.PickResource(seat, want);
         }
 
@@ -239,6 +247,48 @@ namespace CatanRoguelike.Core.Match
                     .ThenBy(r => (int)r).First();
                 if (state.Seats.Where(o => o.Index != seat).Sum(o => o.Hand[target]) >= 3)
                     return MatchCommand.Card(MatchCommandType.PlayMonopoly, seat, target, target);
+            }
+
+            if (match.CanPlayDevCard(seat, MatchDevCard.Festival))
+                return MatchCommand.Simple(MatchCommandType.PlayFestival, seat);
+            if (match.CanPlayDevCard(seat, MatchDevCard.Courier) && state.DevDeck.Count > 0)
+                return MatchCommand.Simple(MatchCommandType.PlayCourier, seat);
+            if (match.CanPlayDevCard(seat, MatchDevCard.HarbourDeed))
+                return MatchCommand.Simple(MatchCommandType.PlayHarbourDeed, seat);
+            if (match.CanPlayDevCard(seat, MatchDevCard.Tithe)
+                && state.Seats.Any(o => o.Index != seat && o.Hand.Total >= 5))
+                return MatchCommand.Simple(MatchCommandType.PlayTithe, seat);
+            if (match.CanPlayDevCard(seat, MatchDevCard.Scout) && state.DevDeck.Count > 0)
+                return MatchCommand.Simple(MatchCommandType.PlayScout, seat);
+            if (match.CanPlayDevCard(seat, MatchDevCard.Watchtower))
+                return MatchCommand.Simple(MatchCommandType.PlayWatchtower, seat);
+            if (match.CanPlayDevCard(seat, MatchDevCard.Mason) && hand.Total >= 4
+                && match.CountCities(seat) < BuildingPieceLimits.MaxCities && match.CanUpgradeCityNow(seat))
+            {
+                var city = match.UpgradableSettlements(seat).FirstOrDefault();
+                if (match.UpgradableSettlements(seat).Any())
+                {
+                    var pay = MatchController.SuggestDiscard(hand, 4);
+                    var cmd = MatchCommand.AtVertex(MatchCommandType.PlayMason, seat, city);
+                    cmd.Offer = pay;
+                    return cmd;
+                }
+            }
+
+            if (match.CanPlayJoker(seat))
+            {
+                var face = state.Seats[seat].JokerForms[0];
+                if (face == MatchDevCard.Knight)
+                    return MatchCommand.Simple(MatchCommandType.PlayJoker, seat);
+                if (face == MatchDevCard.Festival || face == MatchDevCard.Courier || face == MatchDevCard.HarbourDeed
+                    || face == MatchDevCard.Watchtower || face == MatchDevCard.Scout || face == MatchDevCard.Tithe
+                    || face == MatchDevCard.RoadBuilding)
+                    return MatchCommand.Simple(MatchCommandType.PlayJoker, seat);
+                if (face == MatchDevCard.YearOfPlenty || face == MatchDevCard.Monopoly)
+                {
+                    var res = MatchController.AllResources.OrderBy(r => hand[r]).First();
+                    return MatchCommand.Card(MatchCommandType.PlayJoker, seat, res, res);
+                }
             }
 
             if (match.CanPlayDevCard(seat, MatchDevCard.YearOfPlenty))
@@ -441,6 +491,8 @@ namespace CatanRoguelike.Core.Match
             foreach (var tile in state.Board.Tiles.Values.OrderBy(t => t.Coord.Q).ThenBy(t => t.Coord.R))
             {
                 if (state.Board.RobberTile == tile.Coord || state.Board.SeaFishGrounds.ContainsKey(tile.Coord))
+                    continue;
+                if (match.WatchtowerBlocks(tile.Coord))
                     continue;
                 if (state.RobberOffReds && tile.NumberToken is 6 or 8)
                     continue;
