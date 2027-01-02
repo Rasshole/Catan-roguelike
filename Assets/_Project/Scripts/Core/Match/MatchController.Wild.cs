@@ -98,15 +98,21 @@ namespace CatanRoguelike.Core.Match
             pool.Add(EventId.NoSevens);
             pool.Add(EventId.HighFish);
             // Crazier events are rarer, and Great Reshuffle only after turn 6.
+            pool.RemoveAll(id => State.Config.Bans != null && State.Config.Bans.EventBanned(id));
             if (State.PartyRng.Next(6) == 0)
             {
                 var big = new List<EventId> { EventId.Demolish, EventId.ClockwiseFields, EventId.SharedHands, EventId.PickDevelopment };
                 if (State.TurnNumber > 6)
                     big.Add(EventId.GreatReshuffle);
-                return big[State.PartyRng.Next(big.Count)];
+                big.RemoveAll(id => State.Config.Bans != null && State.Config.Bans.EventBanned(id));
+                if (big.Count > 0)
+                    return big[State.PartyRng.Next(big.Count)];
             }
-            if (State.TurnNumber > 6 && State.PartyRng.Next(12) == 0)
+            if (State.TurnNumber > 6 && State.PartyRng.Next(12) == 0
+                && (State.Config.Bans == null || !State.Config.Bans.EventBanned(EventId.GreatReshuffle)))
                 return EventId.GreatReshuffle;
+            if (pool.Count == 0)
+                return State.ActiveEvent;
             return pool[State.PartyRng.Next(pool.Count)];
         }
 

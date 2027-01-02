@@ -550,6 +550,7 @@ namespace CatanRoguelike.Core.Net
                 Fishermen = c.Fishermen,
                 GoldenDesert = c.GoldenDesert,
                 FriendlyRobber = c.FriendlyRobber,
+                Bans = (c.Bans ?? new MatchBans()).Clone(),
                 Seats = c.Seats.Select(s => new SeatConfig(s.Kind, s.Name)).ToList()
             };
             return copy;

@@ -71,6 +71,9 @@ namespace CatanRoguelike.Core.Match
         /// <summary>Friendly robber: the robber cannot land on a hex touching a player with 2 VP or fewer (3 if they hold the old boot).</summary>
         public bool FriendlyRobber { get; set; }
 
+        /// <summary>Host bans. Banned categories and entries stay out of this match.</summary>
+        public MatchBans Bans { get; set; } = new();
+
         public int SeatCount => Seats.Count;
         public int HumanCount => Seats.Count(s => s.Kind == SeatKind.Human);
         public int AiCount => Seats.Count(s => s.Kind == SeatKind.Ai);
@@ -116,6 +119,11 @@ namespace CatanRoguelike.Core.Match
                 throw new ArgumentException("Victory target must be at least 3.");
             if (TurnSeconds < MinTurnSeconds || TurnSeconds > MaxTurnSeconds)
                 throw new ArgumentException($"Turn length must be {MinTurnSeconds}–{MaxTurnSeconds} seconds.");
+            if (Bans == null)
+                Bans = new MatchBans();
+            string blocked = MatchBanRules.StartBlock(this);
+            if (blocked != null)
+                throw new ArgumentException(blocked);
         }
     }
 }

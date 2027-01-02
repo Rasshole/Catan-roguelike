@@ -67,7 +67,7 @@ namespace CatanRoguelike.Core.Match
         /// <summary>Decrees apply immediately. The table does not vote.</summary>
         private void ApplyDecreeWithoutVote()
         {
-            var decrees = new[] { MatchDecreeId.PortsThreeToOne, MatchDecreeId.NoDesertRobber, MatchDecreeId.RichestDiscardsToSeven };
+            var decrees = MatchBanRules.DecreePool.Where(d => State.Config.Bans == null || !State.Config.Bans.DecreeBanned(d)).ToArray();
             var decree = decrees[State.PartyRng.Next(decrees.Length)];
             State.BallotDecree = MatchDecreeId.None;
             State.Votes.Clear();
@@ -111,7 +111,7 @@ namespace CatanRoguelike.Core.Match
 
         private void BeginVote()
         {
-            var decrees = new[] { MatchDecreeId.PortsThreeToOne, MatchDecreeId.NoDesertRobber, MatchDecreeId.RichestDiscardsToSeven };
+            var decrees = MatchBanRules.DecreePool.Where(d => State.Config.Bans == null || !State.Config.Bans.DecreeBanned(d)).ToArray();
             State.BallotDecree = decrees[State.PartyRng.Next(decrees.Length)];
             State.Votes.Clear();
             for (int i = 0; i < State.Seats.Count; i++)
@@ -460,15 +460,13 @@ namespace CatanRoguelike.Core.Match
             if (State.SabotageDeck.Count == 0)
             {
                 var all = new List<MatchSabotageKind>();
-                foreach (var k in new[]
+                foreach (var k in MatchBanRules.SabotagePool)
                 {
-                    MatchSabotageKind.Blight, MatchSabotageKind.WashedOutRoad, MatchSabotageKind.SpoiledGrain,
-                    MatchSabotageKind.ClosedHarbour, MatchSabotageKind.BlockedCity, MatchSabotageKind.Toll,
-                    MatchSabotageKind.Spy, MatchSabotageKind.Tax, MatchSabotageKind.FalseTrail, MatchSabotageKind.EmptyCart,
-                    MatchSabotageKind.Divert
-                })
+                    if (State.Config.Bans != null && State.Config.Bans.SabotageBanned(k))
+                        continue;
                     for (int i = 0; i < SabotageCopies; i++)
                         all.Add(k);
+                }
                 State.SabotageDeck.AddRange(Shuffled(all));
             }
 

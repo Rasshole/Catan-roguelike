@@ -64,7 +64,10 @@ namespace CatanRoguelike.Core.Match
         {
             int n = seat.DevCards.Count(c => c == MatchDevCard.Joker);
             seat.JokerForms.Clear();
-            var faces = OtherDevCards.Where(c => c != MatchDevCard.Joker).Concat(new[] { MatchDevCard.Knight }).ToArray();
+            var faces = OtherDevCards.Where(c => c != MatchDevCard.Joker).Concat(new[] { MatchDevCard.Knight })
+                .Where(c => State.Config.Bans == null || !State.Config.Bans.DevBanned(c)).ToArray();
+            if (faces.Length == 0)
+                faces = new[] { MatchDevCard.Knight };
             for (int i = 0; i < n; i++)
             {
                 var face = faces[State.Rng.Next(faces.Length)];

@@ -430,7 +430,8 @@ namespace CatanRoguelike.Core.Match
         private MatchCommandResult ResolveDevPick(MatchCommand c)
         {
             var card = (MatchDevCard)c.Pick;
-            if (card == MatchDevCard.VictoryPoint || !Enum.IsDefined(typeof(MatchDevCard), card))
+            if (card == MatchDevCard.VictoryPoint || !Enum.IsDefined(typeof(MatchDevCard), card)
+                || (State.Config.Bans != null && State.Config.Bans.DevBanned(card)))
                 return MatchCommandResult.Rejected("Choose a development card that is not a victory point.");
             State.Seats[c.Seat].NewDevCards.Add(card);
             AppendLog($"{State.Seats[c.Seat].Name} takes {card}.");

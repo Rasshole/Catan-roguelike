@@ -97,10 +97,13 @@ namespace CatanRoguelike.Core.Match
             // v135: harbours (same discovery as the single-player board, so the 3D view and the rules agree).
             State.Ports.AddRange(PortAccess.DiscoverPorts(board));
             // Same development deck for every table: 30 Knights, 7 VP, and 3 of every other card.
-            AddCards(MatchDevCard.Knight, 30);
-            AddCards(MatchDevCard.VictoryPoint, 7);
+            if (!config.Bans.DevBanned(MatchDevCard.Knight))
+                AddCards(MatchDevCard.Knight, 30);
+            if (!config.Bans.DevBanned(MatchDevCard.VictoryPoint))
+                AddCards(MatchDevCard.VictoryPoint, 7);
             foreach (var card in OtherDevCards)
-                AddCards(card, 3);
+                if (!config.Bans.DevBanned(card))
+                    AddCards(card, 3);
             for (int i = State.DevDeck.Count - 1; i > 0; i--)
             {
                 int j = State.Rng.Next(i + 1);

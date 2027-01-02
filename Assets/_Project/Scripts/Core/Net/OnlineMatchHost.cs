@@ -244,7 +244,15 @@ namespace CatanRoguelike.Core.Net
             }
 
             Draft.Seats = _lobby.Select(s => new SeatConfig(s.Kind ?? SeatKind.Ai, s.Name)).ToList();
-            Draft.Validate();
+            try
+            {
+                Draft.Validate();
+            }
+            catch (ArgumentException ex)
+            {
+                return ex.Message;
+            }
+
             Match = new MatchController(Draft);
             Clock = new TurnClock(Draft.TurnSeconds, Draft.TurnTimer);
             Clock.StartForPhase(Match.State.Phase);

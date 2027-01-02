@@ -32,7 +32,8 @@ namespace CatanRoguelike.Core.Match
         /// <summary>v143: with shenanigans off the ballot, auction and chaos cards stay out of the deck.</summary>
         private IEnumerable<EventId> EventPool() =>
             MatchPartyLibrary.Events.Select(e => e.Id)
-                .Where(id => !IsSpecialEvent(id));
+                .Where(id => !IsSpecialEvent(id))
+                .Where(id => State.Config.Bans == null || !State.Config.Bans.EventBanned(id));
 
         internal static bool IsSpecialEvent(EventId id) => id switch
         {
@@ -56,9 +57,10 @@ namespace CatanRoguelike.Core.Match
         {
             // Shuffle the full pool so later party draws keep the same random sequence, then drop unavailable leaders.
             State.CivDeck.AddRange(Shuffled(CivilizationLibrary.Pool.Select(c => c.Id))
-                .Where(c => CivilizationLibrary.IsAvailable(c, State.Config.Fishermen)));
-            State.QuestDeck.AddRange(Shuffled(MatchPartyLibrary.Quests.Select(q => q.Id)));
-            State.TraitDeck.AddRange(Shuffled(MatchPartyLibrary.Traits.Select(t => t.Id)));
+                .Where(c => CivilizationLibrary.IsAvailable(c, State.Config.Fishermen))
+                .Where(c => !State.Config.Bans.LeaderBanned(c)));
+            State.QuestDeck.AddRange(Shuffled(MatchPartyLibrary.Quests.Select(q => q.Id).Where(q => !State.Config.Bans.QuestBanned(q))));
+            State.TraitDeck.AddRange(Shuffled(MatchPartyLibrary.Traits.Select(t => t.Id).Where(t => MatchBanRules.TraitAllowed(State.Config.Bans, t))));
             State.EventDeck.AddRange(Shuffled(EventPool()));
             State.EventDeckNatural = State.EventDeck.Count;
             State.PickOrder.Clear();
