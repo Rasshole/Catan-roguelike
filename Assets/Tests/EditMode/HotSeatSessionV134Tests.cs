@@ -1,6 +1,7 @@
 using System.Linq;
 using CatanRoguelike.Core;
 using CatanRoguelike.Core.Match;
+using CatanRoguelike.Core.Trade;
 using NUnit.Framework;
 
 namespace CatanRoguelike.Tests
@@ -14,6 +15,7 @@ namespace CatanRoguelike.Tests
         public void FirstHumanTurn_ShowsPassScreen_HandHiddenUntilConfirmed()
         {
             var s = TwoHumansTwoAi();
+            s.Tick(0.01f);
             Assert.IsFalse(s.Current.IsAi);
             Assert.IsTrue(s.PassScreenPending);
             Assert.IsFalse(s.IsHandVisible(s.State.CurrentSeat));
@@ -40,6 +42,7 @@ namespace CatanRoguelike.Tests
         public void SingleHuman_NoPassScreen()
         {
             var s = new HotSeatSession(MatchConfig.Create(5, 1, 3));
+            s.Tick(0.01f);
             Assert.IsFalse(s.PassScreenPending);
             Assert.IsTrue(s.IsHandVisible(s.State.CurrentSeat));
         }
@@ -71,6 +74,7 @@ namespace CatanRoguelike.Tests
         public void ExtraTimeCharge_AddsNinetySeconds_OncePerTurn_NotInSetup()
         {
             var s = new HotSeatSession(MatchConfig.Create(4, 1, 21));
+            s.Tick(0.01f);
             Assert.IsFalse(s.CanUseExtraTime, "No charge during setup placement.");
             int guard = 0;
             while (s.Match.IsSetup && guard++ < 50)
@@ -80,14 +84,28 @@ namespace CatanRoguelike.Tests
             }
 
             Assert.IsFalse(s.Match.IsSetup);
+            int humanGuard = 0;
+            while (s.Current.IsAi && humanGuard++ < 40)
+            {
+                if (s.State.ActiveTrade != null)
+                    s.Match.Apply(MatchCommand.Respond(0, TradeResponseKind.Declined));
+                MatchRunner.AdvanceAi(s.Match);
+                s.Tick(0.01f);
+            }
             Assert.IsFalse(s.Current.IsAi);
+            if (s.PassScreenPending)
+                s.ConfirmPass();
             s.Tick(80f);
             Assert.IsTrue(s.Clock.ShouldPulse == false);
             s.Tick(6f);
             Assert.IsTrue(s.Clock.ShouldPulse, "last 5 s pulse");
             Assert.IsTrue(s.CanUseExtraTime);
+            s.State.ActiveTrade = null;
+            if (s.State.Phase == MatchPhase.Roll)
+                Assert.IsTrue(s.Roll().Ok);
+            float before = s.Clock.Remaining;
             Assert.IsTrue(s.UseExtraTime().Ok);
-            Assert.AreEqual(94f, s.Clock.Remaining, 0.1f);
+            Assert.AreEqual(before + 90f, s.Clock.Remaining, 0.1f);
             Assert.AreEqual(0, s.Current.ExtraTimeCharges);
             Assert.IsFalse(s.CanUseExtraTime);
             Assert.IsFalse(s.UseExtraTime().Ok);

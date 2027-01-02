@@ -10,6 +10,49 @@ namespace CatanRoguelike.Core.Match
 {
     public sealed partial class MatchController
     {
+        public int FirstSeat() => State.TurnOrder.Count > 0 ? State.TurnOrder[0] : 0;
+
+        public int NextSeat(int seat)
+        {
+            if (State.TurnOrder.Count == 0)
+                return (seat + 1) % State.Seats.Count;
+            int i = State.TurnOrder.IndexOf(seat);
+            return State.TurnOrder[(i + 1) % State.TurnOrder.Count];
+        }
+
+        private void RollStartingOrder()
+        {
+            State.TurnOrder.Clear();
+            State.TurnOrder.AddRange(RankByRoll(Enumerable.Range(0, State.Seats.Count).ToList()));
+            AppendLog("Starting order: " + string.Join(", ", State.TurnOrder.Select(s => State.Seats[s].Name)) + ".");
+            foreach (var line in State.OrderRolls)
+                AppendLog(FormatOrderRoll(line));
+        }
+
+        public string FormatOrderRoll(string line) =>
+            string.Join(", ", line.Split(',').Select(part =>
+            {
+                var bits = part.Trim().Split(':');
+                int seat = int.Parse(bits[0]);
+                return $"{State.Seats[seat].Name} rolled {bits[1]}";
+            }));
+
+        private List<int> RankByRoll(List<int> seats)
+        {
+            if (seats.Count <= 1)
+                return seats;
+            var rolls = seats.Select(seat => (seat, roll: State.Rng.RollDie())).ToList();
+            State.OrderRolls.Add(string.Join(", ", rolls.Select(r => $"{r.seat}:{r.roll}")));
+            var ranked = new List<int>();
+            foreach (var group in rolls.GroupBy(r => r.roll).OrderByDescending(g => g.Key))
+            {
+                var tied = group.Select(r => r.seat).ToList();
+                ranked.AddRange(tied.Count == 1 ? tied : RankByRoll(tied));
+            }
+
+            return ranked;
+        }
+
         public const int ChoiceScout = 1;
         public const int ChoiceTithe = 2;
 

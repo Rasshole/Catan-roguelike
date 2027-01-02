@@ -54,11 +54,15 @@ namespace CatanRoguelike.Tests
                 Assert.IsTrue(guest.LatestView.HasNoHiddenLeaks(host.Runtime.Match.State, out leak), leak);
 
                 // Drive the host's first civ pick from the view, then let the AI seat act.
-                var offer = host.LatestView.Viewer.CivOffer;
+                PumpBoth(host, guest, 40);
+                int pickSeat = host.Runtime.Match.State.ActingSeat;
+                Assert.Less(pickSeat, 2, "an AI pick should already have been resolved");
+                CatanRoguelike.Core.Net.INetSession picker = pickSeat == 0 ? host : guest;
+                var offer = picker.LatestView.Seats[pickSeat].CivOffer;
                 Assert.Greater(offer.Count, 0);
-                host.SendCommand(MatchCommand.PickCiv(0, offer[0]));
+                picker.SendCommand(MatchCommand.PickCiv(pickSeat, offer[0]));
                 PumpBoth(host, guest, 20);
-                Assert.AreNotEqual(host.LatestView.Seats[0].Civilization, CatanRoguelike.Core.Civilizations.CivilizationId.None);
+                Assert.AreNotEqual(picker.LatestView.Seats[pickSeat].Civilization, CatanRoguelike.Core.Civilizations.CivilizationId.None);
                 Assert.IsFalse(guest.LatestView.CivsRevealed);
                 Assert.AreEqual(CatanRoguelike.Core.Civilizations.CivilizationId.None,
                     guest.LatestView.Seats[0].Civilization, "Freja must not see Rasmus' civ until everyone has picked");

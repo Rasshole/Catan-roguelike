@@ -218,6 +218,10 @@ namespace CatanRoguelike.Core.Match
         /// <summary>Index into <see cref="SetupOrder"/> during setup.</summary>
         public int SetupStep { get; set; }
         public List<int> SetupOrder { get; } = new();
+        /// <summary>Play order from the opening die rolls. Highest roll goes first.</summary>
+        public List<int> TurnOrder { get; } = new();
+        /// <summary>Opening rolls shown to the table, including tie-break rerolls.</summary>
+        public List<string> OrderRolls { get; } = new();
         public Vertex? LastSetupSettlement { get; set; }
 
         /// <summary>Completed full rounds of normal turns (0 during setup and the first round).</summary>
@@ -347,6 +351,7 @@ namespace CatanRoguelike.Core.Match
         public ulong ComputeHash()
         {
             var sb = new StringBuilder();
+            sb.Append(string.Join(",", TurnOrder)).Append('|').Append(string.Join("/", OrderRolls)).Append('|');
             sb.Append(Phase).Append('|').Append(CurrentSeat).Append('|').Append(SetupStep).Append('|')
                 .Append(BlackMarketRound).Append('|').Append(PickStep).Append('|')
                 .Append(Round).Append('|').Append(TurnNumber).Append('|').Append(LastRoll).Append('|')

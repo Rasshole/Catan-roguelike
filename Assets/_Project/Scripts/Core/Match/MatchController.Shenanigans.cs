@@ -773,10 +773,9 @@ namespace CatanRoguelike.Core.Match
             State.BlackMarketRound = State.Round;
             State.BlackMarketVisits++;
             State.PickOrder.Clear();
-            for (int i = 0; i < State.Seats.Count; i++)
-                State.PickOrder.Add(i);
+            State.PickOrder.AddRange(State.TurnOrder.Count > 0 ? State.TurnOrder : Enumerable.Range(0, State.Seats.Count));
             State.PickStep = 0;
-            State.CurrentSeat = 0;
+            State.CurrentSeat = FirstSeat();
             State.BlackMarketDeal = RollBlackMarketDeal();
             State.BlackMarketDevBought.Clear();
             State.Phase = MatchPhase.BlackMarket;
@@ -828,7 +827,7 @@ namespace CatanRoguelike.Core.Match
             {
                 State.PickOrder.Clear();
                 State.PickStep = 0;
-                State.CurrentSeat = 0;
+                State.CurrentSeat = FirstSeat();
                 State.Phase = MatchPhase.Roll;
                 AppendLog($"The Black Market closes. {State.Current.Name} rolls.");
             }

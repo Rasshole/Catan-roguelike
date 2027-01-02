@@ -35,6 +35,10 @@ namespace CatanRoguelike.Core.Net
             state.SetupStep = view.SetupStep;
             state.SetupOrder.Clear();
             state.SetupOrder.AddRange(view.SetupOrder ?? new List<int>());
+            state.TurnOrder.Clear();
+            state.TurnOrder.AddRange(view.TurnOrder ?? new List<int>());
+            state.OrderRolls.Clear();
+            state.OrderRolls.AddRange(view.OrderRolls ?? new List<string>());
             state.Round = view.Round;
             state.TurnNumber = view.TurnNumber;
             state.LastRoll = view.LastRoll;

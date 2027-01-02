@@ -17,7 +17,13 @@ namespace CatanRoguelike.Tests
             Assert.AreEqual(MatchPhase.CivPick, session.State.Phase);
             Assert.AreEqual(TurnClock.LeaderPickSeconds, session.Clock.Remaining, 0.01f);
 
-            session.Tick(30f);
+            int clockGuard = 0;
+            while (session.Clock.Remaining > TurnClock.LeaderPickSeconds - 30f && clockGuard++ < 20)
+            {
+                if (session.PassScreenPending)
+                    session.ConfirmPass();
+                session.Tick(30f);
+            }
             Assert.AreEqual(TurnClock.LeaderPickSeconds - 30f, session.Clock.Remaining, 0.01f);
 
             while (session.State.Phase == MatchPhase.CivPick)

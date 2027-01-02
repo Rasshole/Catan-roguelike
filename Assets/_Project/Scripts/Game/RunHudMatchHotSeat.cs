@@ -435,8 +435,11 @@ namespace CatanRoguelike.Game
             bool setup = state.Phase == MatchPhase.SetupSettlement || state.Phase == MatchPhase.SetupRoad;
             string round = state.Phase == MatchPhase.TraitPick ? "ROUND 3 · TRAITS" : state.IsPicking ? "PICKS" : setup ? "SETUP" : $"ROUND {state.Round + 1}";
             var ink = ColonistUiKit.TextOn(UiKitPiece.Badge);
+            string order = state.OrderRolls.Count > 0 && (setup || state.IsPicking)
+                ? "  ·  " + string.Join(" | ", state.OrderRolls.Select(line => _hotSeat.Match.FormatOrderRoll(line)))
+                : "";
             var top = RunHudUiFactory.CreateText(banner.rectTransform, "Title",
-                $"{(_hotSeat.IsOnline ? "ONLINE" : "PASS & PLAY")}  ·  {round}  ·  {state.Current.Name}: {phase}", 22, TextAnchor.MiddleCenter, ink,
+                $"{(_hotSeat.IsOnline ? "ONLINE" : "PASS & PLAY")}  ·  {round}  ·  {state.Current.Name}: {phase}{order}", 22, TextAnchor.MiddleCenter, ink,
                 FontStyle.Bold);
             SetRect(top.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -24f), new Vector2(960f, 30f));
             string last = !string.IsNullOrEmpty(_hotSeat.LastMessage) ? _hotSeat.LastMessage

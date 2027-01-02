@@ -56,7 +56,7 @@ namespace CatanRoguelike.Tests
             for (int seed = 1; seed <= 12; seed++)
             {
                 var match = AtMain(seed, shenanigans: false);
-                int last = match.State.Seats.Count - 1;
+                int last = match.State.TurnOrder[match.State.TurnOrder.Count - 1];
                 int guard = 0;
                 while (!(match.State.Phase == MatchPhase.Main && match.State.CurrentSeat == last) && guard++ < 5000)
                     Assert.IsTrue(match.Apply(MatchAi.ChooseCommand(match)).Ok);
@@ -93,11 +93,13 @@ namespace CatanRoguelike.Tests
         {
             var match = AtMain(70 + held);
             match.State.Seats[0].Sabotage.Add(MatchSabotageKind.SpoiledGrain);
-            Assert.IsTrue(match.Apply(MatchCommand.Sabotage(0, MatchSabotageKind.SpoiledGrain, 1)).Ok);
+            int target = match.NextSeat(0);
+            match.State.Seats[0].Sabotage.Add(MatchSabotageKind.SpoiledGrain);
+            Assert.IsTrue(match.Apply(MatchCommand.Sabotage(0, MatchSabotageKind.SpoiledGrain, target)).Ok);
             match.State.ActiveTrade = null;
             Assert.IsTrue(match.Apply(MatchCommand.Simple(MatchCommandType.EndTurn, 0)).Ok);
-            match.State.Seats[1].Hand = new ResourceBundle { Wheat = held };
-            Assert.IsTrue(match.Apply(MatchCommand.Simple(MatchCommandType.RollDice, 1)).Ok);
+            match.State.Seats[target].Hand = new ResourceBundle { Wheat = held };
+            Assert.IsTrue(match.Apply(MatchCommand.Simple(MatchCommandType.RollDice, target)).Ok);
             Assert.That(match.State.Log, Has.Some.Contains(lost > 0 ? $"loses {lost} Grain" : "has no Grain to lose"));
         }
 

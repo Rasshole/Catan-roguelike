@@ -21,7 +21,7 @@ namespace CatanRoguelike.Tests
 
         private static void Night(MatchController match, EventId ev)
         {
-            int last = match.State.Seats.Count - 1;
+            int last = match.State.TurnOrder[match.State.TurnOrder.Count - 1];
             int guard = 0;
             while (!(match.State.Phase == MatchPhase.Main && match.State.CurrentSeat == last) && guard++ < 8000)
                 Assert.IsTrue(match.Apply(MatchAi.ChooseCommand(match)).Ok);

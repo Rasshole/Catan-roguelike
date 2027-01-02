@@ -64,8 +64,7 @@ namespace CatanRoguelike.Core.Match
             State.EventDeck.AddRange(Shuffled(EventPool()));
             State.EventDeckNatural = State.EventDeck.Count;
             State.PickOrder.Clear();
-            for (int i = 0; i < State.Seats.Count; i++)
-                State.PickOrder.Add(i);
+            State.PickOrder.AddRange(State.TurnOrder);
             State.PickStep = 0;
             State.Phase = MatchPhase.CivPick;
             State.CurrentSeat = State.PickOrder[0];
@@ -194,8 +193,8 @@ namespace CatanRoguelike.Core.Match
         {
             // Reverse placement order: the last seat of the first placement round picks first (compensation).
             State.PickOrder.Clear();
-            for (int i = State.Seats.Count - 1; i >= 0; i--)
-                State.PickOrder.Add(i);
+            for (int i = State.TurnOrder.Count - 1; i >= 0; i--)
+                State.PickOrder.Add(State.TurnOrder[i]);
             State.PickStep = 0;
             State.Phase = MatchPhase.QuestPick;
             State.CurrentSeat = State.PickOrder[0];
@@ -248,14 +247,14 @@ namespace CatanRoguelike.Core.Match
             State.PickStep++;
             if (State.PickStep >= State.PickOrder.Count)
             {
-                State.CurrentSeat = 0;
+                State.CurrentSeat = FirstSeat();
                 State.TurnNumber = 1;
                 State.Phase = MatchPhase.Roll;
                 AppendLog($"Quests chosen. {State.Current.Name} rolls first.");
                 BeginSeatTurn();
                 // v142 seat-edge compensation: the sims show the first seat losing ~3 points of win rate (it gets the
                 // last pick of the setup snake's second round), so it takes 1 card of its scarcest resource.
-                var first = State.Seats[0];
+                var first = State.Seats[FirstSeat()];
                 var bonus = LeastHeld(first.Hand);
                 Give(first, bonus, 1);
                 AppendLog($"{first.Name} takes 1 {bonus} for going first.");
@@ -274,8 +273,7 @@ namespace CatanRoguelike.Core.Match
         private void BeginTraitPick()
         {
             State.PickOrder.Clear();
-            for (int i = 0; i < State.Seats.Count; i++)
-                State.PickOrder.Add(i);
+            State.PickOrder.AddRange(State.TurnOrder);
             State.PickStep = 0;
             State.Phase = MatchPhase.TraitPick;
             State.CurrentSeat = State.PickOrder[0];
@@ -330,7 +328,7 @@ namespace CatanRoguelike.Core.Match
             State.PickStep++;
             if (State.PickStep >= State.PickOrder.Count)
             {
-                State.CurrentSeat = 0;
+                State.CurrentSeat = FirstSeat();
                 State.Phase = MatchPhase.Roll;
                 AppendLog($"Traits chosen. {State.Current.Name} rolls.");
                 TransformJokers(State.Current);

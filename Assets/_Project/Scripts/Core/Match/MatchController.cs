@@ -110,9 +110,10 @@ namespace CatanRoguelike.Core.Match
                 (State.DevDeck[i], State.DevDeck[j]) = (State.DevDeck[j], State.DevDeck[i]);
             }
 
-            // Snake setup order 0..N-1, N-1..0.
-            for (int i = 0; i < config.SeatCount; i++) State.SetupOrder.Add(i);
-            for (int i = config.SeatCount - 1; i >= 0; i--) State.SetupOrder.Add(i);
+            RollStartingOrder();
+            // Snake setup follows the rolled order, then back again.
+            for (int i = 0; i < State.TurnOrder.Count; i++) State.SetupOrder.Add(State.TurnOrder[i]);
+            for (int i = State.TurnOrder.Count - 1; i >= 0; i--) State.SetupOrder.Add(State.TurnOrder[i]);
             State.Phase = MatchPhase.SetupSettlement;
             State.CurrentSeat = State.SetupOrder[0];
             if (config.PartyRules)
@@ -629,7 +630,7 @@ namespace CatanRoguelike.Core.Match
             }
             else if (State.SetupStep >= State.SetupOrder.Count)
             {
-                State.CurrentSeat = 0;
+                State.CurrentSeat = FirstSeat();
                 State.TurnNumber = 1;
                 State.Phase = MatchPhase.Roll;
                 AppendLog($"Setup complete. {State.Current.Name} rolls first.");
@@ -1483,13 +1484,13 @@ namespace CatanRoguelike.Core.Match
             if (State.ActiveTrade != null)
                 AppendLog($"{State.Seats[State.ActiveTrade.From].Name}'s trade offer lapsed.");
             State.ActiveTrade = null;
-            State.CurrentSeat = (State.CurrentSeat + 1) % State.Seats.Count;
+            State.CurrentSeat = NextSeat(State.CurrentSeat);
             State.TurnNumber++;
             ExpireTimedEffects();
             // v141: the night (event draw) may open a ballot or auction, which then hands over to the roll.
             State.Phase = MatchPhase.Roll;
             BeginSeatTurn();
-            if (State.CurrentSeat == 0)
+            if (State.CurrentSeat == FirstSeat())
             {
                 State.Round++;
                 if (State.Round % TurnClock.RoundsPerNewCharge == 0)

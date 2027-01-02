@@ -30,6 +30,8 @@ namespace CatanRoguelike.Core.Net
         public int ActingSeat { get; set; }
         public int SetupStep { get; set; }
         public List<int> SetupOrder { get; set; } = new();
+        public List<int> TurnOrder { get; set; } = new();
+        public List<string> OrderRolls { get; set; } = new();
         public int Round { get; set; }
         public int TurnNumber { get; set; }
         public int LastRoll { get; set; }
@@ -155,6 +157,8 @@ namespace CatanRoguelike.Core.Net
                 ActingSeat = state.ActingSeat,
                 SetupStep = state.SetupStep,
                 SetupOrder = new List<int>(state.SetupOrder),
+                TurnOrder = new List<int>(state.TurnOrder),
+                OrderRolls = new List<string>(state.OrderRolls),
                 Round = state.Round,
                 TurnNumber = state.TurnNumber,
                 LastRoll = state.LastRoll,

@@ -75,14 +75,16 @@ namespace CatanRoguelike.Tests
             var match = new MatchController(Party(3, 7));
             Assert.AreEqual(MatchPhase.CivPick, match.State.Phase);
             var first = MatchAi.ChooseCommand(match);
+            int picker = first.Seat;
             Assert.IsTrue(match.Apply(first).Ok);
-            var view0 = MatchView.ForSeat(match.State, 0);
-            var view1 = MatchView.ForSeat(match.State, 1);
+            int other = match.State.ActingSeat;
+            var view0 = MatchView.ForSeat(match.State, picker);
+            var view1 = MatchView.ForSeat(match.State, other);
             Assert.IsFalse(view0.CivsRevealed);
-            Assert.AreEqual(first.Pick, (int)view0.Seats[0].Civilization);
-            Assert.AreEqual(CivilizationId.None, view1.Seats[0].Civilization);
-            Assert.AreEqual(0, view0.Seats[1].CivOffer.Count);
-            Assert.Greater(view1.Seats[1].CivOffer.Count, 0);
+            Assert.AreEqual(first.Pick, (int)view0.Seats[picker].Civilization);
+            Assert.AreEqual(CivilizationId.None, view1.Seats[picker].Civilization);
+            Assert.AreEqual(0, view0.Seats[other].CivOffer.Count);
+            Assert.Greater(view1.Seats[other].CivOffer.Count, 0);
             Assert.IsTrue(view0.HasNoHiddenLeaks(match.State, out string leak), leak);
             Assert.IsTrue(view1.HasNoHiddenLeaks(match.State, out leak), leak);
         }

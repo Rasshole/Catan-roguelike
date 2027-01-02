@@ -1,6 +1,8 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using CatanRoguelike.Core;
+using CatanRoguelike.Core.Civilizations;
 using CatanRoguelike.Core.Events;
 using CatanRoguelike.Core.Hex;
 using CatanRoguelike.Core.Map;
@@ -41,7 +43,7 @@ namespace CatanRoguelike.Tests
         /// <summary>From the last seat's Main phase: end the turn so the night flips <paramref name="ev"/>.</summary>
         private static void NightWith(MatchController match, EventId ev)
         {
-            int last = match.State.Seats.Count - 1;
+            int last = match.State.TurnOrder[match.State.TurnOrder.Count - 1];
             StepTo(match, () => match.State.Phase == MatchPhase.Main && match.State.CurrentSeat == last);
             match.State.ActiveTrade = null;
             match.State.EventDeck.Add(ev);
@@ -367,22 +369,23 @@ namespace CatanRoguelike.Tests
         public void SpoiledGrain_FaceDown_TriggersAtTheTargetsDawn_RevealsTheAuthor()
         {
             var match = WithCard(1452, MatchSabotageKind.SpoiledGrain);
-            Assert.IsTrue(match.Apply(MatchCommand.Sabotage(0, MatchSabotageKind.SpoiledGrain, 1)).Ok);
+            int grainTarget = match.NextSeat(0);
+            Assert.IsTrue(match.Apply(MatchCommand.Sabotage(0, MatchSabotageKind.SpoiledGrain, grainTarget)).Ok);
             Assert.IsEmpty(match.State.Seats[0].Sabotage);
-            Assert.AreEqual(1, match.PendingSabotageOn(1).Target);
+            Assert.AreEqual(grainTarget, match.PendingSabotageOn(grainTarget).Target);
             Assert.That(match.State.Log.Last(), Does.Not.Contain(match.State.Seats[0].Name), "played face-down");
             Assert.IsNull(match.State.LastSabotageReveal);
-            Assert.IsFalse(match.Apply(MatchCommand.Sabotage(0, MatchSabotageKind.SpoiledGrain, 1)).Ok);
+            Assert.IsFalse(match.Apply(MatchCommand.Sabotage(0, MatchSabotageKind.SpoiledGrain, grainTarget)).Ok);
 
             match.State.ActiveTrade = null;
             Assert.IsTrue(match.Apply(MatchCommand.Simple(MatchCommandType.EndTurn, 0)).Ok);
-            match.State.Seats[1].Hand = Cards(wheat: 2);
-            Assert.IsTrue(match.Apply(MatchCommand.Simple(MatchCommandType.RollDice, 1)).Ok);
+            match.State.Seats[grainTarget].Hand = Cards(wheat: 2);
+            Assert.IsTrue(match.Apply(MatchCommand.Simple(MatchCommandType.RollDice, grainTarget)).Ok);
             Assert.That(match.State.Log, Has.Some.Contains("loses 2 Grain"));
             var reveal = match.State.LastSabotageReveal;
             Assert.AreEqual(MatchSabotageKind.SpoiledGrain, reveal.Kind);
             Assert.AreEqual(0, reveal.Author);
-            Assert.AreEqual(1, reveal.Target);
+            Assert.AreEqual(grainTarget, reveal.Target);
             Assert.IsNull(match.PendingSabotageOn(1));
             Assert.That(match.State.Log, Has.Some.Contains("Spoiled Grain by " + match.State.Seats[0].Name));
         }
@@ -392,14 +395,15 @@ namespace CatanRoguelike.Tests
         {
             var match = WithCard(1453, MatchSabotageKind.SpoiledGrain);
             match.State.Seats[0].Sabotage.Add(MatchSabotageKind.Blight);
-            Assert.IsTrue(match.Apply(MatchCommand.Sabotage(0, MatchSabotageKind.SpoiledGrain, 1)).Ok);
+            int guessTarget = match.NextSeat(0);
+            Assert.IsTrue(match.Apply(MatchCommand.Sabotage(0, MatchSabotageKind.SpoiledGrain, guessTarget)).Ok);
             match.State.ActiveTrade = null;
             Assert.IsTrue(match.Apply(MatchCommand.Simple(MatchCommandType.EndTurn, 0)).Ok);
-            match.State.Seats[1].Hand = Cards(wood: 2, wheat: 1);
-            Assert.IsFalse(match.CanGuessSaboteur(1), "naming the saboteur is gone");
-            Assert.IsFalse(match.Apply(MatchCommand.Guess(1, 0, Cards(wood: 1))).Ok);
-            Assert.IsNotNull(match.PendingSabotageOn(1));
-            Assert.IsTrue(match.Apply(MatchCommand.Simple(MatchCommandType.RollDice, 1)).Ok);
+            match.State.Seats[guessTarget].Hand = Cards(wood: 2, wheat: 1);
+            Assert.IsFalse(match.CanGuessSaboteur(guessTarget), "naming the saboteur is gone");
+            Assert.IsFalse(match.Apply(MatchCommand.Guess(guessTarget, 0, Cards(wood: 1))).Ok);
+            Assert.IsNotNull(match.PendingSabotageOn(guessTarget));
+            Assert.IsTrue(match.Apply(MatchCommand.Simple(MatchCommandType.RollDice, guessTarget)).Ok);
             Assert.AreEqual(0, match.State.LastSabotageReveal.Author, "it still triggers with its author at dawn");
         }
 
@@ -407,14 +411,15 @@ namespace CatanRoguelike.Tests
         public void Blight_OnlyOnTheTargetsTiles_RevealedAtDawn()
         {
             var match = WithCard(1455, MatchSabotageKind.Blight);
-            var theirs = match.BlightTiles(1).ToList();
+            int blightTarget = match.NextSeat(0);
+            var theirs = match.BlightTiles(blightTarget).ToList();
             var notTheirs = match.State.Board.Tiles.Values
                 .First(t => !t.IsDesert && t.NumberToken.HasValue && !theirs.Contains(t.Coord)).Coord;
-            Assert.IsFalse(match.Apply(MatchCommand.Sabotage(0, MatchSabotageKind.Blight, 1, notTheirs)).Ok);
-            Assert.IsTrue(match.Apply(MatchCommand.Sabotage(0, MatchSabotageKind.Blight, 1, theirs[0])).Ok);
+            Assert.IsFalse(match.Apply(MatchCommand.Sabotage(0, MatchSabotageKind.Blight, blightTarget, notTheirs)).Ok);
+            Assert.IsTrue(match.Apply(MatchCommand.Sabotage(0, MatchSabotageKind.Blight, blightTarget, theirs[0])).Ok);
             match.State.ActiveTrade = null;
             Assert.IsTrue(match.Apply(MatchCommand.Simple(MatchCommandType.EndTurn, 0)).Ok);
-            Assert.IsTrue(match.Apply(MatchCommand.Simple(MatchCommandType.RollDice, 1)).Ok);
+            Assert.IsTrue(match.Apply(MatchCommand.Simple(MatchCommandType.RollDice, blightTarget)).Ok);
             Assert.AreEqual(MatchSabotageKind.Blight, match.State.LastSabotageReveal.Kind);
             Assert.IsNotNull(match.State.ActiveBlight, "the blight lasts a full round");
             Assert.That(match.State.Log, Has.Some.Contains("Blight:"));
@@ -429,26 +434,27 @@ namespace CatanRoguelike.Tests
                 var match = WithCard(seed, MatchSabotageKind.Blight);
                 var probe = MatchController.Replay(match.State.Config, match.CommandLog);
                 probe.State.ActiveTrade = null;
+                int blightTarget = match.NextSeat(0);
                 Assert.IsTrue(probe.Apply(MatchCommand.Simple(MatchCommandType.EndTurn, 0)).Ok);
                 if (probe.State.Phase != MatchPhase.Roll)
                     continue;
-                Assert.IsTrue(probe.Apply(MatchCommand.Simple(MatchCommandType.RollDice, 1)).Ok);
+                Assert.IsTrue(probe.Apply(MatchCommand.Simple(MatchCommandType.RollDice, blightTarget)).Ok);
                 int roll = probe.State.LastRoll;
-                var hit = match.BlightTiles(1).Where(h => match.State.Board.Tiles[h].NumberToken == roll
+                var hit = match.BlightTiles(blightTarget).Where(h => match.State.Board.Tiles[h].NumberToken == roll
                                                          && match.State.Board.RobberTile != h).ToList();
                 if (roll == 7 || hit.Count == 0)
                     continue;
                 // Only blight when the target's whole take of that roll comes from this one hex.
                 var hex = hit[0];
-                Assert.IsTrue(match.Apply(MatchCommand.Sabotage(0, MatchSabotageKind.Blight, 1, hex)).Ok);
+                Assert.IsTrue(match.Apply(MatchCommand.Sabotage(0, MatchSabotageKind.Blight, blightTarget, hex)).Ok);
                 match.State.ActiveTrade = null;
                 Assert.IsTrue(match.Apply(MatchCommand.Simple(MatchCommandType.EndTurn, 0)).Ok);
-                var before = match.State.Seats[1].Hand;
+                var before = match.State.Seats[blightTarget].Hand;
                 var res = match.State.Board.Tiles[hex].Resource;
-                var probeGain = probe.State.Seats[1].Hand[res] - before[res];
-                Assert.IsTrue(match.Apply(MatchCommand.Simple(MatchCommandType.RollDice, 1)).Ok);
+                var probeGain = probe.State.Seats[blightTarget].Hand[res] - before[res];
+                Assert.IsTrue(match.Apply(MatchCommand.Simple(MatchCommandType.RollDice, blightTarget)).Ok);
                 Assert.AreEqual(roll, match.State.LastRoll);
-                int gain = match.State.Seats[1].Hand[res] - before[res];
+                int gain = match.State.Seats[blightTarget].Hand[res] - before[res];
                 Assert.Less(gain, probeGain, $"seed {seed}: the blighted hex paid nothing to the target");
                 return;
             }
@@ -477,9 +483,11 @@ namespace CatanRoguelike.Tests
         public void Chaos_RobberJumps_EveryonePassesOneCardLeft()
         {
             var match = AtMain(4, 1481);
-            int last = 3;
+            int last = match.State.TurnOrder[match.State.TurnOrder.Count - 1];
             StepTo(match, () => match.State.Phase == MatchPhase.Main && match.State.CurrentSeat == last);
             match.State.ActiveTrade = null;
+            foreach (var seat in match.State.Seats)
+                seat.Civilization = CivilizationId.None;
             match.State.Seats[0].Hand = Cards(wood: 2);
             match.State.Seats[1].Hand = Cards(brick: 1);
             match.State.Seats[2].Hand = ResourceBundle.Zero;
@@ -488,8 +496,11 @@ namespace CatanRoguelike.Tests
             match.State.EventDeck.Add(EventId.Chaos);
             Assert.IsTrue(match.Apply(MatchCommand.Simple(MatchCommandType.EndTurn, last)).Ok);
             Assert.AreNotEqual(robber, match.State.Board.RobberTile);
+            Assert.AreEqual(EventId.Chaos, match.State.ActiveEvent);
             Assert.AreEqual(Cards(wood: 1, stone: 1), match.State.Seats[0].Hand);
             Assert.AreEqual(Cards(wood: 1), match.State.Seats[1].Hand);
+            Assert.AreEqual(Cards(brick: 1), match.State.Seats[2].Hand);
+            Assert.AreEqual(ResourceBundle.Zero, match.State.Seats[3].Hand);
             Assert.AreEqual(Cards(brick: 1), match.State.Seats[2].Hand);
             Assert.AreEqual(ResourceBundle.Zero, match.State.Seats[3].Hand);
         }

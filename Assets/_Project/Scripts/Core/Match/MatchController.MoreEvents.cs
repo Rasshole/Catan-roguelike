@@ -478,13 +478,13 @@ namespace CatanRoguelike.Core.Match
             {
                 State.PendingRoundEvent = false;
                 State.Phase = MatchPhase.Roll;
-                State.CurrentSeat = 0;
+                State.CurrentSeat = FirstSeat();
                 if (EventsOn)
                     DrawEvent();
                 return MatchCommandResult.Accepted;
             }
             State.Phase = MatchPhase.Roll;
-            State.CurrentSeat = 0;
+            State.CurrentSeat = FirstSeat();
             return MatchCommandResult.Accepted;
         }
     }
