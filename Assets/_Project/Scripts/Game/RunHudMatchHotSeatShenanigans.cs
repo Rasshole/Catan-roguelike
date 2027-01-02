@@ -29,6 +29,7 @@ namespace CatanRoguelike.Game
         private ResourceBundle _hsBountyReward;
         private MatchSabotageKind _hsSabotageKind;
         private int _hsSabotageSpot = -1;
+        private ResourceType? _hsTaxPick;
         private ResourceBundle _hsBid;
         private int _hsBidSeat = -1;
         private int _hsBallotSeen = -1;
@@ -102,6 +103,8 @@ namespace CatanRoguelike.Game
                 BuildBidCard(state);
             else if (state.Phase == MatchPhase.BlackMarket)
                 BuildBlackMarket(state);
+            else if (state.Phase == MatchPhase.EventChoice || state.Phase == MatchPhase.SabotageChoice)
+                BuildChoicePanel(state);
             else if (HsSchemeOnTable)
                 BuildSchemePanel(state);
         }
@@ -517,6 +520,43 @@ namespace CatanRoguelike.Game
                 }, 20);
         }
 
+        private void BuildChoicePanel(MatchState state)
+        {
+            int seat = state.ActingSeat;
+            var panel = CreateImage(_hotSeatRoot, "ChoicePanel", null);
+            panel.preserveAspect = false;
+            ColonistUiKit.Apply(panel, UiKitPiece.FrameMedium);
+            SetRect(panel.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(640f, 280f));
+            StartCoroutine(SimpleTweens.ScalePop(panel.rectTransform, 0.28f, 1.06f));
+            string title = state.Phase == MatchPhase.EventChoice ? "SHARED GIFT"
+                : state.ChoiceKind == MatchSabotageKind.Toll ? "TOLL"
+                : "SPY";
+            string body = state.Phase == MatchPhase.EventChoice
+                ? $"{state.Seats[seat].Name}, take 1 resource from the bank."
+                : state.ChoiceKind == MatchSabotageKind.Toll
+                    ? "Pay 1 Wood or 1 Brick."
+                    : "Take 1 card from the hand you spied.";
+            HsText(panel.rectTransform, "Title", title, 22, new Vector2(0.5f, 1f), new Vector2(0f, -36f), new Vector2(560f, 28f),
+                ColonistUiKit.InkGold, FontStyle.Bold);
+            HsText(panel.rectTransform, "Body", body, 16, new Vector2(0.5f, 1f), new Vector2(0f, -72f), new Vector2(560f, 24f),
+                ColonistUiKit.Ink, FontStyle.Normal);
+            var options = MatchController.AllResources.Where(r =>
+                state.Phase == MatchPhase.EventChoice
+                || (state.ChoiceKind == MatchSabotageKind.Toll && (r == ResourceType.Wood || r == ResourceType.Brick)
+                    && state.Seats[seat].Hand[r] > 0)
+                || (state.ChoiceKind == MatchSabotageKind.Spy && state.SpyTarget >= 0 && state.Seats[state.SpyTarget].Hand[r] > 0)
+            ).ToList();
+            for (int i = 0; i < options.Count; i++)
+            {
+                var resource = options[i];
+                HsButton(panel.rectTransform, "Choice_" + resource, resource.ToString(), new Vector2(0.5f, 0f),
+                    new Vector2(-200f + i * 100f, 70f), new Vector2(90f, 48f), true, true, () =>
+                    {
+                        _hotSeat.Apply(MatchCommand.PickResource(seat, resource));
+                    }, 16);
+            }
+        }
+
         private void BuildSabotageTab(RectTransform card, MatchState state, int seat)
         {
             var match = _hotSeat.Match;
@@ -555,7 +595,7 @@ namespace CatanRoguelike.Game
             }
 
             var kind = _hsSabotageKind;
-            bool faceDown = kind != MatchSabotageKind.WashedOutRoad;
+            bool faceDown = kind == MatchSabotageKind.SpoiledGrain;
             var targets = Enumerable.Range(0, state.Seats.Count).Where(i => i != seat).ToList();
             if (_hsSchemeTarget >= 0 && !targets.Contains(_hsSchemeTarget))
                 _hsSchemeTarget = -1;
@@ -593,12 +633,16 @@ namespace CatanRoguelike.Game
                 hexes = match.BlightTiles(target).ToList();
             if (target >= 0 && kind == MatchSabotageKind.WashedOutRoad)
                 roads = match.WashableRoads(target).ToList();
-            int spots = hexes?.Count ?? roads?.Count ?? 0;
+            List<CatanRoguelike.Core.Hex.HexMath.Vertex> cities = null;
+            if (target >= 0 && kind == MatchSabotageKind.BlockedCity)
+                cities = match.TargetCities(target).ToList();
+            int spots = hexes?.Count ?? roads?.Count ?? cities?.Count ?? 0;
             if (_hsSabotageSpot >= spots)
                 _hsSabotageSpot = -1;
             if (spots > 0)
             {
-                HsText(card, "SpotHead", kind == MatchSabotageKind.Blight ? "WHICH HEX" : "WHICH ROAD", 15,
+                HsText(card, "SpotHead", kind == MatchSabotageKind.Blight ? "WHICH HEX"
+                    : kind == MatchSabotageKind.BlockedCity ? "WHICH CITY" : "WHICH ROAD", 15,
                     new Vector2(0f, 1f), new Vector2(tx + (right - tx) / 2f, -322f), new Vector2(right - tx, 20f),
                     ColonistUiKit.InkMuted, FontStyle.Bold);
                 int shown = Mathf.Min(spots, 6);
@@ -610,30 +654,52 @@ namespace CatanRoguelike.Game
                     var spot = HsButton(card, "Spot_" + i, "", new Vector2(0f, 1f),
                         new Vector2(tx + bw / 2f + (i % 2) * (bw + 10f), -360f - (i / 2) * 50f), new Vector2(bw, 42f), true,
                         _hsSabotageSpot == i, () => _hsSabotageSpot = idx, 15);
-                    var spotHexes = hexes != null ? new List<HexCoord> { hexes[i] } : RoadHexes(state, roads[i]);
-                    BuildSpotFace((RectTransform)spot.transform, state, spotHexes, hexes == null);
+                    var spotHexes = hexes != null ? new List<HexCoord> { hexes[i] }
+                        : cities != null ? new List<HexCoord> { cities[i].Hex }
+                        : RoadHexes(state, roads[i]);
+                    BuildSpotFace((RectTransform)spot.transform, state, spotHexes, hexes == null && cities == null);
                     var accessible = spot.GetComponentInChildren<Text>();
                     if (accessible != null)
-                        accessible.name = hexes != null ? TileLabel(state, hexes[i]) : RoadLabel(state, roads[i]);
+                        accessible.name = hexes != null ? TileLabel(state, hexes[i])
+                            : cities != null ? "City" : RoadLabel(state, roads[i]);
                 }
             }
 
-            bool needSpot = kind != MatchSabotageKind.SpoiledGrain;
-            bool ready = target >= 0 && (!needSpot || _hsSabotageSpot >= 0);
-            string playLabel = !ready ? "Pick a target" + (needSpot ? " and a spot" : "")
-                : faceDown ? $"Play face-down on {state.Seats[target].Name}" : $"Wash out {state.Seats[target].Name}'s road";
-            var hint = HsText(card, "PlayHint", faceDown
-                    ? "Face-down: it bites at their next roll, and nobody learns it was you unless they guess."
-                    : "Takes effect at once. The road stays broken until they repair it.", 16,
+            bool needSpot = kind == MatchSabotageKind.Blight || kind == MatchSabotageKind.WashedOutRoad
+                            || kind == MatchSabotageKind.BlockedCity;
+            bool needTax = kind == MatchSabotageKind.Tax;
+            if (needTax)
+            {
+                var taxes = MatchController.AllResources;
+                for (int i = 0; i < taxes.Length; i++)
+                {
+                    var resource = taxes[i];
+                    HsButton(card, "Tax_" + resource, resource.ToString(), new Vector2(0f, 1f),
+                        new Vector2(tx + 50f + i * 78f, -340f), new Vector2(72f, 36f), true,
+                        _hsTaxPick == resource, () => _hsTaxPick = resource, 14);
+                }
+            }
+            bool ready = target >= 0 && (!needSpot || _hsSabotageSpot >= 0) && (!needTax || _hsTaxPick.HasValue);
+            string playLabel = !ready ? "Pick a target" + (needSpot ? " and a spot" : needTax ? " and a resource" : "")
+                : faceDown ? $"Play face-down on {state.Seats[target].Name}" : $"Play on {state.Seats[target].Name}";
+            var hint = HsText(card, "PlayHint", MatchController.SabotageText(kind), 16,
                 new Vector2(0.5f, 0f), new Vector2(0f, 118f), new Vector2(540f, 44f), ColonistUiKit.InkMuted, FontStyle.Italic);
             hint.horizontalOverflow = HorizontalWrapMode.Wrap;
             HsButton(card, "PlaySabotage", playLabel, new Vector2(0.5f, 0f), new Vector2(0f, 60f), new Vector2(380f, 56f), ready,
                 true, () =>
                 {
-                    var command = kind == MatchSabotageKind.WashedOutRoad
-                        ? MatchCommand.SabotageRoad(seat, target, roads[_hsSabotageSpot])
-                        : MatchCommand.Sabotage(seat, kind, target,
+                    MatchCommand command;
+                    if (kind == MatchSabotageKind.WashedOutRoad)
+                        command = MatchCommand.SabotageRoad(seat, target, roads[_hsSabotageSpot]);
+                    else if (kind == MatchSabotageKind.BlockedCity)
+                        command = MatchCommand.SabotageCity(seat, target, cities[_hsSabotageSpot]);
+                    else
+                    {
+                        command = MatchCommand.Sabotage(seat, kind, target,
                             kind == MatchSabotageKind.Blight ? hexes[_hsSabotageSpot] : default);
+                        if (kind == MatchSabotageKind.Tax && _hsTaxPick.HasValue)
+                            command.Receive = _hsTaxPick.Value;
+                    }
                     if (_hotSeat.Apply(command).Ok)
                         OpenScheme(HotSeatScheme.None);
                 }, 19);

@@ -230,6 +230,7 @@ namespace CatanRoguelike.Core.Match
                 MatchCommandType.BuyMarketReroll => BuyMarketReroll(command),
                 MatchCommandType.BuyMarketHandUpgrade => BuyMarketHandUpgrade(command),
                 MatchCommandType.RepairRoad => RepairRoad(command),
+                MatchCommandType.ResolveChoice => ResolveChoice(command),
                 MatchCommandType.BuildShip => BuildShip(command),
                 MatchCommandType.MoveShip => MoveShip(command),
                 MatchCommandType.MovePirate => MovePirate(command),
@@ -388,9 +389,13 @@ namespace CatanRoguelike.Core.Match
                 && s.WoodBankTradesThisTurn == 0 && CountRoads(seat) >= 8)
                 best = Math.Min(best, 2);
             if (State.ActiveEvent == EventId.MarketDay) best = Math.Min(best, 3);
+            if (CalmTradeOpen(seat))
+                best = Math.Min(best, State.CalmTradeRatio);
             const int generic = 3;
             // v142 Harbour Tariff decree: the harbours are closed today.
-            bool closed = State.ActiveDecree == MatchDecreeId.PortsThreeToOne;
+            // Closed Harbour sabotage: that seat cannot use harbours for a full round.
+            bool closed = State.ActiveDecree == MatchDecreeId.PortsThreeToOne
+                          || (State.ClosedHarbourSeat == seat && State.TurnNumber < State.ClosedHarbourUntil);
             foreach (var port in State.Ports)
             {
                 if (closed)
@@ -398,12 +403,21 @@ namespace CatanRoguelike.Core.Match
                 if (!PortAccess.PlayerControlsPort(State.Board, owner, port))
                     continue;
                 if (port.SpecificResource == give)
-                    best = Math.Min(best, 2);
+                    best = Math.Min(best, State.HarboursOpenThree ? 3 : 2);
                 if (port.IsGeneric)
                     best = Math.Min(best, generic);
             }
 
             return best;
+        }
+
+        private bool CalmTradeOpen(int seat) =>
+            State.CalmTradeRatio > 0 && seat >= 0 && seat < State.CalmTradeUsed.Count && !State.CalmTradeUsed[seat];
+
+        private void ConsumeCalmTrade(int seat)
+        {
+            if (CalmTradeOpen(seat))
+                State.CalmTradeUsed[seat] = true;
         }
 
         /// <summary>Bank rate after <paramref name="planned"/> further bank trades this turn (AI planning; does not change state).</summary>
@@ -466,8 +480,16 @@ namespace CatanRoguelike.Core.Match
                 c.Stone = System.Math.Max(0, c.Stone - 1);
             return c;
         }
-        public ResourceBundle DevCardCostFor(int seat) =>
-            MatchCivRules.DevCardCost(State.Seats[seat].Civilization, State.Seats[seat].Trait, State.Seats[seat].LeaderProgress);
+        public ResourceBundle DevCardCostFor(int seat)
+        {
+            var c = MatchCivRules.DevCardCost(State.Seats[seat].Civilization, State.Seats[seat].Trait, State.Seats[seat].LeaderProgress);
+            if (State.DevCostDelta != 0)
+            {
+                int next = c[State.DevCostResource] + State.DevCostDelta;
+                c.Set(State.DevCostResource, System.Math.Max(0, next));
+            }
+            return c;
+        }
 
         private enum LeaderBuild { Road, Settlement, City, DevCard }
 
@@ -611,6 +633,8 @@ namespace CatanRoguelike.Core.Match
                 }
                 State.ResumePhase = MatchPhase.Main;
                 State.Phase = State.PendingDiscards.Count > 0 ? MatchPhase.Discard : MatchPhase.MoveRobber;
+                if (State.Phase == MatchPhase.MoveRobber)
+                    TryAutoWildSeven();
                 if (State.PendingDiscards.Count > 0)
                     AppendLog("Seven! " + string.Join(", ",
                         State.PendingDiscards.Select(kv => $"{State.Seats[kv.Key].Name} discards {kv.Value}")) + ".");
@@ -641,6 +665,8 @@ namespace CatanRoguelike.Core.Match
                     continue;
                 if (State.ActiveEvent == EventId.Famine && tile.Resource == ResourceType.Wheat)
                     continue;
+                if (State.SilentResource.HasValue && tile.Resource == State.SilentResource.Value)
+                    continue;
                 int factor = State.ActiveEvent == EventId.GoldRush && tile.Resource == ResourceType.Stone
                              || State.ActiveEvent == EventId.GoodHarvest && tile.Resource == ResourceType.Wheat ? 2 : 1;
                 for (int corner = 0; corner < 6; corner++)
@@ -664,6 +690,13 @@ namespace CatanRoguelike.Core.Match
                         continue;
                     // v141 Blight: this hex produces nothing for the target on this roll.
                     if (State.ActiveBlight != null && State.ActiveBlight.Target == seat && State.ActiveBlight.Hex == tile.Coord)
+                        continue;
+                    if (State.BlockedCitySeat == seat && State.TurnNumber < State.BlockedCityUntil
+                        && b.type == BuildingType.City
+                        && v.Hex.Q == State.BlockedCityQ && v.Hex.R == State.BlockedCityR && v.CornerIndex == State.BlockedCityCorner)
+                        continue;
+                    if (State.RobberHangover && State.HangoverTile == tile.Coord && State.HangoverRound == State.Round
+                        && State.Rng.Next(2) == 0)
                         continue;
                     if (blocked)
                     {
@@ -694,6 +727,8 @@ namespace CatanRoguelike.Core.Match
             if (State.Config.Fishermen)
                 ProduceFish(roll);
 
+            ApplyEmptyCart(gains);
+
             for (int i = 0; i < gains.Length; i++)
             {
                 if (gains[i].Total == 0) continue;
@@ -721,7 +756,10 @@ namespace CatanRoguelike.Core.Match
             State.PendingDiscards.Remove(c.Seat);
             AppendLog($"{seat.Name} discarded {owed}.");
             if (State.PendingDiscards.Count == 0)
+            {
                 State.Phase = MatchPhase.MoveRobber;
+                TryAutoWildSeven();
+            }
             return MatchCommandResult.Accepted;
         }
 
@@ -1196,6 +1234,8 @@ namespace CatanRoguelike.Core.Match
                 return MatchCommandResult.Rejected("No cities left.");
             if (!_placement.CanUpgradeToCity(State.Board, v, State.Current.Owner))
                 return MatchCommandResult.Rejected("Upgrade one of your settlements.");
+            if (!CanUpgradeCityNow(c.Seat))
+                return MatchCommandResult.Rejected("Build one more settlement before upgrading to a city.");
             if (State.ActiveTrade != null)
                 return MatchCommandResult.Rejected("Close the trade offer first.");
             if (!TryPay(CityCostFor(c.Seat)))
@@ -1221,6 +1261,7 @@ namespace CatanRoguelike.Core.Match
             hand.Add(c.Receive, 1);
             State.Current.Hand = hand;
             State.Current.BankTradesThisTurn++;
+            ConsumeCalmTrade(c.Seat);
             if (c.Give == ResourceType.Sheep)
                 State.Current.WoolBankTradesThisTurn++;
             if (c.Give == ResourceType.Wood)
@@ -1313,6 +1354,7 @@ namespace CatanRoguelike.Core.Match
             hand.Add(get);
             State.Current.Hand = hand;
             State.Current.BankTradesThisTurn += cards;
+            ConsumeCalmTrade(c.Seat);
             State.Current.WoolBankTradesThisTurn += woolCards;
             State.Current.WoodBankTradesThisTurn += woodCards;
             AppendLog($"{State.Current.Name} traded {give.Total} cards with the bank for {get.Total}.");
@@ -1354,6 +1396,7 @@ namespace CatanRoguelike.Core.Match
             State.ActiveTrade = null;
             State.CurrentSeat = (State.CurrentSeat + 1) % State.Seats.Count;
             State.TurnNumber++;
+            ExpireTimedEffects();
             // v141: the night (event draw) may open a ballot or auction, which then hands over to the roll.
             State.Phase = MatchPhase.Roll;
             if (State.CurrentSeat == 0)

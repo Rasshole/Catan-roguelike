@@ -260,7 +260,9 @@ namespace CatanRoguelike.Game
             UpdateHotSeatTimer();
             UpdateHotSeatMotion();
             UpdateRobberPickDim();
+            UpdateSabotagePickPreview();
             ObserveMatchFx();
+            ObserveEventPulse();
         }
 
         private void UpdateRobberPickDim()
@@ -283,6 +285,42 @@ namespace CatanRoguelike.Game
                 tile.SetDimmed(false);
                 tile.PopNumberSlightly();
             }
+        }
+
+        private string _fxEventPulseKey;
+
+        private void UpdateSabotagePickPreview()
+        {
+            var boardView = Object.FindFirstObjectByType<BoardView>();
+            if (boardView == null || _hotSeat == null)
+                return;
+            HexCoord? hex = null;
+            if (_hsScheme == HotSeatScheme.Sabotage && _hsSabotageKind == MatchSabotageKind.Blight
+                && _hsSchemeTarget >= 0 && _hsSabotageSpot >= 0)
+            {
+                var tiles = _hotSeat.Match.BlightTiles(_hsSchemeTarget).ToList();
+                if (_hsSabotageSpot < tiles.Count)
+                    hex = tiles[_hsSabotageSpot];
+            }
+            boardView.SetSabotagePreview(hex);
+        }
+
+        private void ObserveEventPulse()
+        {
+            if (_hotSeat == null)
+                return;
+            var state = _hotSeat.State;
+            string key = state.Round + ":" + state.ActiveEvent + ":" + state.EventsDrawn;
+            if (key == _fxEventPulseKey || state.ActiveEvent == Core.Events.EventId.None)
+                return;
+            _fxEventPulseKey = key;
+            var boardView = Object.FindFirstObjectByType<BoardView>();
+            if (boardView == null)
+                return;
+            var tiles = state.EventPulseTiles != null && state.EventPulseTiles.Count > 0
+                ? state.EventPulseTiles
+                : state.Board.Tiles.Keys.ToList();
+            StartCoroutine(boardView.PlayEventPulse(tiles));
         }
 
         private void HideRunHudForHotSeat()
@@ -389,6 +427,8 @@ namespace CatanRoguelike.Game
                 MatchPhase.Vote => $"secret ballot · {state.Acting.Name} votes",
                 MatchPhase.Auction => $"Night Market · {state.Acting.Name} bids in secret",
                 MatchPhase.BlackMarket => $"Black Market · {state.Acting.Name} may buy",
+                MatchPhase.EventChoice => $"{state.Acting.Name} takes 1 resource",
+                MatchPhase.SabotageChoice => $"{state.Acting.Name} answers a sabotage card",
                 MatchPhase.Main => state.LastRoll > 0 ? $"rolled {state.LastRoll} · build or end turn" : "build or end turn",
                 _ => "game over"
             };

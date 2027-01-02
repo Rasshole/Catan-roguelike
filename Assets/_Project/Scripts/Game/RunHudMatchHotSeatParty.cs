@@ -421,6 +421,8 @@ namespace CatanRoguelike.Game
             if (state.ActiveEvent == Core.Events.EventId.Storm && state.EventTile.HasValue
                 && state.Board.TryGetTile(state.EventTile.Value, out var tile))
                 desc = $"The storm sits on the {ResourceLabel(tile.Resource)} {tile.NumberToken}: it produces nothing this round.";
+            if (state.ActiveEvent == Core.Events.EventId.SilentResource && state.SilentResource.HasValue)
+                desc = $"{state.SilentResource} produces nothing this round.";
             var ballot = state.LastBallot;
             if (state.ActiveEvent == Core.Events.EventId.Decree && state.ActiveDecree != MatchDecreeId.None)
                 desc = $"{MatchController.DecreeName(state.ActiveDecree)}. {MatchController.DecreeText(state.ActiveDecree)}";

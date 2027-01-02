@@ -571,6 +571,8 @@ namespace CatanRoguelike.Game
                 if (_tiles.TryGetValue(kvp.Key, out var view))
                 {
                     view.ShowLakeNumbers = MatchLakeNumbers;
+                    if (view.Data != null && view.Data.Resource != kvp.Value.Resource)
+                        view.RefreshTerrain(kvp.Value);
                     view.Refresh(kvp.Value);
                     view.RefreshNumberToken(kvp.Value);
                 }
@@ -644,6 +646,36 @@ namespace CatanRoguelike.Game
         }
 
         public bool TryGetTileView(HexCoord coord, out HexTileView view) => _tiles.TryGetValue(coord, out view);
+
+        public void SetSabotagePreview(HexCoord? hex)
+        {
+            foreach (var kvp in _tiles)
+            {
+                if (hex.HasValue && kvp.Key.Equals(hex.Value))
+                    kvp.Value.SetSabotagePreview(true);
+                else
+                    kvp.Value.ClearSabotagePreview();
+            }
+        }
+
+        public IEnumerator PlayEventPulse(IReadOnlyList<HexCoord> tiles)
+        {
+            SetHexDimAll(true);
+            if (tiles != null)
+            {
+                foreach (var hex in tiles)
+                {
+                    if (!_tiles.TryGetValue(hex, out var view))
+                        continue;
+                    view.SetDimmed(false);
+                    view.PopNumberSlightly();
+                    yield return view.PulseProduction(0.18f);
+                }
+            }
+            else
+                yield return new WaitForSeconds(0.35f);
+            SetHexDimAll(false);
+        }
 
         public void RefreshMatchSabotage(MatchState match)
         {

@@ -166,8 +166,6 @@ namespace CatanRoguelike.Core.Match
             {
                 case MatchSabotageKind.Blight:
                 {
-                    if (match.PendingSabotageOn(target) != null)
-                        return null;
                     var tiles = match.BlightTiles(target).ToList();
                     if (tiles.Count == 0)
                         return null;
@@ -177,6 +175,29 @@ namespace CatanRoguelike.Core.Match
                 }
                 case MatchSabotageKind.SpoiledGrain:
                     return match.PendingSabotageOn(target) != null ? null : MatchCommand.Sabotage(seat, kind, target);
+                case MatchSabotageKind.ClosedHarbour:
+                case MatchSabotageKind.EmptyCart:
+                    return MatchCommand.Sabotage(seat, kind, target);
+                case MatchSabotageKind.BlockedCity:
+                {
+                    var cities = match.TargetCities(target).ToList();
+                    return cities.Count == 0 ? null : MatchCommand.SabotageCity(seat, target, cities[0]);
+                }
+                case MatchSabotageKind.Toll:
+                    return state.Seats[target].Hand.Wood + state.Seats[target].Hand.Brick > 0
+                        ? MatchCommand.Sabotage(seat, kind, target) : null;
+                case MatchSabotageKind.Spy:
+                    return state.Seats[target].Hand.Total > 0 ? MatchCommand.Sabotage(seat, kind, target) : null;
+                case MatchSabotageKind.Tax:
+                {
+                    if (state.Seats[target].Hand.Total <= 0)
+                        return null;
+                    var cmd = MatchCommand.Sabotage(seat, kind, target);
+                    cmd.Receive = MatchController.AllResources.OrderByDescending(r => state.Seats[target].Hand[r]).First();
+                    return cmd;
+                }
+                case MatchSabotageKind.FalseTrail:
+                    return match.FalseTrailTiles(seat, target).Any() ? MatchCommand.Sabotage(seat, kind, target) : null;
                 case MatchSabotageKind.WashedOutRoad:
                 {
                     var roads = match.WashableRoads(target).ToList();

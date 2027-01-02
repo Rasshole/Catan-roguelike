@@ -37,7 +37,11 @@ namespace CatanRoguelike.Core.Match
         /// <summary>v164: Sun Kingdom chooses which card a robber, knight or fish steal takes.</summary>
         StealPick = 13,
         /// <summary>Every third round: each seat visits the black market in turn.</summary>
-        BlackMarket = 14
+        BlackMarket = 14,
+        /// <summary>A sabotage card is waiting for a choice (Toll, Spy).</summary>
+        SabotageChoice = 15,
+        /// <summary>Shared Gift: each seat picks 1 resource from the bank.</summary>
+        EventChoice = 16
     }
 
     /// <summary>v135: classic development cards.</summary>
@@ -291,8 +295,10 @@ namespace CatanRoguelike.Core.Match
             : FishReplaceSeat >= 0 ? FishReplaceSeat
             : Phase == MatchPhase.Discard && PendingDiscards.Count > 0
             ? PendingDiscards.Keys.First()
-            : (Phase == MatchPhase.Vote || Phase == MatchPhase.Auction || Phase == MatchPhase.BlackMarket) && PickStep < PickOrder.Count
+            : (Phase == MatchPhase.Vote || Phase == MatchPhase.Auction || Phase == MatchPhase.BlackMarket
+               || Phase == MatchPhase.EventChoice) && PickStep < PickOrder.Count
                 ? PickOrder[PickStep]
+            : Phase == MatchPhase.SabotageChoice && ChoiceSeat >= 0 ? ChoiceSeat
                 : CurrentSeat;
 
         /// <summary>v141: a secret ballot or sealed-bid auction is running (one private input per seat).</summary>
@@ -364,6 +370,11 @@ namespace CatanRoguelike.Core.Match
                 }
                 sb.Append('|');
             }
+
+            foreach (var tile in Board.Tiles.Values.OrderBy(t => t.Coord.Q).ThenBy(t => t.Coord.R))
+                sb.Append($"H{tile.Coord.Q},{tile.Coord.R}={(int)tile.Resource}/{tile.NumberToken?.ToString() ?? "-"};");
+            foreach (var tile in Board.SeaFishGrounds.Values.OrderBy(t => t.Coord.Q).ThenBy(t => t.Coord.R))
+                sb.Append($"G{tile.Coord.Q},{tile.Coord.R}={tile.NumberToken?.ToString() ?? "-"};");
 
             foreach (var line in Board.VertexBuildings
                          .Select(kv => $"B{kv.Key.Hex.Q},{kv.Key.Hex.R},{kv.Key.CornerIndex}={(int)kv.Value.type}/{(int)kv.Value.owner}")

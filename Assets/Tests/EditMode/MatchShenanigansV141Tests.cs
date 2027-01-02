@@ -416,7 +416,7 @@ namespace CatanRoguelike.Tests
             Assert.IsTrue(match.Apply(MatchCommand.Simple(MatchCommandType.RollDice, 1)).Ok);
             Assert.AreEqual(MatchSabotageKind.Blight, match.State.LastSabotageReveal.Kind);
             Assert.IsNotNull(match.State.ActiveBlight, "the blight lasts a full round");
-            Assert.That(match.State.Log, Has.Some.Contains("Blight by"));
+            Assert.That(match.State.Log, Has.Some.Contains("Blight:"));
         }
 
         [Test]

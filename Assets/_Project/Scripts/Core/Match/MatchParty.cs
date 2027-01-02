@@ -201,6 +201,23 @@ namespace CatanRoguelike.Core.Match
             new MatchEventDefinition(EventId.Decree, "Decree", "A decree takes effect at once. There is no vote.", EventCategory.Trade, true),
             new MatchEventDefinition(EventId.NightMarket, "Night Market", "A rare item goes to sealed bids. The winner pays the second-highest bid to the bank.", EventCategory.Bounty, true),
             new MatchEventDefinition(EventId.Chaos, "Chaos", "The robber jumps to a random tile and everyone passes 1 random card to the left.", EventCategory.Robber, true),
+            new MatchEventDefinition(EventId.SharedGift, "Shared Gift", "Everyone takes 1 resource of their choice from the bank.", EventCategory.Gift, true),
+            new MatchEventDefinition(EventId.TwoForOne, "Open Stall", "Everyone gets one 2:1 bank trade on their turn this round.", EventCategory.Trade, false),
+            new MatchEventDefinition(EventId.OneForOne, "Fair Stall", "Everyone gets one 1:1 bank trade on their turn this round.", EventCategory.Trade, false),
+            new MatchEventDefinition(EventId.ResourceSwap, "Shifted Fields", "Two resources on the board swap. Tiles numbered 2, 3, 11 or 12, and fish tiles, stay put.", EventCategory.Board, true),
+            new MatchEventDefinition(EventId.NumberSwap, "Shifted Numbers", "Two numbers on the board swap. Tiles numbered 2, 3, 11 or 12, and fish tiles, stay put.", EventCategory.Board, true),
+            new MatchEventDefinition(EventId.WildSeven, "Wild Seven", "For the rest of the game, a 7 places the robber on a random tile that is not yours and steals a random card.", EventCategory.Robber, true),
+            new MatchEventDefinition(EventId.BrokenRoads, "Washed Roads", "Every player has one road broken and must repair it before building a new road.", EventCategory.Hardship, true),
+            new MatchEventDefinition(EventId.SilentResource, "Silent Yield", "A random resource produces nothing this round.", EventCategory.Hardship, false),
+            new MatchEventDefinition(EventId.FreeDevelopment, "Open Library", "Everyone receives 1 development card.", EventCategory.Gift, true),
+            new MatchEventDefinition(EventId.RobberHangover, "Uneasy Ground", "For the rest of the game, the round after the robber stood on a tile, buildings there have a 50/50 chance to receive cards.", EventCategory.Robber, true),
+            new MatchEventDefinition(EventId.OpenHarbours, "Open Harbours", "All harbours become 3:1 for the rest of the game.", EventCategory.Trade, true),
+            new MatchEventDefinition(EventId.RerollNumber, "New Number", "One number is rerolled to a different number. 6 and 8 may be hit.", EventCategory.Board, true),
+            new MatchEventDefinition(EventId.CostlyDevelopment, "Dear Plans", "Development cards cost 1 extra random resource for the rest of the game.", EventCategory.Hardship, true),
+            new MatchEventDefinition(EventId.CheapDevelopment, "Cheap Plans", "Development cards cost 1 less of a random resource for the rest of the game.", EventCategory.Bounty, true),
+            new MatchEventDefinition(EventId.SettlementFirst, "Foundations First", "You cannot upgrade to a city until you build one more settlement. If you cannot build a settlement, you may still build cities.", EventCategory.Hardship, true),
+            new MatchEventDefinition(EventId.HotNumbers, "Hot Numbers", "Every 6 and 8 on the board swaps with another number.", EventCategory.Board, true),
+            new MatchEventDefinition(EventId.GreatReshuffle, "Great Reshuffle", "Every tile and number is rerolled. Harbours and fish tokens stay. Fish numbers are rerolled too.", EventCategory.Board, true),
         };
 
         public static MatchQuestDefinition Quest(MatchQuestId id) => Quests.FirstOrDefault(q => q.Id == id);

@@ -66,6 +66,23 @@ namespace CatanRoguelike.Core.Net
             state.BlackMarketDeal = view.BlackMarketDeal;
             state.BlackMarketVisits = view.BlackMarketVisits;
             state.ActiveBlight = view.ActiveBlight;
+            state.ChoiceSeat = view.ChoiceSeat;
+            state.ChoiceKind = view.ChoiceKind;
+            state.ChoiceAuthor = view.ChoiceAuthor;
+            state.SpyTarget = view.SpyTarget;
+            state.ClosedHarbourSeat = view.ClosedHarbourSeat;
+            state.BlockedCitySeat = view.BlockedCitySeat;
+            state.EmptyCartSeat = view.EmptyCartSeat;
+            state.WildSeven = view.WildSeven;
+            state.HarboursOpenThree = view.HarboursOpenThree;
+            state.CalmTradeRatio = view.CalmTradeRatio;
+            state.SilentResource = view.SilentResource;
+            state.SettlementGate = view.SettlementGate;
+            state.DevCostDelta = view.DevCostDelta;
+            state.DevCostResource = view.DevCostResource;
+            state.EventPulseTiles.Clear();
+            if (view.EventPulseTiles != null)
+                state.EventPulseTiles.AddRange(view.EventPulseTiles);
             state.BlackMarketDevBought.Clear();
             if (view.BlackMarketDevBought != null)
                 state.BlackMarketDevBought.AddRange(view.BlackMarketDevBought);
@@ -80,6 +97,9 @@ namespace CatanRoguelike.Core.Net
             ApplySeats(state, view);
             ApplyBags(state, view);
             ApplySecrets(state, view);
+            if (view.ChoiceKind == MatchSabotageKind.Spy && view.SpyTarget >= 0 && view.SpyTarget < state.Seats.Count
+                && view.ViewerSeat == view.ChoiceSeat)
+                state.Seats[view.SpyTarget].Hand = view.ViewerSpyHand;
 
             state.Log.Clear();
             if (view.Log != null)

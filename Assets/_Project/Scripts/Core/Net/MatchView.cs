@@ -89,6 +89,22 @@ namespace CatanRoguelike.Core.Net
         public List<int> BlackMarketDevBought { get; set; } = new();
         public int BlackMarketVisits { get; set; }
         public MatchSabotage ActiveBlight { get; set; }
+        public int ChoiceSeat { get; set; } = -1;
+        public MatchSabotageKind ChoiceKind { get; set; }
+        public int ChoiceAuthor { get; set; } = -1;
+        public int SpyTarget { get; set; } = -1;
+        public ResourceBundle ViewerSpyHand { get; set; }
+        public int ClosedHarbourSeat { get; set; } = -1;
+        public int BlockedCitySeat { get; set; } = -1;
+        public int EmptyCartSeat { get; set; } = -1;
+        public bool WildSeven { get; set; }
+        public bool HarboursOpenThree { get; set; }
+        public int CalmTradeRatio { get; set; }
+        public ResourceType? SilentResource { get; set; }
+        public bool SettlementGate { get; set; }
+        public int DevCostDelta { get; set; }
+        public ResourceType DevCostResource { get; set; }
+        public List<HexCoord> EventPulseTiles { get; set; } = new();
         public bool CivsRevealed { get; set; }
         public string LastMessage { get; set; } = "";
         /// <summary>Seconds until the open trade closes, from the host clock. 0 when no offer is open.</summary>
@@ -169,6 +185,23 @@ namespace CatanRoguelike.Core.Net
                 BlackMarketDevBought = new List<int>(state.BlackMarketDevBought),
                 BlackMarketVisits = state.BlackMarketVisits,
                 ActiveBlight = state.ActiveBlight,
+                ChoiceSeat = state.ChoiceSeat,
+                ChoiceKind = state.ChoiceKind,
+                ChoiceAuthor = state.ChoiceAuthor,
+                SpyTarget = state.SpyTarget,
+                ViewerSpyHand = state.ChoiceKind == MatchSabotageKind.Spy && viewerSeat == state.ChoiceSeat && state.SpyTarget >= 0
+                    ? state.Seats[state.SpyTarget].Hand : ResourceBundle.Zero,
+                ClosedHarbourSeat = state.ClosedHarbourSeat,
+                BlockedCitySeat = state.BlockedCitySeat,
+                EmptyCartSeat = state.EmptyCartSeat,
+                WildSeven = state.WildSeven,
+                HarboursOpenThree = state.HarboursOpenThree,
+                CalmTradeRatio = state.CalmTradeRatio,
+                SilentResource = state.SilentResource,
+                SettlementGate = state.SettlementGate,
+                DevCostDelta = state.DevCostDelta,
+                DevCostResource = state.DevCostResource,
+                EventPulseTiles = new List<HexCoord>(state.EventPulseTiles),
                 CivsRevealed = civsRevealed,
                 LastMessage = state.Log.Count > 0 ? state.Log[state.Log.Count - 1] : ""
             };

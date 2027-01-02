@@ -81,9 +81,36 @@ namespace CatanRoguelike.Core.Match
                 }
                 case MatchPhase.BlackMarket:
                     return ChooseBlackMarket(match, seat);
+                case MatchPhase.EventChoice:
+                case MatchPhase.SabotageChoice:
+                    return ChooseResource(match, seat);
                 default:
                     return null;
             }
+        }
+
+        private static MatchCommand ChooseResource(MatchController match, int seat)
+        {
+            var state = match.State;
+            if (state.Phase == MatchPhase.SabotageChoice && state.ChoiceKind == MatchSabotageKind.Toll)
+            {
+                var hand = state.Seats[seat].Hand;
+                var pay = hand.Wood >= hand.Brick ? ResourceType.Wood : ResourceType.Brick;
+                if (hand[pay] <= 0)
+                    pay = hand.Wood > 0 ? ResourceType.Wood : ResourceType.Brick;
+                return MatchCommand.PickResource(seat, pay);
+            }
+
+            if (state.Phase == MatchPhase.SabotageChoice && state.ChoiceKind == MatchSabotageKind.Spy)
+            {
+                var hand = state.Seats[state.SpyTarget].Hand;
+                var take = MatchController.AllResources.OrderByDescending(r => hand[r]).ThenBy(r => (int)r).First();
+                return MatchCommand.PickResource(seat, take);
+            }
+
+            var mine = state.Seats[seat].Hand;
+            var want = MatchController.AllResources.OrderBy(r => mine[r]).ThenBy(r => (int)r).First();
+            return MatchCommand.PickResource(seat, want);
         }
 
         /// <summary>v164: Sun Kingdom gives up the resource it holds most of.</summary>

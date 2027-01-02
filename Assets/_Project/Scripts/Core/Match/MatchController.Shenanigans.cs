@@ -30,7 +30,14 @@ namespace CatanRoguelike.Core.Match
         private void BeginNight()
         {
             State.ActiveDecree = MatchDecreeId.None;
-            State.ActiveBlight = null;
+            State.SilentResource = null;
+            State.CalmTradeRatio = 0;
+            if (State.RobberHangover && State.Board.RobberTile.HasValue)
+            {
+                State.HangoverTile = State.Board.RobberTile;
+                State.HangoverRound = State.Round;
+            }
+            ExpireTimedEffects();
 
             if (State.Round % ActLength == 0 && State.Bounties.Count > 0)
             {
@@ -404,14 +411,28 @@ namespace CatanRoguelike.Core.Match
             MatchSabotageKind.Blight => "Blight",
             MatchSabotageKind.WashedOutRoad => "Washed-out Road",
             MatchSabotageKind.SpoiledGrain => "Spoiled Grain",
+            MatchSabotageKind.ClosedHarbour => "Closed Harbour",
+            MatchSabotageKind.BlockedCity => "Blocked City",
+            MatchSabotageKind.Toll => "Toll",
+            MatchSabotageKind.Spy => "Spy",
+            MatchSabotageKind.Tax => "Tax",
+            MatchSabotageKind.FalseTrail => "False Trail",
+            MatchSabotageKind.EmptyCart => "Empty Cart",
             _ => "Sabotage"
         };
 
         public static string SabotageText(MatchSabotageKind kind) => kind switch
         {
-            MatchSabotageKind.Blight => "One hex produces nothing for the target for a full round.",
+            MatchSabotageKind.Blight => "One hex produces nothing for the target for a full round from when this is played.",
             MatchSabotageKind.WashedOutRoad => "Breaks one of the target's roads. They must repair it before building new roads.",
             MatchSabotageKind.SpoiledGrain => "The target discards 1 Grain at their next dawn.",
+            MatchSabotageKind.ClosedHarbour => "The target cannot use harbours for a full round. Their bank trades are 4:1.",
+            MatchSabotageKind.BlockedCity => "One chosen city of the target produces nothing for a full round.",
+            MatchSabotageKind.Toll => "The target pays you 1 Wood or 1 Brick. They choose if they have both.",
+            MatchSabotageKind.Spy => "Look at the target's hand and take 1 card of your choice.",
+            MatchSabotageKind.Tax => "Name a resource. The target gives you 1 of it, or 1 random resource if they have none.",
+            MatchSabotageKind.FalseTrail => "Move the robber to a random tile the target has that you do not also have. No steal.",
+            MatchSabotageKind.EmptyCart => "For a full round, at most 2 of the target's rolled resources are blocked. Fish does not count.",
             _ => ""
         };
 
@@ -420,7 +441,12 @@ namespace CatanRoguelike.Core.Match
             if (State.SabotageDeck.Count == 0)
             {
                 var all = new List<MatchSabotageKind>();
-                foreach (var k in new[] { MatchSabotageKind.Blight, MatchSabotageKind.WashedOutRoad, MatchSabotageKind.SpoiledGrain })
+                foreach (var k in new[]
+                {
+                    MatchSabotageKind.Blight, MatchSabotageKind.WashedOutRoad, MatchSabotageKind.SpoiledGrain,
+                    MatchSabotageKind.ClosedHarbour, MatchSabotageKind.BlockedCity, MatchSabotageKind.Toll,
+                    MatchSabotageKind.Spy, MatchSabotageKind.Tax, MatchSabotageKind.FalseTrail, MatchSabotageKind.EmptyCart
+                })
                     for (int i = 0; i < SabotageCopies; i++)
                         all.Add(k);
                 State.SabotageDeck.AddRange(Shuffled(all));
@@ -448,6 +474,19 @@ namespace CatanRoguelike.Core.Match
         /// <summary>Hexes a Blight on <paramref name="target"/> may hit (numbered, touching one of their buildings).</summary>
         public IEnumerable<HexCoord> BlightTiles(int target) => RerollableTiles(target);
 
+        public IEnumerable<Vertex> TargetCities(int target)
+        {
+            var owner = MatchSeats.ToPlayerId(target);
+            return State.Board.VertexBuildings
+                .Where(kv => kv.Value.owner == owner && kv.Value.type == BuildingType.City)
+                .Select(kv => kv.Key)
+                .OrderBy(v => v.Hex.Q).ThenBy(v => v.Hex.R).ThenBy(v => v.CornerIndex);
+        }
+
+        public IEnumerable<HexCoord> FalseTrailTiles(int author, int target) =>
+            State.Board.Tiles.Keys.Where(h => TouchesSeat(h, target) && !TouchesSeat(h, author))
+                .OrderBy(h => h.Q).ThenBy(h => h.R);
+
         /// <summary>Roads of <paramref name="target"/> a Washed-out Road may hit.</summary>
         public IEnumerable<HexMath.Edge> WashableRoads(int target)
         {
@@ -470,20 +509,28 @@ namespace CatanRoguelike.Core.Match
             var target = State.Seats[c.Victim];
             switch (kind)
             {
-                case MatchSabotageKind.Blight:
                 case MatchSabotageKind.SpoiledGrain:
                 {
                     if (PendingSabotageOn(c.Victim) != null)
                         return MatchCommandResult.Rejected("A face-down card already lies on that player.");
-                    if (kind == MatchSabotageKind.Blight && !BlightTiles(c.Victim).Contains(c.Hex))
-                        return MatchCommandResult.Rejected("Blight a numbered hex next to their buildings.");
                     State.PendingSabotage.Add(new MatchSabotage
                     {
-                        Author = c.Seat, Target = c.Victim, Kind = kind,
-                        Q = kind == MatchSabotageKind.Blight ? c.Q : 0, R = kind == MatchSabotageKind.Blight ? c.R : 0
+                        Author = c.Seat, Target = c.Victim, Kind = kind, Q = 0, R = 0
                     });
-                    // Anonymous: the author stays hidden until the card triggers (or is guessed).
                     AppendLog($"A face-down card lands on {target.Name}.");
+                    break;
+                }
+                case MatchSabotageKind.Blight:
+                {
+                    if (!BlightTiles(c.Victim).Contains(c.Hex))
+                        return MatchCommandResult.Rejected("Blight a numbered hex next to their buildings.");
+                    State.ActiveBlight = new MatchSabotage
+                    {
+                        Author = c.Seat, Target = c.Victim, Kind = kind, Q = c.Q, R = c.R
+                    };
+                    State.BlightUntil = FullRoundUntil();
+                    Reveal(kind, c.Seat, c.Victim, false);
+                    AppendLog($"Blight: the chosen hex produces nothing for {target.Name} for a full round.");
                     break;
                 }
                 case MatchSabotageKind.WashedOutRoad:
@@ -499,6 +546,98 @@ namespace CatanRoguelike.Core.Match
                     RefreshVictoryPoints();
                     break;
                 }
+                case MatchSabotageKind.ClosedHarbour:
+                    State.ClosedHarbourSeat = c.Victim;
+                    State.ClosedHarbourUntil = FullRoundUntil();
+                    Reveal(kind, c.Seat, c.Victim, false);
+                    AppendLog($"Closed Harbour: {target.Name} cannot use harbours for a full round.");
+                    break;
+                case MatchSabotageKind.BlockedCity:
+                {
+                    var city = new Vertex(new HexCoord(c.Q, c.R), c.Corner);
+                    city = VertexGraph.Canonicalize(city);
+                    if (!TargetCities(c.Victim).Contains(city))
+                        return MatchCommandResult.Rejected("Pick one of their cities.");
+                    State.BlockedCitySeat = c.Victim;
+                    State.BlockedCityQ = city.Hex.Q;
+                    State.BlockedCityR = city.Hex.R;
+                    State.BlockedCityCorner = city.CornerIndex;
+                    State.BlockedCityUntil = FullRoundUntil();
+                    Reveal(kind, c.Seat, c.Victim, false);
+                    AppendLog($"Blocked City: one of {target.Name}'s cities produces nothing for a full round.");
+                    break;
+                }
+                case MatchSabotageKind.Toll:
+                {
+                    bool wood = target.Hand.Wood > 0;
+                    bool brick = target.Hand.Brick > 0;
+                    if (!wood && !brick)
+                        return MatchCommandResult.Rejected("They have no Wood or Brick to pay.");
+                    Reveal(kind, c.Seat, c.Victim, false);
+                    if (wood && brick)
+                    {
+                        State.ChoiceSeat = c.Victim;
+                        State.ChoiceKind = MatchSabotageKind.Toll;
+                        State.ChoiceAuthor = c.Seat;
+                        State.Phase = MatchPhase.SabotageChoice;
+                        AppendLog($"Toll: {target.Name} chooses Wood or Brick.");
+                    }
+                    else
+                    {
+                        var paid = wood ? ResourceType.Wood : ResourceType.Brick;
+                        Give(target, paid, -1);
+                        Give(author, paid, 1);
+                        AppendLog($"Toll: {target.Name} pays 1 {paid}.");
+                    }
+                    break;
+                }
+                case MatchSabotageKind.Spy:
+                    if (target.Hand.Total <= 0)
+                        return MatchCommandResult.Rejected("They have no cards to spy.");
+                    State.ChoiceSeat = c.Seat;
+                    State.ChoiceKind = MatchSabotageKind.Spy;
+                    State.ChoiceAuthor = c.Seat;
+                    State.SpyTarget = c.Victim;
+                    State.Phase = MatchPhase.SabotageChoice;
+                    Reveal(kind, c.Seat, c.Victim, false);
+                    AppendLog($"Spy: {author.Name} looks at {target.Name}'s hand.");
+                    break;
+                case MatchSabotageKind.Tax:
+                {
+                    if (target.Hand.Total <= 0)
+                        return MatchCommandResult.Rejected("They have no cards to tax.");
+                    var named = c.Receive;
+                    ResourceType taken;
+                    if (target.Hand[named] > 0)
+                        taken = named;
+                    else
+                    {
+                        var held = AllResources.Where(r => target.Hand[r] > 0).ToList();
+                        taken = held[State.PartyRng.Next(held.Count)];
+                    }
+                    Give(target, taken, -1);
+                    Give(author, taken, 1);
+                    Reveal(kind, c.Seat, c.Victim, false);
+                    AppendLog($"Tax: {target.Name} gives 1 {taken}.");
+                    break;
+                }
+                case MatchSabotageKind.FalseTrail:
+                {
+                    var tiles = FalseTrailTiles(c.Seat, c.Victim).ToList();
+                    if (tiles.Count == 0)
+                        return MatchCommandResult.Rejected("They have no tile that you do not share.");
+                    var hex = tiles[State.PartyRng.Next(tiles.Count)];
+                    State.Board.PlaceRobber(hex);
+                    Reveal(kind, c.Seat, c.Victim, false);
+                    AppendLog($"False Trail: the robber moves to a tile only {target.Name} holds.");
+                    break;
+                }
+                case MatchSabotageKind.EmptyCart:
+                    State.EmptyCartSeat = c.Victim;
+                    State.EmptyCartUntil = FullRoundUntil();
+                    Reveal(kind, c.Seat, c.Victim, false);
+                    AppendLog($"Empty Cart: at most 2 of {target.Name}'s rolled resources are blocked for a full round.");
+                    break;
                 default:
                     return MatchCommandResult.Rejected("Unknown sabotage card.");
             }

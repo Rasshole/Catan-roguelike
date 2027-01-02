@@ -32,7 +32,18 @@ namespace CatanRoguelike.Core.Match
         /// <summary>v143: with shenanigans off the ballot, auction and chaos cards stay out of the deck.</summary>
         private IEnumerable<EventId> EventPool() =>
             MatchPartyLibrary.Events.Select(e => e.Id)
+                .Where(id => !IsSpecialEvent(id))
                 .Where(id => ShenanigansOn || (id != EventId.Decree && id != EventId.NightMarket && id != EventId.Chaos));
+
+        internal static bool IsSpecialEvent(EventId id) => id switch
+        {
+            EventId.ResourceSwap or EventId.NumberSwap or EventId.WildSeven or EventId.BrokenRoads
+                or EventId.SilentResource or EventId.FreeDevelopment or EventId.RobberHangover
+                or EventId.OpenHarbours or EventId.RerollNumber or EventId.CostlyDevelopment
+                or EventId.CheapDevelopment or EventId.SettlementFirst or EventId.HotNumbers
+                or EventId.GreatReshuffle => true,
+            _ => false
+        };
 
         private void BeginCivPick()
         {
@@ -487,11 +498,23 @@ namespace CatanRoguelike.Core.Match
         private void DrawEvent()
         {
             if (State.EventDeck.Count == 0)
+            {
                 State.EventDeck.AddRange(Shuffled(EventPool()));
+                State.EventDeckNatural = State.EventDeck.Count;
+            }
+
+            bool forced = State.EventDeck.Count > State.EventDeckNatural;
             var id = State.EventDeck[State.EventDeck.Count - 1];
             State.EventDeck.RemoveAt(State.EventDeck.Count - 1);
+            if (!forced && State.EventDeckNatural > 0)
+                State.EventDeckNatural--;
+            State.EventsDrawn++;
+            // The first event of the game is never permanent. Later natural draws are permanent about 3 times a game.
+            if (!forced && State.EventsDrawn > 1 && State.PartyRng.Next(8) < 3)
+                id = PickSpecialEvent();
             State.ActiveEvent = id;
             State.EventTile = null;
+            State.EventPulseTiles.Clear();
             var def = MatchPartyLibrary.Event(id);
             switch (id)
             {
@@ -530,6 +553,9 @@ namespace CatanRoguelike.Core.Match
                     break;
                 case EventId.Chaos:
                     DoChaos();
+                    break;
+                default:
+                    ApplySpecialEvent(id);
                     break;
             }
 

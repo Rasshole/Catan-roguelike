@@ -40,7 +40,21 @@ namespace CatanRoguelike.Core.Match
         /// <summary>Breaks one of the target's roads until they repair it.</summary>
         WashedOutRoad = 2,
         /// <summary>The target discards 1 Grain at their next dawn (before their roll).</summary>
-        SpoiledGrain = 3
+        SpoiledGrain = 3,
+        /// <summary>The target cannot use harbours for a full round.</summary>
+        ClosedHarbour = 4,
+        /// <summary>One chosen city of the target produces nothing for a full round.</summary>
+        BlockedCity = 5,
+        /// <summary>The target pays 1 Wood or 1 Brick to the author.</summary>
+        Toll = 6,
+        /// <summary>The author sees the target's hand and takes 1 chosen card.</summary>
+        Spy = 7,
+        /// <summary>The target gives 1 named resource, or 1 random resource if they lack it.</summary>
+        Tax = 8,
+        /// <summary>The robber moves to a random tile the target has and the author does not.</summary>
+        FalseTrail = 9,
+        /// <summary>For a full round, at most 2 of the target's rolled resources are blocked. Fish is untouched.</summary>
+        EmptyCart = 10
     }
 
     /// <summary>v141: a resource bounty posted on another seat; the reward sits in escrow until claimed or returned.</summary>
@@ -146,6 +160,36 @@ namespace CatanRoguelike.Core.Match
         /// <summary>How many Black Markets have opened this match (reroll price rises with this).</summary>
         public int BlackMarketVisits { get; set; }
 
+        public int EventsDrawn { get; set; }
+        public int EventDeckNatural { get; set; }
+        public int ChoiceSeat { get; set; } = -1;
+        public MatchSabotageKind ChoiceKind { get; set; }
+        public int ChoiceAuthor { get; set; } = -1;
+        public int SpyTarget { get; set; } = -1;
+        public int ClosedHarbourSeat { get; set; } = -1;
+        public int ClosedHarbourUntil { get; set; }
+        public int BlockedCitySeat { get; set; } = -1;
+        public int BlockedCityQ { get; set; }
+        public int BlockedCityR { get; set; }
+        public int BlockedCityCorner { get; set; }
+        public int BlockedCityUntil { get; set; }
+        public int EmptyCartSeat { get; set; } = -1;
+        public int EmptyCartUntil { get; set; }
+        public int BlightUntil { get; set; }
+        public bool WildSeven { get; set; }
+        public bool RobberHangover { get; set; }
+        public HexCoord? HangoverTile { get; set; }
+        public int HangoverRound { get; set; } = -1;
+        public bool HarboursOpenThree { get; set; }
+        public int DevCostDelta { get; set; }
+        public ResourceType DevCostResource { get; set; }
+        public bool SettlementGate { get; set; }
+        public List<int> SettlementsAtGate { get; set; } = new();
+        public ResourceType? SilentResource { get; set; }
+        public int CalmTradeRatio { get; set; }
+        public List<bool> CalmTradeUsed { get; set; } = new();
+        public List<HexCoord> EventPulseTiles { get; set; } = new();
+
         private void AppendShenanigans(StringBuilder sb)
         {
             static string B(ResourceBundle b) => $"{b.Wood}.{b.Brick}.{b.Wheat}.{b.Sheep}.{b.Stone}";
@@ -164,7 +208,25 @@ namespace CatanRoguelike.Core.Match
                 sb.Append($"Z{s.Index}:{s.Rerolls}/{s.HandUpgrades}/{string.Join("", s.Sabotage.Select(k => (int)k))};");
             sb.Append("BM").Append(BlackMarketVisits).Append('|');
             if (ActiveBlight != null)
-                sb.Append($"BL{ActiveBlight.Target}@{ActiveBlight.Q},{ActiveBlight.R};");
+                sb.Append($"BL{ActiveBlight.Target}@{ActiveBlight.Q},{ActiveBlight.R}/{BlightUntil};");
+            sb.Append("EV").Append(EventsDrawn).Append('/').Append(EventDeckNatural)
+                .Append('/').Append(ChoiceSeat).Append('/').Append((int)ChoiceKind).Append('/').Append(ChoiceAuthor)
+                .Append('/').Append(SpyTarget)
+                .Append('/').Append(ClosedHarbourSeat).Append('/').Append(ClosedHarbourUntil)
+                .Append('/').Append(BlockedCitySeat).Append('/').Append(BlockedCityQ).Append(',').Append(BlockedCityR).Append(',').Append(BlockedCityCorner)
+                .Append('/').Append(BlockedCityUntil)
+                .Append('/').Append(EmptyCartSeat).Append('/').Append(EmptyCartUntil)
+                .Append('/').Append(WildSeven ? 1 : 0).Append('/').Append(RobberHangover ? 1 : 0)
+                .Append('/').Append(HangoverTile.HasValue ? $"{HangoverTile.Value.Q},{HangoverTile.Value.R}" : "-")
+                .Append('/').Append(HangoverRound)
+                .Append('/').Append(HarboursOpenThree ? 1 : 0)
+                .Append('/').Append(DevCostDelta).Append('/').Append((int)DevCostResource)
+                .Append('/').Append(SettlementGate ? 1 : 0)
+                .Append('/').Append(string.Join(",", SettlementsAtGate))
+                .Append('/').Append(SilentResource.HasValue ? ((int)SilentResource.Value).ToString() : "-")
+                .Append('/').Append(CalmTradeRatio)
+                .Append('/').Append(string.Join("", CalmTradeUsed.Select(u => u ? 1 : 0)))
+                .Append('|');
         }
     }
 }

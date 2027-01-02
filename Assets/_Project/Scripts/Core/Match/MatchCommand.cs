@@ -103,7 +103,9 @@ namespace CatanRoguelike.Core.Match
         /// <summary>Black market: buy the next hand-size upgrade.</summary>
         BuyMarketHandUpgrade = 44,
         /// <summary>Main: repair your washed-out road (must happen before building a new road).</summary>
-        RepairRoad = 45
+        RepairRoad = 45,
+        /// <summary>SabotageChoice or EventChoice: Receive = the chosen resource.</summary>
+        ResolveChoice = 46
     }
 
     /// <summary>
@@ -322,6 +324,16 @@ namespace CatanRoguelike.Core.Match
 
         public static MatchCommand Reroll(int seat, HexCoord hex) =>
             new() { Type = MatchCommandType.RerollToken, Seat = seat, Q = hex.Q, R = hex.R };
+
+        public static MatchCommand PickResource(int seat, ResourceType resource) =>
+            new() { Type = MatchCommandType.ResolveChoice, Seat = seat, Receive = resource };
+
+        public static MatchCommand SabotageCity(int seat, int target, Vertex city) =>
+            new()
+            {
+                Type = MatchCommandType.PlaySabotage, Seat = seat, Pick = (int)MatchSabotageKind.BlockedCity, Victim = target,
+                Q = city.Hex.Q, R = city.Hex.R, Corner = city.CornerIndex
+            };
 
         public static MatchCommand MarketReroll(int seat, ResourceBundle paid) =>
             new() { Type = MatchCommandType.BuyMarketReroll, Seat = seat, Offer = paid };
