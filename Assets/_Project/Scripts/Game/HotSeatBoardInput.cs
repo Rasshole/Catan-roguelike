@@ -159,7 +159,8 @@ namespace CatanRoguelike.Game
 
             var state = _session.State;
             ResetModeIfStale();
-            string key = $"{state.ActingSeat}:{state.Phase}:{_session.Match.CommandLog.Count}:{state.ActiveTrade != null}:{Mode}:{MoveFrom}";
+            var hand = state.Seats[state.ActingSeat].Hand;
+            string key = $"{state.ActingSeat}:{state.Phase}:{_session.Match.CommandLog.Count}:{state.ActiveTrade != null}:{Mode}:{MoveFrom}:{hand.Wood},{hand.Brick},{hand.Wheat},{hand.Sheep},{hand.Stone}:{_session.Match.CountRoads(state.ActingSeat)}:{state.FreeRoadsLeft}";
             if (key == _targetsKey)
                 return;
             Clear();

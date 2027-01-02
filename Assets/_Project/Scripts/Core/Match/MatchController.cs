@@ -858,6 +858,25 @@ namespace CatanRoguelike.Core.Match
             return false;
         }
 
+        public bool CanPlaceRobber(HexCoord hex)
+        {
+            if (!State.Board.TryGetTile(hex, out _))
+                return false;
+            if (State.Board.RobberTile == hex)
+                return false;
+            if (State.RobberOffReds && State.Board.TryGetTile(hex, out var redTile) && redTile.NumberToken is 6 or 8)
+                return false;
+            if (IsFishingGround(hex))
+                return false;
+            if (State.ActiveDecree == MatchDecreeId.NoDesertRobber && State.Board.TryGetTile(hex, out var dt) && dt.IsDesert)
+                return false;
+            if (State.Config.FriendlyRobber && FriendlyRobberBlocks(hex))
+                return false;
+            if (WatchtowerBlocks(hex))
+                return false;
+            return true;
+        }
+
         private MatchCommandResult MoveRobber(MatchCommand c)
         {
             if (State.Phase != MatchPhase.MoveRobber)

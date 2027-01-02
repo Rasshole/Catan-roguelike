@@ -304,6 +304,17 @@ namespace CatanRoguelike.Core.Match
 
         public bool IsPicking => Phase == MatchPhase.CivPick || Phase == MatchPhase.QuestPick || Phase == MatchPhase.TraitPick;
 
+        /// <summary>Scoreboard rows: first player of the rolled order stays on top.</summary>
+        public IReadOnlyList<int> ScoreboardOrder()
+        {
+            if (TurnOrder.Count == Seats.Count)
+                return TurnOrder;
+            var seats = new int[Seats.Count];
+            for (int i = 0; i < seats.Length; i++)
+                seats[i] = i;
+            return seats;
+        }
+
         public MatchSeatState Current => Seats[CurrentSeat];
 
         /// <summary>

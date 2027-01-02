@@ -270,20 +270,14 @@ namespace CatanRoguelike.Game
             var boardView = Object.FindFirstObjectByType<BoardView>();
             if (boardView == null || _hotSeat == null)
                 return;
-            bool picking = _hotSeat.State.Phase == MatchPhase.MoveRobber && !_hotSeat.PassScreenPending
-                           && !_hotSeat.Acting.IsAi;
-            if (!picking)
+            bool localMover = _hotSeat.State.Phase == MatchPhase.MoveRobber && !_hotSeat.PassScreenPending
+                              && _hotSeat.CanIssueTurnActions;
+            HexCoord? hover = localMover && _hsBoardInput != null ? _hsBoardInput.HoverHex : null;
+            foreach (var hex in _hotSeat.State.Board.Tiles.Keys)
             {
-                boardView.SetHexDimAll(false);
-                return;
-            }
-
-            boardView.SetHexDimAll(true);
-            if (_hsBoardInput != null && _hsBoardInput.HoverHex is HexCoord hover
-                && boardView.TryGetTileView(hover, out var tile))
-            {
-                tile.SetDimmed(false);
-                tile.PopNumberSlightly();
+                if (!boardView.TryGetTileView(hex, out var tile))
+                    continue;
+                tile.SetDimmed(RobberTileShade.Dark(_hotSeat.Match, hex, hover, localMover));
             }
         }
 
@@ -488,11 +482,13 @@ namespace CatanRoguelike.Game
             _hsSeatRows = new Image[n];
             _hsVpTexts = new Text[n];
 
-            for (int i = 0; i < n; i++)
+            var order = state.ScoreboardOrder();
+            for (int rowIndex = 0; rowIndex < n; rowIndex++)
             {
+                int i = order[rowIndex];
                 var seat = state.Seats[i];
                 bool active = i == state.CurrentSeat && !_hotSeat.IsOver;
-                float y = -64f - rowH / 2f - i * rowH;
+                float y = -64f - rowH / 2f - rowIndex * rowH;
                 var row = CreateImage(panel.rectTransform, "Seat_" + i, null);
                 row.preserveAspect = false;
                 row.color = active ? new Color(1f, 0.82f, 0.36f, 0.55f) : new Color(0f, 0f, 0f, 0.08f);
