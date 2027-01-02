@@ -189,6 +189,31 @@ namespace CatanRoguelike.Core.Match
         public int CalmTradeRatio { get; set; }
         public List<bool> CalmTradeUsed { get; set; } = new();
         public List<HexCoord> EventPulseTiles { get; set; } = new();
+        public int LastFishRoll { get; set; }
+        public bool BrickBoom { get; set; }
+        public bool ExtraFish { get; set; }
+        public bool FirstHarvest { get; set; }
+        public List<bool> GotResourceThisRound { get; set; } = new();
+        public bool FreeRoadEach { get; set; }
+        public List<bool> FreeRoadUsed { get; set; } = new();
+        public bool NoPlayerTrades { get; set; }
+        public bool BankClosed { get; set; }
+        public bool LongestRoadEight { get; set; }
+        public bool ArmyNeedsFour { get; set; }
+        public int HarbourMasterNeed { get; set; }
+        public int? HarbourMasterSeat { get; set; }
+        public bool CostlySettlements { get; set; }
+        public bool CostlyCities { get; set; }
+        public ResourceType CityExtraResource { get; set; }
+        public bool RobberOffReds { get; set; }
+        public bool NoSevens { get; set; }
+        public bool FishHighRoll { get; set; }
+        public bool FishCostsPlusOne { get; set; }
+        public int EventChoiceKind { get; set; }
+        public List<int> GoldPicksLeft { get; set; } = new();
+        public bool PendingRoundEvent { get; set; }
+        public bool GoldAwake { get; set; }
+        public int GoldRollSeat { get; set; }
 
         private void AppendShenanigans(StringBuilder sb)
         {
@@ -226,6 +251,13 @@ namespace CatanRoguelike.Core.Match
                 .Append('/').Append(SilentResource.HasValue ? ((int)SilentResource.Value).ToString() : "-")
                 .Append('/').Append(CalmTradeRatio)
                 .Append('/').Append(string.Join("", CalmTradeUsed.Select(u => u ? 1 : 0)))
+                .Append('/').Append(BrickBoom ? 1 : 0).Append(ExtraFish ? 1 : 0).Append(FirstHarvest ? 1 : 0)
+                .Append(FreeRoadEach ? 1 : 0).Append(NoPlayerTrades ? 1 : 0).Append(BankClosed ? 1 : 0)
+                .Append(LongestRoadEight ? 1 : 0).Append(ArmyNeedsFour ? 1 : 0).Append(HarbourMasterNeed)
+                .Append(CostlySettlements ? 1 : 0).Append(CostlyCities ? 1 : 0).Append((int)CityExtraResource)
+                .Append(RobberOffReds ? 1 : 0).Append(NoSevens ? 1 : 0).Append(FishHighRoll ? 1 : 0)
+                .Append(FishCostsPlusOne ? 1 : 0).Append(EventChoiceKind).Append(GoldAwake ? 1 : 0)
+                .Append(HarbourMasterSeat?.ToString() ?? "-")
                 .Append('|');
         }
     }

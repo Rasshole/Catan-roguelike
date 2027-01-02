@@ -21,8 +21,10 @@ namespace CatanRoguelike.Tests
         {
             int last = match.State.Seats.Count - 1;
             int guard = 0;
-            while (!(match.State.Phase == MatchPhase.Main && match.State.CurrentSeat == last) && guard++ < 5000)
+            while (!(match.State.Phase == MatchPhase.Main && match.State.CurrentSeat == last) && !match.IsOver && guard++ < 5000)
                 Assert.IsTrue(match.Apply(MatchAi.ChooseCommand(match)).Ok);
+            if (match.IsOver)
+                return;
             match.State.ActiveTrade = null;
             match.State.EventDeck.Clear();
             match.State.EventDeckNatural = 0;
@@ -123,6 +125,7 @@ namespace CatanRoguelike.Tests
         public void SpecialEvents_ChangeTheBoardOrRules_AndFirstEventIsNeverSpecial()
         {
             var match = AtMain(8);
+            match.State.Config.VictoryPoints = 40;
             Assert.IsFalse(MatchController.IsSpecialEvent(match.State.ActiveEvent) && match.State.EventsDrawn == 1
                            && match.State.Round == 1);
 

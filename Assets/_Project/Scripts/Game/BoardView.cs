@@ -571,7 +571,7 @@ namespace CatanRoguelike.Game
                 if (_tiles.TryGetValue(kvp.Key, out var view))
                 {
                     view.ShowLakeNumbers = MatchLakeNumbers;
-                    if (view.Data != null && view.Data.Resource != kvp.Value.Resource)
+                    if (view.Data != null && (view.Data.Resource != kvp.Value.Resource || view.Data.IsGold != kvp.Value.IsGold || view.Data.IsDesert != kvp.Value.IsDesert))
                         view.RefreshTerrain(kvp.Value);
                     view.Refresh(kvp.Value);
                     view.RefreshNumberToken(kvp.Value);

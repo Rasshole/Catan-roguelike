@@ -24,6 +24,9 @@ namespace CatanRoguelike.Core.Map
         /// <summary>Seafarers fish hex (sea/lake). Produces fish when rolled, not resources.</summary>
         public bool IsFishTile;
 
+        /// <summary>Golden Desert: after round 5 the desert becomes a gold tile.</summary>
+        public bool IsGold;
+
         /// <summary>Fish caught per hit (1–3). 0 = old boot (no yield).</summary>
         public int FishValue;
 

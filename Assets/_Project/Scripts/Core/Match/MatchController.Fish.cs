@@ -29,7 +29,7 @@ namespace CatanRoguelike.Core.Match
                 .Select(VertexGraph.Canonicalize).Distinct().ToArray();
         }
 
-        public bool CanFishForCard(int seat) => CanSpendFish(seat, FishSpendCard);
+        public bool CanFishForCard(int seat) => CanSpendFish(seat, FishSpendCard) && State.Seats[seat].Fish >= FishPaid(FishPerCard);
 
         // ---------- official Fishermen of Catan ----------
 
@@ -60,8 +60,12 @@ namespace CatanRoguelike.Core.Match
             State.FishDiscard.Clear();
             State.FishBag.AddRange(FishTokenSet());
             ShuffleFish(State.FishBag);
-            // T&B: the robber starts next to the board (the lake replaced the desert).
-            State.Board.ClearRobber();
+            // T&B: the robber starts next to the board when the lake replaced the desert.
+            // Golden Desert keeps the desert, so the robber starts there.
+            if (!State.Config.GoldenDesert)
+                State.Board.ClearRobber();
+            else if (State.Board.Tiles.Values.FirstOrDefault(t => t.IsDesert) is { } desert)
+                State.Board.PlaceRobber(desert.Coord);
         }
 
         private void ShuffleFish(List<int> list)
@@ -108,7 +112,7 @@ namespace CatanRoguelike.Core.Match
             if (!State.Config.Fishermen || seat != State.ActingSeat
                 || (State.Phase != MatchPhase.Main && State.Phase != MatchPhase.BlackMarket)
                 || State.ActiveTrade != null || State.FishReplaceSeat >= 0
-                || State.Seats[seat].Fish < cost)
+                || State.Seats[seat].Fish < FishPaid(cost))
                 return false;
             return cost switch
             {
@@ -183,6 +187,13 @@ namespace CatanRoguelike.Core.Match
                         if (IsRobberImmune(i))
                             owed[i] += lake[i];
                 }
+            }
+
+            if (State.ExtraFish)
+            {
+                for (int i = 0; i < owed.Length; i++)
+                    if (owed[i] > 0 && State.Rng.Next(2) == 0)
+                        owed[i]++;
             }
 
             var queue = new List<int>();
@@ -344,8 +355,9 @@ namespace CatanRoguelike.Core.Match
             if (!FishSpendCosts.Contains(cost))
                 return MatchCommandResult.Rejected("Pick a fish action (2, 3, 4, 5 or 7).");
             var seat = State.Seats[c.Seat];
-            if (seat.Fish < cost)
-                return MatchCommandResult.Rejected($"You need {cost} fish.");
+            int paid = FishPaid(cost);
+            if (seat.Fish < paid)
+                return MatchCommandResult.Rejected($"You need {paid} fish.");
             if (cost == FishSpendCard)
                 return FishForCard(c);
             if (!CanSpendFish(c.Seat, cost))
@@ -353,7 +365,7 @@ namespace CatanRoguelike.Core.Match
             if (cost == FishSpendSteal
                 && (c.Victim < 0 || c.Victim >= State.Seats.Count || c.Victim == c.Seat || !CanBeRobbed(c.Victim)))
                 return MatchCommandResult.Rejected("Pick a player with cards to steal from.");
-            if (!TryPayFish(seat, cost, c.Tokens))
+            if (!TryPayFish(seat, paid, c.Tokens))
                 return MatchCommandResult.Rejected("Choose fish tokens that cover the cost.");
             switch (cost)
             {
@@ -407,14 +419,15 @@ namespace CatanRoguelike.Core.Match
             if (!IsValidBundle(get) || get.Total != 1)
                 return MatchCommandResult.Rejected("Pick one card.");
             var seat = State.Seats[c.Seat];
-            if (seat.Fish < FishPerCard)
-                return MatchCommandResult.Rejected($"You need {FishPerCard} fish.");
-            if (!TryPayFish(seat, FishPerCard, c.Tokens))
+            int cardCost = FishPaid(FishPerCard);
+            if (seat.Fish < cardCost)
+                return MatchCommandResult.Rejected($"You need {cardCost} fish.");
+            if (!TryPayFish(seat, cardCost, c.Tokens))
                 return MatchCommandResult.Rejected("Choose fish tokens that cover the cost.");
             var hand = seat.Hand;
             hand.Add(get);
             seat.Hand = hand;
-            AppendLog($"{seat.Name} paid {FishPerCard} fish for a card.");
+            AppendLog($"{seat.Name} paid {cardCost} fish for a card.");
             return MatchCommandResult.Accepted;
         }
     }

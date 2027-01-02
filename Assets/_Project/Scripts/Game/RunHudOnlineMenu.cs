@@ -728,6 +728,9 @@ namespace CatanRoguelike.Game
             AddMenuButton(card, "OnlineSabotage", draft.PartyRules && draft.Shenanigans ? "Sabotage: On" : "Sabotage: Off",
                 new Vector2(40f, -786f), new Vector2(220f, 46f), draft.PartyRules && draft.Shenanigans, 15, () =>
                     _online.SetRules(c => c.Shenanigans = !c.Shenanigans));
+            AddMenuButton(card, "OnlineGold", draft.GoldenDesert ? "Golden Desert: On" : "Golden Desert: Off",
+                new Vector2(280f, -786f), new Vector2(230f, 46f), draft.GoldenDesert, 15, () =>
+                    _online.SetRules(c => c.GoldenDesert = !c.GoldenDesert));
         }
 
         private void CycleOnlineMap()

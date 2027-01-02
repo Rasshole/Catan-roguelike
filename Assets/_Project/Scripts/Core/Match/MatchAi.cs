@@ -108,6 +108,17 @@ namespace CatanRoguelike.Core.Match
                 return MatchCommand.PickResource(seat, take);
             }
 
+            if (state.Phase == MatchPhase.EventChoice && state.EventChoiceKind == MatchController.ChoiceDemolish)
+            {
+                var owner = MatchSeats.ToPlayerId(seat);
+                var buildings = state.Board.VertexBuildings.Where(kv => kv.Value.owner == owner).Select(kv => kv.Key).ToList();
+                bool settlement = match.CountSettlements(seat) > 0;
+                var pick = buildings.First(v => state.Board.VertexBuildings[v].type == (settlement ? BuildingType.Settlement : BuildingType.City));
+                return MatchCommand.PickVertex(seat, pick);
+            }
+            if (state.Phase == MatchPhase.EventChoice && state.EventChoiceKind == MatchController.ChoiceDev)
+                return MatchCommand.PickDev(seat, MatchDevCard.Knight);
+
             var mine = state.Seats[seat].Hand;
             var want = MatchController.AllResources.OrderBy(r => mine[r]).ThenBy(r => (int)r).First();
             return MatchCommand.PickResource(seat, want);
@@ -156,7 +167,7 @@ namespace CatanRoguelike.Core.Match
             var upgradable = match.CountCities(seat) < BuildingPieceLimits.MaxCities
                 ? match.UpgradableSettlements(seat).ToList()
                 : new List<Vertex>();
-            if (upgradable.Count > 0 && hand.CanAfford(match.CityCostFor(seat)))
+            if (upgradable.Count > 0 && match.CanUpgradeCityNow(seat) && hand.CanAfford(match.CityCostFor(seat)))
                 return MatchCommand.AtVertex(MatchCommandType.BuildCity, seat,
                     Best(upgradable, v => VertexScore(state, v, seat)
                                           + QuestStepWorth * QuestBuildGain(match, seat, v, BuildingType.City)
@@ -282,7 +293,7 @@ namespace CatanRoguelike.Core.Match
             if (fishLate != null)
                 return fishLate;
 
-            if (TradesThisTurn(match, seat) >= MaxBankTradesPerTurn)
+            if (match.State.BankClosed || TradesThisTurn(match, seat) >= MaxBankTradesPerTurn)
                 return null;
             foreach (var need in MatchController.AllResources)
             {
@@ -418,6 +429,8 @@ namespace CatanRoguelike.Core.Match
             foreach (var tile in state.Board.Tiles.Values.OrderBy(t => t.Coord.Q).ThenBy(t => t.Coord.R))
             {
                 if (state.Board.RobberTile == tile.Coord || state.Board.SeaFishGrounds.ContainsKey(tile.Coord))
+                    continue;
+                if (state.RobberOffReds && tile.NumberToken is 6 or 8)
                     continue;
                 if (tile.IsDesert && state.ActiveDecree == MatchDecreeId.NoDesertRobber)
                     continue;

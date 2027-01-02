@@ -25,7 +25,7 @@ namespace CatanRoguelike.Core.Match
                 State.EmptyCartSeat = -1;
         }
 
-        private bool CanUpgradeCityNow(int seat)
+        public bool CanUpgradeCityNow(int seat)
         {
             if (!State.SettlementGate)
                 return true;
@@ -93,7 +93,22 @@ namespace CatanRoguelike.Core.Match
                 EventId.RerollNumber, EventId.CostlyDevelopment, EventId.CheapDevelopment,
                 EventId.SettlementFirst, EventId.HotNumbers
             };
-            // Very rare, and only after turn 6.
+            pool.Add(EventId.LongRoadEight);
+            pool.Add(EventId.ArmyFour);
+            pool.Add(EventId.HarbourFour);
+            pool.Add(EventId.CostlySettlements);
+            pool.Add(EventId.CostlyCities);
+            pool.Add(EventId.RobberOffReds);
+            pool.Add(EventId.NoSevens);
+            pool.Add(EventId.HighFish);
+            // Crazier events are rarer, and Great Reshuffle only after turn 6.
+            if (State.PartyRng.Next(6) == 0)
+            {
+                var big = new List<EventId> { EventId.Demolish, EventId.ClockwiseFields, EventId.SharedHands, EventId.PickDevelopment };
+                if (State.TurnNumber > 6)
+                    big.Add(EventId.GreatReshuffle);
+                return big[State.PartyRng.Next(big.Count)];
+            }
             if (State.TurnNumber > 6 && State.PartyRng.Next(12) == 0)
                 return EventId.GreatReshuffle;
             return pool[State.PartyRng.Next(pool.Count)];
@@ -101,6 +116,8 @@ namespace CatanRoguelike.Core.Match
 
         private void ApplySpecialEvent(EventId id)
         {
+            if (ApplyMoreEvent(id))
+                return;
             switch (id)
             {
                 case EventId.SharedGift:
@@ -339,7 +356,7 @@ namespace CatanRoguelike.Core.Match
         private MatchCommandResult ResolveChoice(MatchCommand c)
         {
             if (State.Phase == MatchPhase.EventChoice)
-                return ResolveGift(c);
+                return ResolveEventChoice(c);
             if (State.Phase == MatchPhase.SabotageChoice)
                 return ResolveSabotageChoice(c);
             return MatchCommandResult.Rejected("Nothing to choose.");
@@ -353,17 +370,7 @@ namespace CatanRoguelike.Core.Match
                 return MatchCommandResult.Rejected("Pick a resource.");
             Give(State.Seats[c.Seat], c.Receive, 1);
             AppendLog($"{State.Seats[c.Seat].Name} takes 1 {c.Receive}.");
-            State.PickStep++;
-            if (State.PickStep >= State.PickOrder.Count)
-            {
-                State.PickOrder.Clear();
-                State.PickStep = 0;
-                State.Phase = MatchPhase.Roll;
-                State.CurrentSeat = 0;
-            }
-            else
-                State.CurrentSeat = State.PickOrder[State.PickStep];
-            return MatchCommandResult.Accepted;
+            return AdvanceEventChoice();
         }
 
         private MatchCommandResult ResolveSabotageChoice(MatchCommand c)

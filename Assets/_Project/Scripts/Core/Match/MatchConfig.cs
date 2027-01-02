@@ -65,6 +65,9 @@ namespace CatanRoguelike.Core.Match
         /// <summary>v143: Fishermen of Catan — fishing grounds on the coast and a lake; fish buy cards.</summary>
         public bool Fishermen { get; set; }
 
+        /// <summary>Optional Golden Desert. Off by default. Keeps the desert; after round 5 it becomes gold.</summary>
+        public bool GoldenDesert { get; set; }
+
         /// <summary>Friendly robber: the robber cannot land on a hex touching a player with 2 VP or fewer (3 if they hold the old boot).</summary>
         public bool FriendlyRobber { get; set; }
 

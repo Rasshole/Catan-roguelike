@@ -372,7 +372,7 @@ namespace CatanRoguelike.Core.Match
             }
 
             foreach (var tile in Board.Tiles.Values.OrderBy(t => t.Coord.Q).ThenBy(t => t.Coord.R))
-                sb.Append($"H{tile.Coord.Q},{tile.Coord.R}={(int)tile.Resource}/{tile.NumberToken?.ToString() ?? "-"};");
+                sb.Append($"H{tile.Coord.Q},{tile.Coord.R}={(int)tile.Resource}/{tile.NumberToken?.ToString() ?? "-"}{(tile.IsGold ? "g" : "")};");
             foreach (var tile in Board.SeaFishGrounds.Values.OrderBy(t => t.Coord.Q).ThenBy(t => t.Coord.R))
                 sb.Append($"G{tile.Coord.Q},{tile.Coord.R}={tile.NumberToken?.ToString() ?? "-"};");
 

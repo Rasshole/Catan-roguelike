@@ -179,7 +179,7 @@ namespace CatanRoguelike.Game
                 var txt = b.GetComponentInChildren<Text>();
                 if (txt != null)
                     txt.text = "";
-                var num = RunHudUiFactory.CreateText(b.transform, "Cost", cost.ToString(), 26, TextAnchor.MiddleCenter,
+                var num = RunHudUiFactory.CreateText(b.transform, "Cost", match.FishPaid(cost).ToString(), 26, TextAnchor.MiddleCenter,
                     ok ? ColonistUiKit.Cream : ColonistUiKit.InkMuted, FontStyle.Bold);
                 num.raycastTarget = false;
                 SetRect(num.rectTransform, new Vector2(0.5f, 1f), new Vector2(8f, -20f), new Vector2(60f, 30f));

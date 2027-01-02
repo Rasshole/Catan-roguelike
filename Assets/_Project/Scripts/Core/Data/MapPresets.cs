@@ -461,7 +461,8 @@ namespace CatanRoguelike.Core.Data
             if (options.FishermenOfCatan)
             {
                 SeaFrameSlotLayout.AssignFishSeaGrounds(board, seed);
-                ApplyDesertFishingLake(board);
+                if (!options.GoldenDesert)
+                    ApplyDesertFishingLake(board);
                 // T&B: the robber starts next to the board, not on the lake (or a fishing ground).
                 board.ClearRobber();
             }

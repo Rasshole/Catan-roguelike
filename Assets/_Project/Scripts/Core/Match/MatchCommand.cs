@@ -328,6 +328,12 @@ namespace CatanRoguelike.Core.Match
         public static MatchCommand PickResource(int seat, ResourceType resource) =>
             new() { Type = MatchCommandType.ResolveChoice, Seat = seat, Receive = resource };
 
+        public static MatchCommand PickVertex(int seat, Vertex vertex) =>
+            new() { Type = MatchCommandType.ResolveChoice, Seat = seat, Q = vertex.Hex.Q, R = vertex.Hex.R, Corner = vertex.CornerIndex };
+
+        public static MatchCommand PickDev(int seat, MatchDevCard card) =>
+            new() { Type = MatchCommandType.ResolveChoice, Seat = seat, Pick = (int)card };
+
         public static MatchCommand SabotageCity(int seat, int target, Vertex city) =>
             new()
             {

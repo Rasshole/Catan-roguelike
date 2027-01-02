@@ -463,10 +463,18 @@ namespace CatanRoguelike.Tests
                 bool skipped = false;
                 for (int turn = 0; turn < 40 && productions < 3; turn++)
                 {
+                    while (a.State.Phase != MatchPhase.Roll && !a.IsOver)
+                        Assert.IsTrue(a.Apply(MatchAi.ChooseCommand(a)).Ok);
+                    while (b.State.Phase != MatchPhase.Roll && !b.IsOver)
+                        Assert.IsTrue(b.Apply(MatchAi.ChooseCommand(b)).Ok);
                     int cur = a.State.CurrentSeat;
                     int beforeA = a.State.Seats[hs].Hand.Total, beforeB = b.State.Seats[hs].Hand.Total;
                     Assert.IsTrue(a.Apply(MatchCommand.Simple(MatchCommandType.RollDice, cur)).Ok);
                     Assert.IsTrue(b.Apply(MatchCommand.Simple(MatchCommandType.RollDice, cur)).Ok);
+                    while (a.State.Phase == MatchPhase.EventChoice || a.State.Phase == MatchPhase.RoadBuilding)
+                        Assert.IsTrue(a.Apply(MatchAi.ChooseCommand(a)).Ok);
+                    while (b.State.Phase == MatchPhase.EventChoice || b.State.Phase == MatchPhase.RoadBuilding)
+                        Assert.IsTrue(b.Apply(MatchAi.ChooseCommand(b)).Ok);
                     if (a.State.LastRoll == 7)
                         break; // keep the two games identical: stop at the first 7
                     int gainA = a.State.Seats[hs].Hand.Total - beforeA, gainB = b.State.Seats[hs].Hand.Total - beforeB;
@@ -682,7 +690,8 @@ namespace CatanRoguelike.Tests
                     {
                         found++;
                         Assert.AreEqual(-1, match.State.HarbourPickSeat);
-                        Assert.AreEqual(before, me.Hand.Total);
+                        if (match.State.Phase == MatchPhase.TraitPick)
+                            Assert.AreEqual(before, me.Hand.Total);
                     }
                 }
             }

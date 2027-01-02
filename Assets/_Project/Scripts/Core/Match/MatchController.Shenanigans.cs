@@ -32,6 +32,14 @@ namespace CatanRoguelike.Core.Match
             State.ActiveDecree = MatchDecreeId.None;
             State.SilentResource = null;
             State.CalmTradeRatio = 0;
+            State.BrickBoom = false;
+            State.ExtraFish = false;
+            State.FreeRoadEach = false;
+            State.NoPlayerTrades = false;
+            State.BankClosed = false;
+            MaybeAwakenGold();
+            if (State.NoSevens)
+                JumpRobberForRound();
             if (State.RobberHangover && State.Board.RobberTile.HasValue)
             {
                 State.HangoverTile = State.Board.RobberTile;

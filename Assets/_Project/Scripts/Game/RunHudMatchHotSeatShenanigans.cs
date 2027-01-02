@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using CatanRoguelike.Core;
 using CatanRoguelike.Core.Hex;
+using CatanRoguelike.Core.Map;
 using CatanRoguelike.Core.Match;
 using UnityEngine;
 using UnityEngine.UI;
@@ -528,18 +529,51 @@ namespace CatanRoguelike.Game
             ColonistUiKit.Apply(panel, UiKitPiece.FrameMedium);
             SetRect(panel.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(640f, 280f));
             StartCoroutine(SimpleTweens.ScalePop(panel.rectTransform, 0.28f, 1.06f));
-            string title = state.Phase == MatchPhase.EventChoice ? "SHARED GIFT"
-                : state.ChoiceKind == MatchSabotageKind.Toll ? "TOLL"
-                : "SPY";
-            string body = state.Phase == MatchPhase.EventChoice
-                ? $"{state.Seats[seat].Name}, take 1 resource from the bank."
-                : state.ChoiceKind == MatchSabotageKind.Toll
-                    ? "Pay 1 Wood or 1 Brick."
-                    : "Take 1 card from the hand you spied.";
+            string title = state.Phase != MatchPhase.EventChoice
+                ? (state.ChoiceKind == MatchSabotageKind.Toll ? "TOLL" : "SPY")
+                : state.EventChoiceKind == MatchController.ChoiceDemolish ? "TORN DOWN"
+                : state.EventChoiceKind == MatchController.ChoiceDev ? "OPEN PLANS"
+                : state.EventChoiceKind == MatchController.ChoiceGold ? "GOLD"
+                : state.EventChoiceKind == MatchController.ChoiceMissedGain ? "FIRST HARVEST"
+                : "SHARED GIFT";
+            string body = state.Phase != MatchPhase.EventChoice
+                ? (state.ChoiceKind == MatchSabotageKind.Toll ? "Pay 1 Wood or 1 Brick." : "Take 1 card from the hand you spied.")
+                : state.EventChoiceKind == MatchController.ChoiceDemolish ? "Choose a settlement to destroy, or a city if you have none."
+                : state.EventChoiceKind == MatchController.ChoiceDev ? "Choose any development card except a victory point."
+                : state.EventChoiceKind == MatchController.ChoiceGold ? "Gold gives a resource of your choice."
+                : $"{state.Seats[seat].Name}, take 1 resource from the bank.";
             HsText(panel.rectTransform, "Title", title, 22, new Vector2(0.5f, 1f), new Vector2(0f, -36f), new Vector2(560f, 28f),
                 ColonistUiKit.InkGold, FontStyle.Bold);
             HsText(panel.rectTransform, "Body", body, 16, new Vector2(0.5f, 1f), new Vector2(0f, -72f), new Vector2(560f, 24f),
                 ColonistUiKit.Ink, FontStyle.Normal);
+            if (state.Phase == MatchPhase.EventChoice && state.EventChoiceKind == MatchController.ChoiceDemolish)
+            {
+                var owner = CatanRoguelike.Core.Match.MatchSeats.ToPlayerId(seat);
+                bool settlement = _hotSeat.Match.CountSettlements(seat) > 0;
+                var spots = state.Board.VertexBuildings
+                    .Where(kv => kv.Value.owner == owner && kv.Value.type == (settlement ? BuildingType.Settlement : BuildingType.City))
+                    .Select(kv => kv.Key).Take(5).ToList();
+                for (int i = 0; i < spots.Count; i++)
+                {
+                    var vertex = spots[i];
+                    HsButton(panel.rectTransform, "Demolish_" + i, settlement ? "Settlement" : "City", new Vector2(0.5f, 0f),
+                        new Vector2(-200f + i * 100f, 70f), new Vector2(90f, 48f), true, true, () =>
+                            _hotSeat.Apply(MatchCommand.PickVertex(seat, vertex)), 14);
+                }
+                return;
+            }
+            if (state.Phase == MatchPhase.EventChoice && state.EventChoiceKind == MatchController.ChoiceDev)
+            {
+                var cards = new[] { MatchDevCard.Knight, MatchDevCard.RoadBuilding, MatchDevCard.YearOfPlenty, MatchDevCard.Monopoly };
+                for (int i = 0; i < cards.Length; i++)
+                {
+                    var cardPick = cards[i];
+                    HsButton(panel.rectTransform, "DevPick_" + cardPick, cardPick.ToString(), new Vector2(0.5f, 0f),
+                        new Vector2(-180f + i * 120f, 70f), new Vector2(110f, 48f), true, true, () =>
+                            _hotSeat.Apply(MatchCommand.PickDev(seat, cardPick)), 13);
+                }
+                return;
+            }
             var options = MatchController.AllResources.Where(r =>
                 state.Phase == MatchPhase.EventChoice
                 || (state.ChoiceKind == MatchSabotageKind.Toll && (r == ResourceType.Wood || r == ResourceType.Brick)

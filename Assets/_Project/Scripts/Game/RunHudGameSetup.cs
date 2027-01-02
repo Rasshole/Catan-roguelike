@@ -28,6 +28,7 @@ namespace CatanRoguelike.Game
         private bool _mainMenuOpen = true;
         private MapSize? _lobbyMap;
         private bool _lobbyFishermen = true;
+        private bool _lobbyGoldenDesert;
         private bool _lobbyFriendlyRobber = true;
         private int _lobbyVp = MatchConfig.DefaultVictoryPoints;
         private bool _lobbyTimer = true;
@@ -64,7 +65,7 @@ namespace CatanRoguelike.Game
             _hotSeatLobbyOpen
                 ? "hs:" + string.Join(",", _lobbySeats.Select(s => s?.ToString() ?? "open")) +
                   (_lobbyPartyRules ? "|party" : "") +
-                  $"|{LobbyMap}|{_lobbyFishermen}|{_lobbyVp}|{_lobbyTimer}|{_lobbyTurnSeconds}|{_lobbyEvents}|{_lobbyShenanigans}"
+                  $"|{LobbyMap}|{_lobbyFishermen}|{_lobbyGoldenDesert}|{_lobbyVp}|{_lobbyTimer}|{_lobbyTurnSeconds}|{_lobbyEvents}|{_lobbyShenanigans}"
                 : "";
 
         private static readonly System.Random MatchSeedSource = new System.Random();
@@ -93,6 +94,7 @@ namespace CatanRoguelike.Game
                 EventCards = _lobbyEvents,
                 Shenanigans = _lobbyShenanigans,
                 Fishermen = _lobbyFishermen,
+                GoldenDesert = _lobbyGoldenDesert,
                 FriendlyRobber = _lobbyFriendlyRobber
             };
             for (int i = 0; i < _lobbySeats.Count; i++)
@@ -261,6 +263,9 @@ namespace CatanRoguelike.Game
             float row = top - 50f;
             ToggleRow(card, "Fishermen", "Fishermen of Catan", _lobbyFishermen, true, new Vector2(rightX, row), () =>
                 _lobbyFishermen = !_lobbyFishermen);
+            row -= 62f;
+            ToggleRow(card, "GoldenDesert", "Golden Desert", _lobbyGoldenDesert, true, new Vector2(rightX, row), () =>
+                _lobbyGoldenDesert = !_lobbyGoldenDesert);
             row -= 62f;
             ToggleRow(card, "FriendlyRobber", "Friendly robber", _lobbyFriendlyRobber, true, new Vector2(rightX, row), () =>
                 _lobbyFriendlyRobber = !_lobbyFriendlyRobber);

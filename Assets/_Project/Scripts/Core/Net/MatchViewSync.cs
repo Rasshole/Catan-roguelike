@@ -83,6 +83,13 @@ namespace CatanRoguelike.Core.Net
             state.EventPulseTiles.Clear();
             if (view.EventPulseTiles != null)
                 state.EventPulseTiles.AddRange(view.EventPulseTiles);
+            state.EventChoiceKind = view.EventChoiceKind;
+            state.GoldPicksLeft.Clear();
+            if (view.GoldPicksLeft != null)
+                state.GoldPicksLeft.AddRange(view.GoldPicksLeft);
+            state.BankClosed = view.BankClosed;
+            state.NoPlayerTrades = view.NoPlayerTrades;
+            state.FishCostsPlusOne = view.FishCostsPlusOne;
             state.BlackMarketDevBought.Clear();
             if (view.BlackMarketDevBought != null)
                 state.BlackMarketDevBought.AddRange(view.BlackMarketDevBought);
@@ -130,6 +137,7 @@ namespace CatanRoguelike.Core.Net
                     data.Resource = tile.Resource;
                     data.NumberToken = tile.Number;
                     data.IsDesert = tile.IsDesert;
+                    data.IsGold = tile.IsGold;
                     if (tile.IsLake)
                         board.LakeHex = tile.Coord;
                 }

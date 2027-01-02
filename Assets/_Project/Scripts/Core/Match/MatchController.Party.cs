@@ -41,9 +41,17 @@ namespace CatanRoguelike.Core.Match
                 or EventId.SilentResource or EventId.FreeDevelopment or EventId.RobberHangover
                 or EventId.OpenHarbours or EventId.RerollNumber or EventId.CostlyDevelopment
                 or EventId.CheapDevelopment or EventId.SettlementFirst or EventId.HotNumbers
-                or EventId.GreatReshuffle => true,
+                or             EventId.GreatReshuffle or EventId.LongRoadEight or EventId.ArmyFour or EventId.HarbourFour
+                or EventId.CostlySettlements or EventId.CostlyCities or EventId.RobberOffReds
+                or EventId.NoSevens or EventId.HighFish
+                or EventId.Demolish or EventId.ClockwiseFields or EventId.SharedHands
+                or EventId.PickDevelopment => true,
             _ => false
         };
+
+        internal static bool IsBigEvent(EventId id) =>
+            id is EventId.Demolish or EventId.ClockwiseFields or EventId.SharedHands
+                or EventId.PickDevelopment or EventId.GreatReshuffle;
 
         private void BeginCivPick()
         {

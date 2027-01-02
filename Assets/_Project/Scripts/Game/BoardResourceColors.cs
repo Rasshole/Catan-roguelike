@@ -14,6 +14,8 @@ namespace CatanRoguelike.Game
         {
             if (data.IsFishTile)
                 return new Color(0.22f, 0.48f, 0.72f);
+            if (data.IsGold)
+                return new Color(0.86f, 0.70f, 0.22f);
             if (data.IsDesert)
                 return ToUnityColor(BoardResourcePalette.Desert);
             return ToUnityColor(BoardResourcePalette.GetResource(data.Resource));

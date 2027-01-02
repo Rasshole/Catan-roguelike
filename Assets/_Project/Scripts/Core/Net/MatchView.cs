@@ -105,6 +105,11 @@ namespace CatanRoguelike.Core.Net
         public int DevCostDelta { get; set; }
         public ResourceType DevCostResource { get; set; }
         public List<HexCoord> EventPulseTiles { get; set; } = new();
+        public int EventChoiceKind { get; set; }
+        public List<int> GoldPicksLeft { get; set; } = new();
+        public bool BankClosed { get; set; }
+        public bool NoPlayerTrades { get; set; }
+        public bool FishCostsPlusOne { get; set; }
         public bool CivsRevealed { get; set; }
         public string LastMessage { get; set; } = "";
         /// <summary>Seconds until the open trade closes, from the host clock. 0 when no offer is open.</summary>
@@ -202,6 +207,11 @@ namespace CatanRoguelike.Core.Net
                 DevCostDelta = state.DevCostDelta,
                 DevCostResource = state.DevCostResource,
                 EventPulseTiles = new List<HexCoord>(state.EventPulseTiles),
+                EventChoiceKind = state.EventChoiceKind,
+                GoldPicksLeft = new List<int>(state.GoldPicksLeft),
+                BankClosed = state.BankClosed,
+                NoPlayerTrades = state.NoPlayerTrades,
+                FishCostsPlusOne = state.FishCostsPlusOne,
                 CivsRevealed = civsRevealed,
                 LastMessage = state.Log.Count > 0 ? state.Log[state.Log.Count - 1] : ""
             };
@@ -253,6 +263,7 @@ namespace CatanRoguelike.Core.Net
                     Resource = t.Resource,
                     Number = t.NumberToken,
                     IsDesert = t.IsDesert,
+                    IsGold = t.IsGold,
                     IsLake = state.Board.LakeHex.HasValue && state.Board.LakeHex.Value.Equals(kv.Key)
                 });
             }
@@ -531,6 +542,7 @@ namespace CatanRoguelike.Core.Net
                 EventCards = c.EventCards,
                 Shenanigans = c.Shenanigans,
                 Fishermen = c.Fishermen,
+                GoldenDesert = c.GoldenDesert,
                 FriendlyRobber = c.FriendlyRobber,
                 Seats = c.Seats.Select(s => new SeatConfig(s.Kind, s.Name)).ToList()
             };
@@ -663,6 +675,7 @@ namespace CatanRoguelike.Core.Net
         public ResourceType Resource { get; set; }
         public int? Number { get; set; }
         public bool IsDesert { get; set; }
+        public bool IsGold { get; set; }
         public bool IsLake { get; set; }
         public HexCoord Coord => new(Q, R);
     }

@@ -46,6 +46,31 @@ namespace CatanRoguelike.Core.Events
         GreatReshuffle,
         SharedGift,
         TwoForOne,
-        OneForOne
+        OneForOne,
+
+        // This-round, permanent-rule, and big match events
+        BrickBoom,
+        DiscardOne,
+        RobberHome,
+        FreeRoadEach,
+        CityGift,
+        CityLoss,
+        NoPlayerTrades,
+        BankClosed,
+        ExtraFish,
+        RichToPoor,
+        FirstHarvest,
+        LongRoadEight,
+        ArmyFour,
+        HarbourFour,
+        CostlySettlements,
+        CostlyCities,
+        RobberOffReds,
+        NoSevens,
+        HighFish,
+        Demolish,
+        ClockwiseFields,
+        SharedHands,
+        PickDevelopment
     }
 }

@@ -51,7 +51,7 @@ namespace CatanRoguelike.Core.Match
         {
             config.Validate();
             // v137: every match shuffles its terrain per seed, like dealing the tiles at a real table.
-            var board = MapPresets.CreateBoard(config.MapSize, config.Seed, new MapGenerationOptions(fishermenOfCatan: config.Fishermen, shuffleTerrain: true));
+            var board = MapPresets.CreateBoard(config.MapSize, config.Seed, new MapGenerationOptions(fishermenOfCatan: config.Fishermen, shuffleTerrain: true, goldenDesert: config.GoldenDesert));
             State = new MatchState(config, board)
             {
                 Rng = new MatchRng(config.Seed, 0x5EA7), PartyRng = new MatchRng(config.Seed, 0x9A27)
@@ -470,14 +470,21 @@ namespace CatanRoguelike.Core.Match
         {
             State.Seats[seat].RoadCrewProgress++;
         }
-        public ResourceBundle SettlementCostFor(int seat) =>
-            MatchCivRules.SettlementCost(State.Seats[seat].Civilization, State.Seats[seat].Trait, State.Seats[seat].LeaderProgress);
+        public ResourceBundle SettlementCostFor(int seat)
+        {
+            var c = MatchCivRules.SettlementCost(State.Seats[seat].Civilization, State.Seats[seat].Trait, State.Seats[seat].LeaderProgress);
+            if (State.CostlySettlements)
+                c.Stone += 1;
+            return c;
+        }
         public ResourceBundle CityCostFor(int seat)
         {
             var s = State.Seats[seat];
             var c = MatchCivRules.CityCost(s.Civilization, s.Trait);
             if (s.Civilization == CivilizationId.HighlandClans && s.LeaderProgress < 2 && CountCities(seat) < 2)
                 c.Stone = System.Math.Max(0, c.Stone - 1);
+            if (State.CostlyCities)
+                c.Add(State.CityExtraResource, 1);
             return c;
         }
         public ResourceBundle DevCardCostFor(int seat)
@@ -614,7 +621,24 @@ namespace CatanRoguelike.Core.Match
             int dieA = State.Rng.RollDie();
             int dieB = State.Rng.RollDie();
             int roll = dieA + dieB;
+            if (State.NoSevens)
+            {
+                int guard = 0;
+                while (roll == 7 && guard++ < 24)
+                {
+                    dieA = State.Rng.RollDie();
+                    dieB = State.Rng.RollDie();
+                    roll = dieA + dieB;
+                }
+            }
             State.LastRoll = roll;
+            State.LastFishRoll = roll;
+            if (State.FishHighRoll)
+            {
+                int fish = State.Rng.RollDie() + State.Rng.RollDie();
+                State.LastFishRoll = System.Math.Max(roll, fish);
+                AppendLog($"Fish is rolled twice: {roll} and {fish}. The higher roll, {State.LastFishRoll}, is used.");
+            }
             State.LastDieA = dieA; // v143: the two faces, for the dice animation (presentation only, not hashed)
             State.LastDieB = dieB;
             AppendLog($"{State.Current.Name} rolled {roll}.");
@@ -645,6 +669,7 @@ namespace CatanRoguelike.Core.Match
                 if (PartyRules)
                     OnRollParty(roll, gained);
                 State.Phase = MatchPhase.Main;
+                BeginGoldChoiceOrFreeRoad();
             }
 
             return MatchCommandResult.Accepted;
@@ -658,7 +683,7 @@ namespace CatanRoguelike.Core.Match
                 sunBlocked[i] = new List<ResourceType>();
             foreach (var tile in State.Board.Tiles.Values)
             {
-                if (tile.IsDesert || tile.NumberToken != roll)
+                if (tile.IsDesert || tile.IsGold || tile.NumberToken != roll)
                     continue;
                 // v136 events: Storm silences one hex, Famine all grain; Gold Rush / Good Harvest double ore / grain.
                 if (State.ActiveEvent == EventId.Storm && State.EventTile == tile.Coord)
@@ -669,6 +694,7 @@ namespace CatanRoguelike.Core.Match
                     continue;
                 int factor = State.ActiveEvent == EventId.GoldRush && tile.Resource == ResourceType.Stone
                              || State.ActiveEvent == EventId.GoodHarvest && tile.Resource == ResourceType.Wheat ? 2 : 1;
+                int brickBonus = State.BrickBoom && tile.Resource == ResourceType.Brick ? 1 : 0;
                 for (int corner = 0; corner < 6; corner++)
                 {
                     var v = VertexGraph.Canonicalize(new Vertex(tile.Coord, corner));
@@ -710,7 +736,7 @@ namespace CatanRoguelike.Core.Match
                         gains[seat].Add(tile.Resource, 1);
                         continue;
                     }
-                    int amount = MatchCivRules.HitAmount(civ, tile.Resource, b.type == BuildingType.City ? 2 : 1) * factor;
+                    int amount = MatchCivRules.HitAmount(civ, tile.Resource, b.type == BuildingType.City ? 2 : 1) * factor + brickBonus;
                     gains[seat].Add(tile.Resource, amount);
                 }
             }
@@ -724,10 +750,13 @@ namespace CatanRoguelike.Core.Match
                 gains[i].Add(pick, 1);
             }
 
+            ProduceGold(roll, gains);
+
             if (State.Config.Fishermen)
-                ProduceFish(roll);
+                ProduceFish(State.FishHighRoll ? State.LastFishRoll : roll);
 
             ApplyEmptyCart(gains);
+            ApplyFirstHarvest(gains);
 
             for (int i = 0; i < gains.Length; i++)
             {
@@ -804,6 +833,8 @@ namespace CatanRoguelike.Core.Match
                 return MatchCommandResult.Rejected("Robber must go on a land hex.");
             if (State.Board.RobberTile == hex)
                 return MatchCommandResult.Rejected("Robber must move to a different hex.");
+            if (State.RobberOffReds && State.Board.TryGetTile(hex, out var redTile) && redTile.NumberToken is 6 or 8)
+                return MatchCommandResult.Rejected("The robber may not stand on a 6 or 8.");
             if (IsFishingGround(hex))
                 return MatchCommandResult.Rejected("The robber can't go on a fishing ground.");
             if (State.ActiveDecree == MatchDecreeId.NoDesertRobber && State.Board.TryGetTile(hex, out var dt) && dt.IsDesert)
@@ -1033,6 +1064,8 @@ namespace CatanRoguelike.Core.Match
         {
             if (State.Phase != MatchPhase.Main && State.Phase != MatchPhase.BlackMarket)
                 return MatchCommandResult.Rejected("Roll first.");
+            if (State.NoPlayerTrades)
+                return MatchCommandResult.Rejected("No player trades this round.");
             if (State.Phase == MatchPhase.BlackMarket && c.Seat != State.ActingSeat)
                 return MatchCommandResult.Rejected("Only the player at the Black Market may trade.");
             if (!IsValidBundle(c.Offer) || !IsValidBundle(c.Request))
@@ -1251,6 +1284,8 @@ namespace CatanRoguelike.Core.Match
         {
             if (State.Phase != MatchPhase.Main)
                 return MatchCommandResult.Rejected("Roll first.");
+            if (State.BankClosed)
+                return MatchCommandResult.Rejected("The bank is closed this round.");
             if (c.Give == c.Receive)
                 return MatchCommandResult.Rejected("Pick two different resources.");
             var hand = State.Current.Hand;
@@ -1328,6 +1363,8 @@ namespace CatanRoguelike.Core.Match
         {
             if (State.Phase != MatchPhase.Main)
                 return MatchCommandResult.Rejected("Roll first.");
+            if (State.BankClosed)
+                return MatchCommandResult.Rejected("The bank is closed this round.");
             if (c.Seat != State.CurrentSeat)
                 return MatchCommandResult.Rejected("Not your turn.");
             var give = c.Offer;
@@ -1414,7 +1451,7 @@ namespace CatanRoguelike.Core.Match
                     BeginNight();
                     if (State.Round == TraitPickRound)
                         BeginTraitPick();
-                    else if (EventsOn)
+                    else if (!BeginMissedHarvestChoices() && EventsOn)
                         DrawEvent();
                 }
 
@@ -1468,9 +1505,10 @@ namespace CatanRoguelike.Core.Match
             var lengths = State.Seats.Select(s => RouteCalculator.LongestTradeRouteLength(State.Board, s.Owner)).ToArray();
             int? holder = State.LongestRoadSeat;
             int best = lengths.Max();
-            if (holder.HasValue && lengths[holder.Value] < LongestRoadMinimum)
+            int roadNeed = State.LongestRoadEight ? 8 : LongestRoadMinimum;
+            if (holder.HasValue && lengths[holder.Value] < roadNeed)
                 holder = null;
-            if (best >= LongestRoadMinimum)
+            if (best >= roadNeed)
             {
                 var leaders = Enumerable.Range(0, lengths.Length).Where(i => lengths[i] == best).ToList();
                 if (holder.HasValue && lengths[holder.Value] == best) { }
@@ -1486,7 +1524,7 @@ namespace CatanRoguelike.Core.Match
             int? army = State.LargestArmySeat;
             foreach (var seat in State.Seats)
             {
-                if (seat.KnightsPlayed < LargestArmyMinimum)
+                if (seat.KnightsPlayed < (State.ArmyNeedsFour ? 4 : LargestArmyMinimum))
                     continue;
                 if (!army.HasValue || seat.KnightsPlayed > State.Seats[army.Value].KnightsPlayed)
                     army = seat.Index;
@@ -1495,6 +1533,7 @@ namespace CatanRoguelike.Core.Match
             if (army != State.LargestArmySeat && army.HasValue)
                 AppendLog($"{State.Seats[army.Value].Name} takes Largest Army.");
             State.LargestArmySeat = army;
+            RefreshHarbourMaster();
 
             foreach (var seat in State.Seats)
             {
@@ -1504,6 +1543,8 @@ namespace CatanRoguelike.Core.Match
                     vp += LongestRoadPoints;
                 if (State.LargestArmySeat == seat.Index)
                     vp += LargestArmyPoints;
+                if (State.HarbourMasterSeat == seat.Index)
+                    vp += 2;
                 vp += seat.HiddenVictoryPoints;
                 if (State.OldBootSeat == seat.Index)
                     vp -= 1;

@@ -348,7 +348,7 @@ namespace CatanRoguelike.Core.Match
                 {
                     var board = Match?.State.Board ?? MapPresets.CreateBoard(
                         view.Config.MapSize, view.Config.Seed,
-                        new MapGenerationOptions(fishermenOfCatan: view.Config.Fishermen, shuffleTerrain: true));
+                        new MapGenerationOptions(fishermenOfCatan: view.Config.Fishermen, shuffleTerrain: true, goldenDesert: view.Config.GoldenDesert));
                     if (Match == null)
                         Match = MatchViewSync.ForDisplay(view, board);
                     else
