@@ -2,6 +2,7 @@ using System.Linq;
 using CatanRoguelike.Core;
 using CatanRoguelike.Core.Data;
 using CatanRoguelike.Core.Events;
+using CatanRoguelike.Core.Map;
 using CatanRoguelike.Core.Match;
 using NUnit.Framework;
 
@@ -59,6 +60,7 @@ namespace CatanRoguelike.Tests
             Assert.IsTrue(match.State.LongestRoadEight);
             Night(match, EventId.ArmyFour);
             Assert.IsTrue(match.State.ArmyNeedsFour);
+            Assert.AreEqual(3, match.State.HarbourMasterNeed);
             Night(match, EventId.HarbourFour);
             Assert.AreEqual(4, match.State.HarbourMasterNeed);
             Night(match, EventId.CostlySettlements);
@@ -100,6 +102,42 @@ namespace CatanRoguelike.Tests
             match.State.GetType();
             // Awakening is checked at the next night.
             Assert.IsFalse(match.State.GoldAwake);
+        }
+
+        [Test]
+        public void HarbourMaster_IsAlwaysOn_AtThreeThenFour()
+        {
+            var match = AtMain(33);
+            Assert.AreEqual(3, match.State.HarbourMasterNeed);
+            var spots = match.State.Ports
+                .SelectMany(p => CatanRoguelike.Core.Shop.PortAccess.ServedVertices(match.State.Board, p))
+                .Select(VertexGraph.Canonicalize)
+                .Distinct()
+                .Take(3)
+                .ToList();
+            Assert.AreEqual(3, spots.Count);
+            foreach (var v in spots)
+                match.State.Board.VertexBuildings.Remove(v);
+            var owner = MatchSeats.ToPlayerId(0);
+            foreach (var v in spots)
+                match.State.Board.VertexBuildings[v] = (BuildingType.Settlement, owner);
+            match.RecomputeScores();
+            Assert.GreaterOrEqual(match.HarbourVictoryPoints(0), 3);
+            Assert.AreEqual(0, match.State.HarbourMasterSeat);
+            Assert.IsTrue(match.HoldsHarbourMaster(0));
+            int withAward = match.State.Seats[0].VictoryPoints;
+            match.State.HarbourMasterNeed = 4;
+            match.RecomputeScores();
+            Assert.IsFalse(match.HoldsHarbourMaster(0));
+            Assert.AreEqual(withAward - MatchController.HarbourMasterPoints, match.State.Seats[0].VictoryPoints);
+        }
+
+        [Test]
+        public void FirstEventDeck_IsNatural_SoLaterDrawsCanBeSpecial()
+        {
+            var match = new MatchController(MatchConfig.Create(3, 0, 8, partyRules: true));
+            Assert.Greater(match.State.EventDeck.Count, 0);
+            Assert.AreEqual(match.State.EventDeck.Count, match.State.EventDeckNatural);
         }
 
         [Test]

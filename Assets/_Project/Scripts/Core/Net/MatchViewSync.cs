@@ -47,6 +47,8 @@ namespace CatanRoguelike.Core.Net
             state.LastDieB = view.LastDieB;
             state.LongestRoadSeat = view.LongestRoadSeat;
             state.LargestArmySeat = view.LargestArmySeat;
+            state.HarbourMasterSeat = view.HarbourMasterSeat;
+            state.HarbourMasterNeed = view.HarbourMasterNeed > 0 ? view.HarbourMasterNeed : 3;
             state.Winner = view.Winner;
             state.FreeRoadsLeft = view.FreeRoadsLeft;
             state.ResumePhase = view.ResumePhase;

@@ -33,6 +33,28 @@ namespace CatanRoguelike.Core.Match
         public static readonly ResourceBundle DevCardCost = new() { Wheat = 1, Sheep = 1, Stone = 1 };
         public const int LargestArmyMinimum = 3;
         public const int LargestArmyPoints = 2;
+        public const int HarbourMasterPoints = 2;
+
+        public int LongestRoadNeed => State.LongestRoadEight ? 8 : LongestRoadMinimum;
+        public int LargestArmyNeed => State.ArmyNeedsFour ? 4 : LargestArmyMinimum;
+        public int HarbourMasterNeed => State.HarbourMasterNeed > 0 ? State.HarbourMasterNeed : 3;
+
+        public bool HoldsLongestRoad(int seat) =>
+            State.LongestRoadSeat == seat
+            && RouteCalculator.LongestTradeRouteLength(State.Board, State.Seats[seat].Owner) >= LongestRoadNeed;
+
+        public bool HoldsLargestArmy(int seat) =>
+            State.LargestArmySeat == seat && State.Seats[seat].KnightsPlayed >= LargestArmyNeed;
+
+        public bool HoldsHarbourMaster(int seat)
+        {
+            if (State.HarbourMasterSeat != seat)
+                return false;
+            int mine = HarbourVictoryPoints(seat);
+            if (mine < HarbourMasterNeed)
+                return false;
+            return State.Seats.All(s => s.Index == seat || HarbourVictoryPoints(s.Index) <= mine);
+        }
         public const int RoadBuildingRoads = 2;
 
         private readonly PlacementValidator _placement = new();
@@ -1417,6 +1439,14 @@ namespace CatanRoguelike.Core.Match
         {
             if (State.Phase != MatchPhase.Main)
                 return MatchCommandResult.Rejected(State.Phase == MatchPhase.Roll ? "Roll first." : "Finish the robber first.");
+            if (State.OldBootSeat == c.Seat && !State.BootPassOpen
+                && State.Seats.Any(o => CanOfferOldBoot(c.Seat, o.Index)))
+            {
+                State.BootPassOpen = true;
+                AppendLog($"{State.Seats[c.Seat].Name} may pass the old boot before ending the turn.");
+                return MatchCommandResult.Accepted;
+            }
+            State.BootPassOpen = false;
             State.Current.ExtraTimeUsedThisTurn = false;
             // v135: cards bought this turn become playable; any open offer lapses.
             State.Current.DevCards.AddRange(State.Current.NewDevCards);
@@ -1544,7 +1574,7 @@ namespace CatanRoguelike.Core.Match
                 if (State.LargestArmySeat == seat.Index)
                     vp += LargestArmyPoints;
                 if (State.HarbourMasterSeat == seat.Index)
-                    vp += 2;
+                    vp += HarbourMasterPoints;
                 vp += seat.HiddenVictoryPoints;
                 if (State.OldBootSeat == seat.Index)
                     vp -= 1;

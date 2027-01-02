@@ -21,12 +21,7 @@ namespace CatanRoguelike.Core.Match
 
         private void RefreshHarbourMaster()
         {
-            int need = State.HarbourMasterNeed;
-            if (need <= 0)
-            {
-                State.HarbourMasterSeat = null;
-                return;
-            }
+            int need = State.HarbourMasterNeed > 0 ? State.HarbourMasterNeed : 3;
             var scores = State.Seats.Select(s => HarbourVictoryPoints(s.Index)).ToArray();
             int best = scores.Max();
             int? holder = State.HarbourMasterSeat;

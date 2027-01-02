@@ -126,11 +126,14 @@ namespace CatanRoguelike.Core.Match
         }
 
         /// <summary>The old-boot holder may hand it to a player with at least as many visible VP (own turn, main). Hidden VP cards do not count.</summary>
-        public bool CanPassOldBoot(int seat, int to) =>
+        public bool CanOfferOldBoot(int seat, int to) =>
             State.Config.Fishermen && State.OldBootSeat == seat && seat == State.CurrentSeat
             && State.Phase == MatchPhase.Main && State.FishReplaceSeat < 0
             && to >= 0 && to < State.Seats.Count && to != seat
             && State.Seats[to].PublicVictoryPoints >= State.Seats[seat].PublicVictoryPoints;
+
+        /// <summary>The old boot may be passed only at the end of the turn.</summary>
+        public bool CanPassOldBoot(int seat, int to) => State.BootPassOpen && CanOfferOldBoot(seat, to);
 
         private int DrawFishToken(int seat) => DrawFishTokenCore(seat, isBonus: false);
 
@@ -400,8 +403,9 @@ namespace CatanRoguelike.Core.Match
         private MatchCommandResult PassOldBoot(MatchCommand c)
         {
             if (!CanPassOldBoot(c.Seat, c.Victim))
-                return MatchCommandResult.Rejected("Pass the old boot on your turn to a player with as many VP or more.");
+                return MatchCommandResult.Rejected("Pass the old boot only at the end of the turn, to a player with as many VP or more.");
             State.OldBootSeat = c.Victim;
+            State.BootPassOpen = false;
             AppendLog($"{State.Seats[c.Seat].Name} passed the old boot to {State.Seats[c.Victim].Name}.");
             RefreshVictoryPoints();
             return MatchCommandResult.Accepted;

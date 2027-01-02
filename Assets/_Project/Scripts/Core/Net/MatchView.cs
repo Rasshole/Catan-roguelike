@@ -42,6 +42,8 @@ namespace CatanRoguelike.Core.Net
         public int LastDieB { get; set; }
         public int? LongestRoadSeat { get; set; }
         public int? LargestArmySeat { get; set; }
+        public int? HarbourMasterSeat { get; set; }
+        public int HarbourMasterNeed { get; set; } = 3;
         public int? Winner { get; set; }
         public int? RobberQ { get; set; }
         public int? RobberR { get; set; }
@@ -164,6 +166,8 @@ namespace CatanRoguelike.Core.Net
                 LastDieB = state.LastDieB,
                 LongestRoadSeat = state.LongestRoadSeat,
                 LargestArmySeat = state.LargestArmySeat,
+                HarbourMasterSeat = state.HarbourMasterSeat,
+                HarbourMasterNeed = state.HarbourMasterNeed,
                 Winner = state.Winner,
                 ShipMovedThisTurn = state.ShipMovedThisTurn,
                 FreeRoadsLeft = state.FreeRoadsLeft,

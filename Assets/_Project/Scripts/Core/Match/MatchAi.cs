@@ -60,7 +60,19 @@ namespace CatanRoguelike.Core.Match
                 case MatchPhase.MoveRobber:
                     return ChooseRobber(match, seat);
                 case MatchPhase.Main:
-                    return ChooseMainAction(match, seat) ?? MatchCommand.Simple(MatchCommandType.EndTurn, seat);
+                {
+                    var action = ChooseMainAction(match, seat);
+                    if (action != null)
+                        return action;
+                    if (state.OldBootSeat == seat)
+                    {
+                        var to = state.Seats.Where(o => match.CanOfferOldBoot(seat, o.Index))
+                            .OrderByDescending(o => o.PublicVictoryPoints).ThenBy(o => o.Index).FirstOrDefault();
+                        if (to != null && state.BootPassOpen)
+                            return MatchCommand.PassBoot(seat, to.Index);
+                    }
+                    return MatchCommand.Simple(MatchCommandType.EndTurn, seat);
+                }
                 case MatchPhase.CivPick:
                 {
                     var civ = state.Seats[seat].CivOffer.FirstOrDefault(c =>
@@ -324,7 +336,7 @@ namespace CatanRoguelike.Core.Match
             var state = match.State;
             if (!state.Config.Fishermen)
                 return null;
-            if (state.OldBootSeat == seat)
+            if (state.OldBootSeat == seat && state.BootPassOpen)
             {
                 var to = state.Seats.Where(o => match.CanPassOldBoot(seat, o.Index))
                     .OrderByDescending(o => o.PublicVictoryPoints).ThenBy(o => o.Index).FirstOrDefault();
@@ -893,9 +905,7 @@ namespace CatanRoguelike.Core.Match
             int guard = 0;
             while (!match.IsOver && match.State.CurrentSeat == seat && match.State.ActingSeat == seat && guard++ < 64)
             {
-                MatchCommand command = match.State.Phase == MatchPhase.Main && match.State.HarbourPickSeat < 0
-                    ? MatchCommand.Simple(MatchCommandType.EndTurn, seat)
-                    : MatchAi.ChooseCommand(match);
+                MatchCommand command = MatchAi.ChooseCommand(match);
                 if (!match.Apply(command).Ok)
                     break;
             }

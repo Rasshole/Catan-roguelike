@@ -349,7 +349,6 @@ namespace CatanRoguelike.Game
             _fxDiceRoot.anchoredPosition = to;
             _fxDiceRoot.localScale = new Vector3(bigScale, bigScale, 1f);
             SetDiceFaces(a, b);
-            _fxRolling = false;
             if (_fxDiceSumDisc != null)
             {
                 _fxDiceSum.text = (a + b).ToString();
@@ -392,6 +391,7 @@ namespace CatanRoguelike.Game
             _fxDiceRoot.anchoredPosition = from;
             _fxDiceRoot.localScale = Vector3.one;
             DiceThrownForTests = false;
+            _fxRolling = false;
             _hotSeatDirty = true;
             StartCoroutine(SimpleTweens.ScalePop(_fxDiceRoot, 0.22f, 1.12f));
         }

@@ -958,7 +958,7 @@ namespace CatanRoguelike.Game
                 var icon = CreateImage(chip.rectTransform, "Icon", ColonistHudResourceSprites.Get(r));
                 SetRect(icon.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -28f), new Vector2(40f, 40f));
                 bool enough = hand[r] >= price[r];
-                HsText(chip.rectTransform, "Amt", price[r] + " " + ResourceLabel(r), 12, new Vector2(0.5f, 0f),
+                HsText(chip.rectTransform, "Amt", price[r].ToString(), 16, new Vector2(0.5f, 0f),
                     new Vector2(0f, 22f), new Vector2(66f, 18f),
                     enough ? ColonistUiKit.InkGood : ColonistUiKit.InkBad, FontStyle.Bold);
                 HsText(chip.rectTransform, "Have", "have " + hand[r], 11, new Vector2(0.5f, 0f),

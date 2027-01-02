@@ -539,7 +539,8 @@ namespace CatanRoguelike.Game
                 var name = RunHudUiFactory.CreateText(row.rectTransform, "Name", seat.Name, 22, TextAnchor.MiddleLeft,
                     ink, FontStyle.Bold);
                 SetRect(name.rectTransform, new Vector2(0f, 0.5f), new Vector2(170f + shift, 18f), new Vector2(150f, 30f));
-                string detail = $"{seat.CardCount} cards · {seat.DevCardCount} dev" +
+                var shownHand = HeldHandOrLive(i, seat.Hand);
+                string detail = $"{shownHand.Total} cards · {seat.DevCardCount} dev" +
                                 (seat.KnightsPlayed > 0 ? $" · {seat.KnightsPlayed} kn" : "");
                 var det = RunHudUiFactory.CreateText(row.rectTransform, "Detail", detail, 16, TextAnchor.MiddleLeft,
                     ColonistUiKit.InkMuted, FontStyle.Normal);
@@ -578,10 +579,30 @@ namespace CatanRoguelike.Game
                 if (state.OldBootSeat == i)
                     BuildBootBadge(row.rectTransform, new Vector2(1f, 1f), new Vector2(-40f, -2f)); // v146: needs +1 VP
                 BuildSeatShenaniganMarks(row.rectTransform, state, i); // v141: bounty + face-down card marks
+                var match = _hotSeat.Match;
+                bool road = match.HoldsLongestRoad(i);
+                bool army = match.HoldsLargestArmy(i);
+                bool harbour = match.HoldsHarbourMaster(i);
                 var vpl = RunHudUiFactory.CreateText(row.rectTransform, "VPLabel",
-                    "VP" + (state.LongestRoadSeat == i ? (state.Board.IsSeafarers ? " · route" : " · road") : "") + (state.LargestArmySeat == i ? " · army" : ""), 13, TextAnchor.MiddleCenter, ColonistUiKit.InkMuted,
+                    "VP" + (road ? (state.Board.IsSeafarers ? " · route" : " · road") : "") + (army ? " · army" : "") + (harbour ? " · harbour" : ""), 13, TextAnchor.MiddleCenter, ColonistUiKit.InkMuted,
                     FontStyle.Bold);
-                SetRect(vpl.rectTransform, new Vector2(1f, 0.5f), new Vector2(-40f, -24f), new Vector2(80f, 18f));
+                SetRect(vpl.rectTransform, new Vector2(1f, 0.5f), new Vector2(-40f, -24f), new Vector2(120f, 18f));
+                float markX = -118f;
+                if (road)
+                {
+                    HsText(row.rectTransform, "AwardRoad", state.Board.IsSeafarers ? "ROUTE" : "ROAD", 11,
+                        new Vector2(1f, 0.5f), new Vector2(markX, 28f), new Vector2(52f, 16f), ColonistUiKit.InkGold, FontStyle.Bold);
+                    markX -= 54f;
+                }
+                if (army)
+                {
+                    HsText(row.rectTransform, "AwardArmy", "ARMY", 11,
+                        new Vector2(1f, 0.5f), new Vector2(markX, 28f), new Vector2(48f, 16f), ColonistUiKit.InkGold, FontStyle.Bold);
+                    markX -= 50f;
+                }
+                if (harbour)
+                    HsText(row.rectTransform, "AwardHarbour", "HARBOUR", 11,
+                        new Vector2(1f, 0.5f), new Vector2(markX, 28f), new Vector2(64f, 16f), ColonistUiKit.InkGold, FontStyle.Bold);
             }
         }
 
@@ -935,9 +956,11 @@ namespace CatanRoguelike.Game
             bool canPass = false;
             if (s.State.OldBootSeat == seat)
                 for (int i = 0; i < s.State.Seats.Count; i++)
-                    canPass |= s.Match.CanPassOldBoot(seat, i);
+                    canPass |= s.Match.CanOfferOldBoot(seat, i);
             if (canPass && !_hsBootEndAsk)
             {
+                if (!s.State.BootPassOpen)
+                    s.Apply(MatchCommand.Simple(MatchCommandType.EndTurn, seat));
                 _hsBootEndAsk = true;
                 HsMark();
                 return;

@@ -192,6 +192,12 @@ namespace CatanRoguelike.Tests
             s.Seats[0].VictoryPoints = 3;
             s.Seats[1].VictoryPoints = 2;
             s.Seats[2].VictoryPoints = 4;
+            Assert.IsFalse(match.CanOfferOldBoot(0, 1));
+            Assert.IsTrue(match.CanOfferOldBoot(0, 2));
+            Assert.IsFalse(match.Apply(MatchCommand.PassBoot(0, 2)).Ok, "pass only at the end of the turn");
+            Assert.IsTrue(match.Apply(MatchCommand.Simple(MatchCommandType.EndTurn, 0)).Ok);
+            Assert.AreEqual(MatchPhase.Main, match.State.Phase, "ending waits until the boot is passed or confirmed");
+            Assert.IsTrue(match.State.BootPassOpen);
             Assert.IsFalse(match.CanPassOldBoot(0, 1));
             Assert.IsTrue(match.CanPassOldBoot(0, 2));
             Assert.IsFalse(match.Apply(MatchCommand.PassBoot(0, 1)).Ok);

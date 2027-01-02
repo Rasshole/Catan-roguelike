@@ -162,6 +162,8 @@ namespace CatanRoguelike.Core.Match
 
         public int EventsDrawn { get; set; }
         public int EventDeckNatural { get; set; }
+        /// <summary>Old boot may be passed only after the holder tries to end the turn.</summary>
+        public bool BootPassOpen { get; set; }
         public int ChoiceSeat { get; set; } = -1;
         public MatchSabotageKind ChoiceKind { get; set; }
         public int ChoiceAuthor { get; set; } = -1;
@@ -200,7 +202,7 @@ namespace CatanRoguelike.Core.Match
         public bool BankClosed { get; set; }
         public bool LongestRoadEight { get; set; }
         public bool ArmyNeedsFour { get; set; }
-        public int HarbourMasterNeed { get; set; }
+        public int HarbourMasterNeed { get; set; } = 3;
         public int? HarbourMasterSeat { get; set; }
         public bool CostlySettlements { get; set; }
         public bool CostlyCities { get; set; }
@@ -234,7 +236,7 @@ namespace CatanRoguelike.Core.Match
             sb.Append("BM").Append(BlackMarketVisits).Append('|');
             if (ActiveBlight != null)
                 sb.Append($"BL{ActiveBlight.Target}@{ActiveBlight.Q},{ActiveBlight.R}/{BlightUntil};");
-            sb.Append("EV").Append(EventsDrawn).Append('/').Append(EventDeckNatural)
+            sb.Append("EV").Append(EventsDrawn).Append('/').Append(EventDeckNatural).Append('/').Append(BootPassOpen ? 1 : 0)
                 .Append('/').Append(ChoiceSeat).Append('/').Append((int)ChoiceKind).Append('/').Append(ChoiceAuthor)
                 .Append('/').Append(SpyTarget)
                 .Append('/').Append(ClosedHarbourSeat).Append('/').Append(ClosedHarbourUntil)

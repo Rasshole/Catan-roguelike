@@ -61,6 +61,7 @@ namespace CatanRoguelike.Core.Match
             State.QuestDeck.AddRange(Shuffled(MatchPartyLibrary.Quests.Select(q => q.Id)));
             State.TraitDeck.AddRange(Shuffled(MatchPartyLibrary.Traits.Select(t => t.Id)));
             State.EventDeck.AddRange(Shuffled(EventPool()));
+            State.EventDeckNatural = State.EventDeck.Count;
             State.PickOrder.Clear();
             for (int i = 0; i < State.Seats.Count; i++)
                 State.PickOrder.Add(i);
