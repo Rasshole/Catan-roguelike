@@ -32,6 +32,11 @@ namespace CatanRoguelike.Core.Net
         public List<int> SetupOrder { get; set; } = new();
         public List<int> TurnOrder { get; set; } = new();
         public List<string> OrderRolls { get; set; } = new();
+        /// <summary>Setup settlement waiting for its road. Clients need this to list legal setup roads.</summary>
+        public bool HasLastSetupSettlement { get; set; }
+        public int LastSetupQ { get; set; }
+        public int LastSetupR { get; set; }
+        public int LastSetupCorner { get; set; }
         public int Round { get; set; }
         public int TurnNumber { get; set; }
         public int LastRoll { get; set; }
@@ -159,6 +164,10 @@ namespace CatanRoguelike.Core.Net
                 SetupOrder = new List<int>(state.SetupOrder),
                 TurnOrder = new List<int>(state.TurnOrder),
                 OrderRolls = new List<string>(state.OrderRolls),
+                HasLastSetupSettlement = state.LastSetupSettlement.HasValue,
+                LastSetupQ = state.LastSetupSettlement?.Hex.Q ?? 0,
+                LastSetupR = state.LastSetupSettlement?.Hex.R ?? 0,
+                LastSetupCorner = state.LastSetupSettlement?.CornerIndex ?? 0,
                 Round = state.Round,
                 TurnNumber = state.TurnNumber,
                 LastRoll = state.LastRoll,

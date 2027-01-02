@@ -363,6 +363,7 @@ namespace CatanRoguelike.Game
             _hsTradeCountdownText = null;
             _hsTradeCountdownFill = null;
             BuildHotSeatBanner(state);
+            BuildOpeningRolls(state);
             if (s.IsOnline)
                 BuildOnlineWaitingBanner();
             BuildSeatStrip(state);
@@ -435,11 +436,8 @@ namespace CatanRoguelike.Game
             bool setup = state.Phase == MatchPhase.SetupSettlement || state.Phase == MatchPhase.SetupRoad;
             string round = state.Phase == MatchPhase.TraitPick ? "ROUND 3 · TRAITS" : state.IsPicking ? "PICKS" : setup ? "SETUP" : $"ROUND {state.Round + 1}";
             var ink = ColonistUiKit.TextOn(UiKitPiece.Badge);
-            string order = state.OrderRolls.Count > 0 && (setup || state.IsPicking)
-                ? "  ·  " + string.Join(" | ", state.OrderRolls.Select(line => _hotSeat.Match.FormatOrderRoll(line)))
-                : "";
             var top = RunHudUiFactory.CreateText(banner.rectTransform, "Title",
-                $"{(_hotSeat.IsOnline ? "ONLINE" : "PASS & PLAY")}  ·  {round}  ·  {state.Current.Name}: {phase}{order}", 22, TextAnchor.MiddleCenter, ink,
+                $"{(_hotSeat.IsOnline ? "ONLINE" : "PASS & PLAY")}  ·  {round}  ·  {state.Current.Name}: {phase}", 22, TextAnchor.MiddleCenter, ink,
                 FontStyle.Bold);
             SetRect(top.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -24f), new Vector2(960f, 30f));
             string last = !string.IsNullOrEmpty(_hotSeat.LastMessage) ? _hotSeat.LastMessage
@@ -456,6 +454,21 @@ namespace CatanRoguelike.Game
             SetRect((RectTransform)leave.transform, new Vector2(0f, 1f), new Vector2(110f, -52f), new Vector2(170f, 50f));
             ColonistKenneyHudArt.ApplyColonistWarmButton(leave.GetComponent<Image>(), primaryGreen: false);
             leave.onClick.AddListener(LeaveMatchToMenu); // v143: clean return to the start menu
+        }
+
+        private void BuildOpeningRolls(MatchState state)
+        {
+            bool show = state.OrderRolls.Count > 0
+                && (state.IsPicking || state.Phase == MatchPhase.SetupSettlement || state.Phase == MatchPhase.SetupRoad);
+            if (!show)
+                return;
+            var panel = CreateImage(_hotSeatRoot, "OpeningRolls", null);
+            panel.preserveAspect = false;
+            ColonistUiKit.Apply(panel, UiKitPiece.Badge, 0.85f);
+            SetRect(panel.rectTransform, new Vector2(0.5f, 1f), new Vector2(-190f, -118f), new Vector2(1000f, 52f));
+            var text = RunHudUiFactory.CreateText(panel.rectTransform, "Rolls", _hotSeat.Match.OpeningRollText(), 16,
+                TextAnchor.MiddleCenter, ColonistUiKit.TextOn(UiKitPiece.Badge), FontStyle.Bold);
+            SetRect(text.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(960f, 44f));
         }
 
         private void BuildSeatStrip(MatchState state)

@@ -29,6 +29,18 @@ namespace CatanRoguelike.Core.Match
                 AppendLog(FormatOrderRoll(line));
         }
 
+        public string OpeningRollText()
+        {
+            if (State.OrderRolls.Count == 0)
+                return "";
+            var lines = State.OrderRolls.Select((line, i) =>
+                (i == 0 ? "Opening rolls: " : "Tie reroll: ") + FormatOrderRoll(line));
+            string order = State.TurnOrder.Count == 0
+                ? ""
+                : " Order: " + string.Join(", ", State.TurnOrder.Select(s => State.Seats[s].Name)) + ".";
+            return string.Join("  ", lines) + order;
+        }
+
         public string FormatOrderRoll(string line) =>
             string.Join(", ", line.Split(',').Select(part =>
             {

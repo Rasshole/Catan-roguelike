@@ -160,6 +160,9 @@ namespace CatanRoguelike.Game
                 new Vector2(0f, -98f), new Vector2(1000f, 42f), ColonistUiKit.Ink, FontStyle.Bold);
             HsText(card, "Sub", "3 minutes to choose · picked before placement · revealed once everyone has chosen", 17, new Vector2(0.5f, 1f),
                 new Vector2(0f, -132f), new Vector2(1000f, 24f), ColonistUiKit.InkMuted, FontStyle.Italic);
+            if (_hotSeat.State.OrderRolls.Count > 0)
+                HsText(card, "OpeningRolls", _hotSeat.Match.OpeningRollText(), 16, new Vector2(0.5f, 1f),
+                    new Vector2(0f, -158f), new Vector2(1100f, 40f), ColonistUiKit.InkGold, FontStyle.Bold);
 
             var offer = seat.CivOffer
                 .Where(c => CivilizationLibrary.IsAvailable(c, _hotSeat.State.Config.Fishermen)).ToList();
