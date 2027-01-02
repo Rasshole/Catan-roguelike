@@ -97,7 +97,25 @@ namespace CatanRoguelike.Core.Match
         /// <summary>Black market: buy one development card at the normal price.</summary>
         BuyMarketDevCard = 41,
         /// <summary>Black market: buy one sabotage card at the normal price.</summary>
-        BuyMarketSabotage = 42
+        BuyMarketSabotage = 42,
+        /// <summary>Black market: buy a reroll token. Offer = the cards paid (any resources).</summary>
+        BuyMarketReroll = 43,
+        /// <summary>Black market: buy the next hand-size upgrade.</summary>
+        BuyMarketHandUpgrade = 44,
+        /// <summary>Main: repair your washed-out road (must happen before building a new road).</summary>
+        RepairRoad = 45,
+        /// <summary>SabotageChoice or EventChoice: Receive = the chosen resource.</summary>
+        ResolveChoice = 46,
+        PlayScout = 47,
+        PlayHarbourDeed = 48,
+        PlayTithe = 49,
+        PlayFestival = 50,
+        PlayWatchtower = 51,
+        /// <summary>Offer = any 4 resources. Vertex = the settlement to upgrade.</summary>
+        PlayMason = 52,
+        PlayCourier = 53,
+        /// <summary>Play this turn's Joker face. Give/Receive follow that face when it needs them.</summary>
+        PlayJoker = 54
     }
 
     /// <summary>
@@ -316,6 +334,31 @@ namespace CatanRoguelike.Core.Match
 
         public static MatchCommand Reroll(int seat, HexCoord hex) =>
             new() { Type = MatchCommandType.RerollToken, Seat = seat, Q = hex.Q, R = hex.R };
+
+        public static MatchCommand PickResource(int seat, ResourceType resource) =>
+            new() { Type = MatchCommandType.ResolveChoice, Seat = seat, Receive = resource };
+
+        public static MatchCommand PickVertex(int seat, Vertex vertex) =>
+            new() { Type = MatchCommandType.ResolveChoice, Seat = seat, Q = vertex.Hex.Q, R = vertex.Hex.R, Corner = vertex.CornerIndex };
+
+        public static MatchCommand PickDev(int seat, MatchDevCard card) =>
+            new() { Type = MatchCommandType.ResolveChoice, Seat = seat, Pick = (int)card };
+
+        public static MatchCommand SabotageCity(int seat, int target, Vertex city) =>
+            new()
+            {
+                Type = MatchCommandType.PlaySabotage, Seat = seat, Pick = (int)MatchSabotageKind.BlockedCity, Victim = target,
+                Q = city.Hex.Q, R = city.Hex.R, Corner = city.CornerIndex
+            };
+
+        public static MatchCommand MarketReroll(int seat, ResourceBundle paid) =>
+            new() { Type = MatchCommandType.BuyMarketReroll, Seat = seat, Offer = paid };
+
+        public static MatchCommand MarketHandUpgrade(int seat) =>
+            new() { Type = MatchCommandType.BuyMarketHandUpgrade, Seat = seat };
+
+        public static MatchCommand Repair(int seat) =>
+            new() { Type = MatchCommandType.RepairRoad, Seat = seat };
 
         public string ToJson() => JsonConvert.SerializeObject(this);
 

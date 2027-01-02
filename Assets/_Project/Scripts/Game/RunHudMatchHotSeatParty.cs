@@ -145,6 +145,9 @@ namespace CatanRoguelike.Game
             dim.color = new Color(0.04f, 0.03f, 0.02f, 0.55f);
             dim.raycastTarget = true;
             Stretch(dim.rectTransform);
+            if (!_windowPopSeen.Contains(name + "Dim"))
+                StartCoroutine(SimpleTweens.FadeGraphic(dim, 0f, 0.55f, 0.22f));
+            _windowPopNow.Add(name + "Dim");
             return HsModal(name, size, new Vector2(-190f, 6f));
         }
 
@@ -155,8 +158,11 @@ namespace CatanRoguelike.Game
                 new Vector2(0f, -60f), new Vector2(900f, 22f), ColonistUiKit.InkGold, FontStyle.Bold);
             HsText(card, "Title", $"{seat.Name}: choose your civilization", 32, new Vector2(0.5f, 1f),
                 new Vector2(0f, -98f), new Vector2(1000f, 42f), ColonistUiKit.Ink, FontStyle.Bold);
-            HsText(card, "Sub", "Picked before placement · revealed once everyone has chosen", 17, new Vector2(0.5f, 1f),
+            HsText(card, "Sub", "3 minutes to choose · picked before placement · revealed once everyone has chosen", 17, new Vector2(0.5f, 1f),
                 new Vector2(0f, -132f), new Vector2(1000f, 24f), ColonistUiKit.InkMuted, FontStyle.Italic);
+            if (_hotSeat.State.OrderRolls.Count > 0)
+                HsText(card, "OpeningRolls", _hotSeat.Match.OpeningRollText(), 16, new Vector2(0.5f, 1f),
+                    new Vector2(0f, -158f), new Vector2(1100f, 40f), ColonistUiKit.InkGold, FontStyle.Bold);
 
             var offer = seat.CivOffer
                 .Where(c => CivilizationLibrary.IsAvailable(c, _hotSeat.State.Config.Fishermen)).ToList();
@@ -205,6 +211,7 @@ namespace CatanRoguelike.Game
                     string.IsNullOrEmpty(drawback) ? ColonistUiKit.InkMuted : new Color(0.62f, 0.16f, 0.1f, 1f),
                     FontStyle.Italic);
                 panel.gameObject.AddComponent<ButtonJuice>();
+                PopWindow(rt, "CivPickCard_" + i);
                 int seatIndex = seat.Index;
                 var c = civ;
                 HsButton(rt, "PickCiv_" + i, "Lead the " + (def.Name.StartsWith("The ") ? def.Name.Substring(4) : def.Name), new Vector2(0.5f, 0f), new Vector2(0f, 52f),
@@ -310,7 +317,7 @@ namespace CatanRoguelike.Game
                     new Vector2(372f, 232f), true, chosen, () => _hsQuestChoice = id);
                 var rt = (RectTransform)b.transform;
                 var ink = chosen ? ColonistUiKit.Cream : ColonistUiKit.Ink;
-                var badge = CreateDisc(rt, "Badge", q.IsHarder ? new Color(0.78f, 0.48f, 0.1f, 1f) : new Color(0.3f, 0.5f, 0.25f, 1f), 58f);
+                var badge = CreateDisc(rt, "Badge", new Color(0.3f, 0.5f, 0.25f, 1f), 58f);
                 SetRect(badge.rectTransform, new Vector2(0f, 1f), new Vector2(46f, -44f), new Vector2(58f, 58f));
                 var pts = RunHudUiFactory.CreateText(badge.rectTransform, "Pts", $"{q.Points}\nVP", 16, TextAnchor.MiddleCenter,
                     ColonistUiKit.Cream, FontStyle.Bold);
@@ -326,6 +333,7 @@ namespace CatanRoguelike.Game
                 int now = q.CurrentProgress(_hotSeat.Match, seat.Index);
                 HsText(rt, "Progress", $"now {now} / {q.Target}", 15, new Vector2(0.5f, 0f), new Vector2(0f, 26f),
                     new Vector2(330f, 20f), chosen ? ColonistUiKit.Cream : ColonistUiKit.InkMuted, FontStyle.Bold);
+                PopWindow(rt, "QuestPickCard_" + i);
             }
 
             bool ready = _hsQuestChoice != MatchQuestId.None;
@@ -371,6 +379,7 @@ namespace CatanRoguelike.Game
                 desc.resizeTextForBestFit = true;
                 desc.resizeTextMinSize = 14;
                 desc.resizeTextMaxSize = 18;
+                PopWindow(rt, "TraitPickCard_" + i);
             }
 
             bool ready = _hsTraitChoice != MatchTraitId.None;
@@ -415,10 +424,13 @@ namespace CatanRoguelike.Game
             if (state.ActiveEvent == Core.Events.EventId.Storm && state.EventTile.HasValue
                 && state.Board.TryGetTile(state.EventTile.Value, out var tile))
                 desc = $"The storm sits on the {ResourceLabel(tile.Resource)} {tile.NumberToken}: it produces nothing this round.";
+            if (state.ActiveEvent == Core.Events.EventId.SilentResource && state.SilentResource.HasValue)
+                desc = $"{state.SilentResource} produces nothing this round.";
             var ballot = state.LastBallot;
-            if (state.ActiveEvent == Core.Events.EventId.Decree && ballot != null && ballot.Round == state.Round)
-                desc = $"{MatchController.DecreeName(ballot.Decree)} {(ballot.Passed ? "passed" : "failed")} {ballot.Yes}–{ballot.No}."
-                       + (ballot.Passed && ballot.Decree != MatchDecreeId.RichestDiscardsToSeven ? " " + MatchController.DecreeText(ballot.Decree) : "");
+            if (state.ActiveEvent == Core.Events.EventId.Decree && state.ActiveDecree != MatchDecreeId.None)
+                desc = $"{MatchController.DecreeName(state.ActiveDecree)}. {MatchController.DecreeText(state.ActiveDecree)}";
+            else if (state.ActiveEvent == Core.Events.EventId.Decree)
+                desc = "A decree took effect this round.";
             var market = state.LastAuction;
             if (state.ActiveEvent == Core.Events.EventId.NightMarket && market != null && market.Round == state.Round)
                 desc = market.Winner < 0 ? "No bids: the item went back."
@@ -463,9 +475,10 @@ namespace CatanRoguelike.Game
                 HsButton(card, "Rob_" + v, $"{seat.Name}  ·  {seat.CardCount} card{(seat.CardCount == 1 ? "" : "s")}",
                     new Vector2(0.5f, 1f), new Vector2(50f, y), new Vector2(380f, 58f), true, true, () =>
                     {
-                        _hsVictimCommand = null;
-                        _hotSeat.Apply(pirate ? MatchCommand.Pirate(command.Seat, command.Hex, v)
-                            : MatchCommand.Robber(command.Seat, command.Hex, v));
+                        var steal = pirate ? MatchCommand.Pirate(command.Seat, command.Hex, v)
+                            : MatchCommand.Robber(command.Seat, command.Hex, v);
+                        if (_hotSeat.Apply(steal).Ok)
+                            _hsVictimCommand = null;
                     }, 20);
             }
 
@@ -501,12 +514,13 @@ namespace CatanRoguelike.Game
                     FontStyle.Italic, TextAnchor.MiddleLeft);
                 int settlements = state.Board.CountBuildings(seat.Owner, BuildingType.Settlement);
                 int cities = state.Board.CountBuildings(seat.Owner, BuildingType.City);
-                int road = state.LongestRoadSeat == seat.Index ? MatchController.LongestRoadPoints : 0;
-                int army = state.LargestArmySeat == seat.Index ? MatchController.LargestArmyPoints : 0;
+                int road = _hotSeat.Match.HoldsLongestRoad(seat.Index) ? MatchController.LongestRoadPoints : 0;
+                int army = _hotSeat.Match.HoldsLargestArmy(seat.Index) ? MatchController.LargestArmyPoints : 0;
+                int harbour = _hotSeat.Match.HoldsHarbourMaster(seat.Index) ? MatchController.HarbourMasterPoints : 0;
                 int questVp = seat.QuestDone && quest != null ? quest.Points : 0;
                 int cards = System.Math.Max(0, seat.HiddenVictoryPoints - questVp);
                 HsText(card, "Vp_" + i,
-                    $"{settlements} settlements · {cities} cities · road {road} · army {army} · quest {questVp} · cards {cards}",
+                    $"{settlements} settlements · {cities} cities · road {road} · army {army} · harbour {harbour} · quest {questVp} · cards {cards}",
                     14, new Vector2(0.5f, 1f), new Vector2(40f, y - 40f), new Vector2(760f, 20f),
                     ColonistUiKit.InkMuted, FontStyle.Normal, TextAnchor.MiddleLeft);
             }

@@ -30,6 +30,13 @@ namespace CatanRoguelike.Core.Net
         public int ActingSeat { get; set; }
         public int SetupStep { get; set; }
         public List<int> SetupOrder { get; set; } = new();
+        public List<int> TurnOrder { get; set; } = new();
+        public List<string> OrderRolls { get; set; } = new();
+        /// <summary>Setup settlement waiting for its road. Clients need this to list legal setup roads.</summary>
+        public bool HasLastSetupSettlement { get; set; }
+        public int LastSetupQ { get; set; }
+        public int LastSetupR { get; set; }
+        public int LastSetupCorner { get; set; }
         public int Round { get; set; }
         public int TurnNumber { get; set; }
         public int LastRoll { get; set; }
@@ -42,6 +49,8 @@ namespace CatanRoguelike.Core.Net
         public int LastDieB { get; set; }
         public int? LongestRoadSeat { get; set; }
         public int? LargestArmySeat { get; set; }
+        public int? HarbourMasterSeat { get; set; }
+        public int HarbourMasterNeed { get; set; } = 3;
         public int? Winner { get; set; }
         public int? RobberQ { get; set; }
         public int? RobberR { get; set; }
@@ -87,6 +96,30 @@ namespace CatanRoguelike.Core.Net
         public int PickStep { get; set; }
         public ResourceBundle BlackMarketDeal { get; set; }
         public List<int> BlackMarketDevBought { get; set; } = new();
+        public int BlackMarketVisits { get; set; }
+        public MatchSabotage ActiveBlight { get; set; }
+        public int ChoiceSeat { get; set; } = -1;
+        public MatchSabotageKind ChoiceKind { get; set; }
+        public int ChoiceAuthor { get; set; } = -1;
+        public int SpyTarget { get; set; } = -1;
+        public ResourceBundle ViewerSpyHand { get; set; }
+        public int ClosedHarbourSeat { get; set; } = -1;
+        public int BlockedCitySeat { get; set; } = -1;
+        public int EmptyCartSeat { get; set; } = -1;
+        public bool WildSeven { get; set; }
+        public bool HarboursOpenThree { get; set; }
+        public int CalmTradeRatio { get; set; }
+        public int HarbourDeedSeat { get; set; } = -1;
+        public ResourceType? SilentResource { get; set; }
+        public bool SettlementGate { get; set; }
+        public int DevCostDelta { get; set; }
+        public ResourceType DevCostResource { get; set; }
+        public List<HexCoord> EventPulseTiles { get; set; } = new();
+        public int EventChoiceKind { get; set; }
+        public List<int> GoldPicksLeft { get; set; } = new();
+        public bool BankClosed { get; set; }
+        public bool NoPlayerTrades { get; set; }
+        public bool FishCostsPlusOne { get; set; }
         public bool CivsRevealed { get; set; }
         public string LastMessage { get; set; } = "";
         /// <summary>Seconds until the open trade closes, from the host clock. 0 when no offer is open.</summary>
@@ -129,6 +162,12 @@ namespace CatanRoguelike.Core.Net
                 ActingSeat = state.ActingSeat,
                 SetupStep = state.SetupStep,
                 SetupOrder = new List<int>(state.SetupOrder),
+                TurnOrder = new List<int>(state.TurnOrder),
+                OrderRolls = new List<string>(state.OrderRolls),
+                HasLastSetupSettlement = state.LastSetupSettlement.HasValue,
+                LastSetupQ = state.LastSetupSettlement?.Hex.Q ?? 0,
+                LastSetupR = state.LastSetupSettlement?.Hex.R ?? 0,
+                LastSetupCorner = state.LastSetupSettlement?.CornerIndex ?? 0,
                 Round = state.Round,
                 TurnNumber = state.TurnNumber,
                 LastRoll = state.LastRoll,
@@ -141,6 +180,8 @@ namespace CatanRoguelike.Core.Net
                 LastDieB = state.LastDieB,
                 LongestRoadSeat = state.LongestRoadSeat,
                 LargestArmySeat = state.LargestArmySeat,
+                HarbourMasterSeat = state.HarbourMasterSeat,
+                HarbourMasterNeed = state.HarbourMasterNeed,
                 Winner = state.Winner,
                 ShipMovedThisTurn = state.ShipMovedThisTurn,
                 FreeRoadsLeft = state.FreeRoadsLeft,
@@ -165,6 +206,31 @@ namespace CatanRoguelike.Core.Net
                 PickStep = state.PickStep,
                 BlackMarketDeal = state.BlackMarketDeal,
                 BlackMarketDevBought = new List<int>(state.BlackMarketDevBought),
+                BlackMarketVisits = state.BlackMarketVisits,
+                ActiveBlight = state.ActiveBlight,
+                ChoiceSeat = state.ChoiceSeat,
+                ChoiceKind = state.ChoiceKind,
+                ChoiceAuthor = state.ChoiceAuthor,
+                SpyTarget = state.SpyTarget,
+                ViewerSpyHand = state.ChoiceKind == MatchSabotageKind.Spy && viewerSeat == state.ChoiceSeat && state.SpyTarget >= 0
+                    ? state.Seats[state.SpyTarget].Hand : ResourceBundle.Zero,
+                ClosedHarbourSeat = state.ClosedHarbourSeat,
+                BlockedCitySeat = state.BlockedCitySeat,
+                EmptyCartSeat = state.EmptyCartSeat,
+                WildSeven = state.WildSeven,
+                HarboursOpenThree = state.HarboursOpenThree,
+                CalmTradeRatio = state.CalmTradeRatio,
+                HarbourDeedSeat = state.HarbourDeedSeat,
+                SilentResource = state.SilentResource,
+                SettlementGate = state.SettlementGate,
+                DevCostDelta = state.DevCostDelta,
+                DevCostResource = state.DevCostResource,
+                EventPulseTiles = new List<HexCoord>(state.EventPulseTiles),
+                EventChoiceKind = state.EventChoiceKind,
+                GoldPicksLeft = new List<int>(state.GoldPicksLeft),
+                BankClosed = state.BankClosed,
+                NoPlayerTrades = state.NoPlayerTrades,
+                FishCostsPlusOne = state.FishCostsPlusOne,
                 CivsRevealed = civsRevealed,
                 LastMessage = state.Log.Count > 0 ? state.Log[state.Log.Count - 1] : ""
             };
@@ -216,6 +282,7 @@ namespace CatanRoguelike.Core.Net
                     Resource = t.Resource,
                     Number = t.NumberToken,
                     IsDesert = t.IsDesert,
+                    IsGold = t.IsGold,
                     IsLake = state.Board.LakeHex.HasValue && state.Board.LakeHex.Value.Equals(kv.Key)
                 });
             }
@@ -468,6 +535,7 @@ namespace CatanRoguelike.Core.Net
                 HarbourPilotPicks = s.HarbourPilotPicks,
                 RoadCrewProgress = s.RoadCrewProgress,
                 Rerolls = s.Rerolls,
+                HandUpgrades = s.HandUpgrades,
                 Sabotage = mine ? new List<MatchSabotageKind>(s.Sabotage) : new List<MatchSabotageKind>()
             };
             return seat;
@@ -493,7 +561,9 @@ namespace CatanRoguelike.Core.Net
                 EventCards = c.EventCards,
                 Shenanigans = c.Shenanigans,
                 Fishermen = c.Fishermen,
+                GoldenDesert = c.GoldenDesert,
                 FriendlyRobber = c.FriendlyRobber,
+                Bans = (c.Bans ?? new MatchBans()).Clone(),
                 Seats = c.Seats.Select(s => new SeatConfig(s.Kind, s.Name)).ToList()
             };
             return copy;
@@ -587,6 +657,7 @@ namespace CatanRoguelike.Core.Net
         public int HarbourPilotPicks { get; set; }
         public int RoadCrewProgress { get; set; }
         public int Rerolls { get; set; }
+        public int HandUpgrades { get; set; }
         public List<MatchSabotageKind> Sabotage { get; set; } = new();
     }
 
@@ -624,6 +695,7 @@ namespace CatanRoguelike.Core.Net
         public ResourceType Resource { get; set; }
         public int? Number { get; set; }
         public bool IsDesert { get; set; }
+        public bool IsGold { get; set; }
         public bool IsLake { get; set; }
         public HexCoord Coord => new(Q, R);
     }

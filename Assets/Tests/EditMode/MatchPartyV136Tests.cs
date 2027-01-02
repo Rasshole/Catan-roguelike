@@ -51,22 +51,23 @@ namespace CatanRoguelike.Tests
             var picked = new List<CivilizationId>();
             for (int i = 0; i < seats; i++)
             {
-                Assert.AreEqual(i, match.State.ActingSeat, "civs are picked in seat order");
-                var offer = match.State.Seats[i].CivOffer;
+                int seat = match.State.TurnOrder[i];
+                Assert.AreEqual(seat, match.State.ActingSeat, "civs are picked in the rolled order");
+                var offer = match.State.Seats[seat].CivOffer;
                 Assert.AreEqual(3, offer.Count);
                 Assert.AreEqual(3, offer.Distinct().Count());
                 CollectionAssert.IsEmpty(offer.Intersect(picked), "a picked civ is never offered again");
-                Assert.IsFalse(match.Apply(MatchCommand.PickCiv(i, CivilizationLibrary.Pool
+                Assert.IsFalse(match.Apply(MatchCommand.PickCiv(seat, CivilizationLibrary.Pool
                     .Select(c => c.Id).First(c => !offer.Contains(c)))).Ok, "only an offered civ");
                 var choice = offer[i % 3];
-                Assert.IsTrue(match.Apply(MatchCommand.PickCiv(i, choice)).Ok);
+                Assert.IsTrue(match.Apply(MatchCommand.PickCiv(seat, choice)).Ok);
                 picked.Add(choice);
-                Assert.AreEqual(choice, match.State.Seats[i].Civilization);
+                Assert.AreEqual(choice, match.State.Seats[seat].Civilization);
             }
 
             Assert.AreEqual(seats, picked.Distinct().Count());
             Assert.AreEqual(MatchPhase.SetupSettlement, match.State.Phase, "placement starts after every civ is chosen");
-            Assert.AreEqual(0, match.State.CurrentSeat);
+            Assert.AreEqual(match.State.TurnOrder[0], match.State.CurrentSeat);
         }
 
         [TestCase(4, 21)]
@@ -78,16 +79,14 @@ namespace CatanRoguelike.Tests
             var traits = new List<MatchTraitId>();
             for (int k = 0; k < seats; k++)
             {
-                int seat = seats - 1 - k;
+                int seat = match.State.TurnOrder[seats - 1 - k];
                 Assert.AreEqual(seat, match.State.ActingSeat, "reverse placement order: the last placer picks first");
                 var me = match.State.Seats[seat];
                 Assert.AreEqual(3, me.QuestOffer.Count);
                 Assert.AreEqual(0, me.TraitOffer.Count, "v159: traits are offered at round 3");
                 var points = me.QuestOffer.Select(q => MatchPartyLibrary.Quest(q).Points).ToList();
                 Assert.IsTrue(points.All(p => p == 1), "every quest is worth 1 VP (v155)");
-                var tiers = me.QuestOffer.Select(q => MatchPartyLibrary.Quest(q).IsHarder).ToList();
-                Assert.Contains(false, tiers, "an easier quest is offered");
-                Assert.Contains(true, tiers, "a harder quest is offered");
+                Assert.AreEqual(3, me.QuestOffer.Distinct().Count(), "three quests from one pool");
                 CollectionAssert.IsEmpty(me.QuestOffer.Intersect(quests), "quests are unique per match");
                 foreach (var q in me.QuestOffer)
                     Assert.IsFalse(MatchPartyLibrary.Quest(q).IsComplete(match, seat), "never already done");
@@ -97,7 +96,7 @@ namespace CatanRoguelike.Tests
             }
 
             Assert.AreEqual(MatchPhase.Roll, match.State.Phase);
-            Assert.AreEqual(0, match.State.CurrentSeat);
+            Assert.AreEqual(match.State.TurnOrder[0], match.State.CurrentSeat);
             Assert.AreEqual(1, match.State.TurnNumber);
         }
 
@@ -130,7 +129,7 @@ namespace CatanRoguelike.Tests
         public void QuestVp_IsHidden_FromPublicScore_ButCountsToWin_AndIsRevealedAtTheEnd()
         {
             var match = ToFirstRoll(4, 41);
-            var me = match.State.Seats[0];
+            var me = match.State.Seats[match.State.CurrentSeat];
             me.Quest = MatchQuestId.Knighthood;
             me.KnightsPlayed = 2;
             int before = me.VictoryPoints;
@@ -142,8 +141,8 @@ namespace CatanRoguelike.Tests
             match.State.Config.VictoryPoints = me.VictoryPoints + 1;
             while (match.State.Phase != MatchPhase.Main) Step(match);
             me.QuestDone = false;
-            me.Quest = MatchQuestId.Metropolis; // 1 VP (v163): 3 cities and 1 settlement
-            var spots = match.UpgradableSettlements(0).ToList();
+            me.Quest = MatchQuestId.Metropolis; // 1 VP: 3 cities
+            var spots = match.UpgradableSettlements(me.Index).ToList();
             int upgraded = 0;
             foreach (var v in spots)
             {
@@ -157,16 +156,16 @@ namespace CatanRoguelike.Tests
                 match.State.Board.VertexBuildings[v] = (BuildingType.City, me.Owner);
                 upgraded++;
             }
-            if (match.CountSettlements(0) < 1)
+            if (match.CountSettlements(me.Index) < 1)
             {
                 var v = match.ValidSetupSettlements().First();
                 match.State.Board.VertexBuildings[v] = (BuildingType.Settlement, me.Owner);
             }
 
             Assert.IsFalse(match.IsOver);
-            Assert.IsTrue(match.Apply(MatchCommand.Simple(MatchCommandType.UseExtraTime, 0)).Ok, "any own-turn action");
+            Assert.IsTrue(match.Apply(MatchCommand.Simple(MatchCommandType.UseExtraTime, me.Index)).Ok, "any own-turn action");
             Assert.IsTrue(match.IsOver, "hidden quest VP wins the game");
-            Assert.AreEqual(0, match.State.Winner);
+            Assert.AreEqual(me.Index, match.State.Winner);
             StringAssert.Contains("quest: Metropolis (1 VP) – done", string.Join("\n", match.State.Log));
         }
 
@@ -313,11 +312,12 @@ namespace CatanRoguelike.Tests
             var session = new HotSeatSession(MatchConfig.Create(3, 3, 91, partyRules: true));
             Assert.AreEqual(MatchPhase.CivPick, session.State.Phase);
             Assert.IsTrue(session.PassScreenPending, "first picker gets a pass screen");
-            Assert.IsFalse(session.IsHandVisible(0));
+            int first = session.State.ActingSeat;
+            Assert.IsFalse(session.IsHandVisible(first));
             session.ConfirmPass();
-            Assert.IsTrue(session.IsHandVisible(0));
+            Assert.IsTrue(session.IsHandVisible(first));
             Assert.IsTrue(session.ApplySuggested().Ok);
-            Assert.AreEqual(1, session.State.ActingSeat);
+            Assert.AreEqual(session.State.TurnOrder[1], session.State.ActingSeat);
             Assert.IsTrue(session.PassScreenPending, "the next picker gets the device behind a pass screen");
         }
 

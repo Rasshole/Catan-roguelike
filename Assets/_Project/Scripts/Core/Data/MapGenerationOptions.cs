@@ -10,10 +10,14 @@ namespace CatanRoguelike.Core.Data
         /// </summary>
         public bool ShuffleTerrain { get; }
 
-        public MapGenerationOptions(bool fishermenOfCatan = false, bool shuffleTerrain = false)
+        /// <summary>Golden Desert keeps the desert on the board, even with Fishermen of Catan.</summary>
+        public bool GoldenDesert { get; }
+
+        public MapGenerationOptions(bool fishermenOfCatan = false, bool shuffleTerrain = false, bool goldenDesert = false)
         {
             FishermenOfCatan = fishermenOfCatan;
             ShuffleTerrain = shuffleTerrain;
+            GoldenDesert = goldenDesert;
         }
 
         public static MapGenerationOptions Default => new(false);

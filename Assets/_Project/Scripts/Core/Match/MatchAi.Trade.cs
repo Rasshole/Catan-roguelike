@@ -226,7 +226,7 @@ namespace CatanRoguelike.Core.Match
         public static MatchCommand ChooseProposal(MatchController match, int seat)
         {
             var state = match.State;
-            if (state.Phase != MatchPhase.Main || state.ActiveTrade != null || state.CurrentSeat != seat)
+            if (state.Phase != MatchPhase.Main || state.ActiveTrade != null || state.CurrentSeat != seat || state.NoPlayerTrades)
                 return null;
             int made = ProposalsThisTurn(match, seat);
             if (made >= MaxProposalsPerTurn)

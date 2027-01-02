@@ -61,6 +61,14 @@ namespace CatanRoguelike.Game
             MatchDevCard.RoadBuilding => "Road Building",
             MatchDevCard.YearOfPlenty => "Year of Plenty",
             MatchDevCard.Monopoly => "Monopoly",
+            MatchDevCard.Scout => "Scout",
+            MatchDevCard.HarbourDeed => "Harbour Deed",
+            MatchDevCard.Tithe => "Tithe",
+            MatchDevCard.Festival => "Festival",
+            MatchDevCard.Watchtower => "Watchtower",
+            MatchDevCard.Mason => "Mason",
+            MatchDevCard.Courier => "Courier",
+            MatchDevCard.Joker => "Joker",
             _ => c.ToString()
         };
 
@@ -163,10 +171,12 @@ namespace CatanRoguelike.Game
             var kinds = new[]
             {
                 MatchDevCard.Knight, MatchDevCard.RoadBuilding, MatchDevCard.YearOfPlenty, MatchDevCard.Monopoly,
+                MatchDevCard.Scout, MatchDevCard.HarbourDeed, MatchDevCard.Tithe, MatchDevCard.Festival,
+                MatchDevCard.Watchtower, MatchDevCard.Mason, MatchDevCard.Courier, MatchDevCard.Joker,
                 MatchDevCard.VictoryPoint
             };
             var owned = kinds.Where(k => me.DevCards.Contains(k) || me.NewDevCards.Contains(k)).ToList();
-            if (owned.Count == 0)
+            if (owned.Count == 0 && me.Rerolls <= 0)
             {
                 var cost = s.Match.DevCardCostFor(seat);
                 var parts = MatchController.AllResources.Where(r => cost[r] > 0).Select(r => $"{cost[r]} {ResourceLabel(r).ToLowerInvariant()}");
@@ -176,14 +186,29 @@ namespace CatanRoguelike.Game
                 return;
             }
 
+            if (me.Rerolls > 0)
+            {
+                bool canReroll = s.State.Phase == MatchPhase.Main && s.CanIssueTurnActions;
+                HsButton(panel.rectTransform, "Dev_Reroll", $"Reroll ×{me.Rerolls}", new Vector2(1f, 0.5f),
+                    new Vector2(-70f, -16f), new Vector2(120f, 64f), canReroll, canReroll,
+                    () => OpenScheme(HotSeatScheme.Reroll), 15);
+            }
+
+            if (owned.Count == 0)
+                return;
             float w = Mathf.Min(170f, (540f - (owned.Count - 1) * 8f) / owned.Count);
             for (int i = 0; i < owned.Count; i++)
             {
                 var kind = owned[i];
                 int ready = me.DevCards.Count(c => c == kind);
                 int fresh = me.NewDevCards.Count(c => c == kind);
-                bool playable = kind != MatchDevCard.VictoryPoint && s.Match.CanPlayDevCard(seat, kind) && !s.PassScreenPending;
-                string label = $"{DevCardLabel(kind)} ×{ready + fresh}" + (fresh > 0 && ready == 0 ? "\n(next turn)" : "");
+                bool playable = kind == MatchDevCard.Joker
+                    ? s.Match.CanPlayJoker(seat) && !s.PassScreenPending
+                    : kind != MatchDevCard.VictoryPoint && s.Match.CanPlayDevCard(seat, kind) && !s.PassScreenPending;
+                string face = kind == MatchDevCard.Joker && me.JokerForms.Count > 0
+                    ? " → " + DevCardLabel(me.JokerForms[0])
+                    : "";
+                string label = $"{DevCardLabel(kind)}{face} ×{ready + fresh}" + (fresh > 0 && ready == 0 ? "\n(next turn)" : "");
                 float x = -270f + w / 2f + i * (w + 8f);
                 var k = kind;
                 HsButton(panel.rectTransform, "Dev_" + kind, label, new Vector2(0.5f, 0.5f), new Vector2(x, -16f),
@@ -208,6 +233,43 @@ namespace CatanRoguelike.Game
                     _hsYopFirst = null;
                     _hsTradeOpen = false;
                     break;
+                case MatchDevCard.Joker:
+                {
+                    var form = _hotSeat.State.Seats[seat].JokerForms.FirstOrDefault();
+                    if (form == MatchDevCard.YearOfPlenty || form == MatchDevCard.Monopoly)
+                    {
+                        _hsPicker = MatchDevCard.Joker;
+                        _hsYopFirst = null;
+                        _hsTradeOpen = false;
+                    }
+                    else if (form == MatchDevCard.Mason)
+                        _hsPicker = MatchDevCard.Mason;
+                    else
+                        _hotSeat.Apply(MatchCommand.Simple(MatchCommandType.PlayJoker, seat));
+                    break;
+                }
+                case MatchDevCard.Scout:
+                    _hotSeat.Apply(MatchCommand.Simple(MatchCommandType.PlayScout, seat));
+                    break;
+                case MatchDevCard.HarbourDeed:
+                    _hotSeat.Apply(MatchCommand.Simple(MatchCommandType.PlayHarbourDeed, seat));
+                    break;
+                case MatchDevCard.Tithe:
+                    _hotSeat.Apply(MatchCommand.Simple(MatchCommandType.PlayTithe, seat));
+                    break;
+                case MatchDevCard.Festival:
+                    _hotSeat.Apply(MatchCommand.Simple(MatchCommandType.PlayFestival, seat));
+                    break;
+                case MatchDevCard.Watchtower:
+                    _hotSeat.Apply(MatchCommand.Simple(MatchCommandType.PlayWatchtower, seat));
+                    break;
+                case MatchDevCard.Courier:
+                    _hotSeat.Apply(MatchCommand.Simple(MatchCommandType.PlayCourier, seat));
+                    break;
+                case MatchDevCard.Mason:
+                    _hsPicker = MatchDevCard.Mason;
+                    _hsTradeOpen = false;
+                    break;
             }
         }
 
@@ -217,14 +279,46 @@ namespace CatanRoguelike.Game
                 return;
             var kind = _hsPicker.Value;
             int seat = HotSeatHandSeat();
-            if (!_hotSeat.IsHandVisible(seat) || !_hotSeat.Match.CanPlayDevCard(seat, kind))
+            bool joker = kind == MatchDevCard.Joker;
+            var face = joker && _hotSeat.State.Seats[seat].JokerForms.Count > 0
+                ? _hotSeat.State.Seats[seat].JokerForms[0]
+                : kind;
+            bool can = joker ? _hotSeat.Match.CanPlayJoker(seat) : _hotSeat.Match.CanPlayDevCard(seat, kind == MatchDevCard.Mason ? MatchDevCard.Mason : kind);
+            if (kind == MatchDevCard.Mason)
+                can = _hotSeat.Match.CanPlayDevCard(seat, MatchDevCard.Mason)
+                      || (_hotSeat.Match.CanPlayJoker(seat) && _hotSeat.State.Seats[seat].JokerForms.FirstOrDefault() == MatchDevCard.Mason);
+            if (!_hotSeat.IsHandVisible(seat) || !can)
             {
                 _hsPicker = null;
                 return;
             }
 
             var card = HsModal("DevCardPicker", new Vector2(860f, 400f), HsModalOffset);
-            string title = kind == MatchDevCard.Monopoly
+            if (kind == MatchDevCard.Mason)
+            {
+                HsText(card, "Title", MatchController.DevCardText(MatchDevCard.Mason), 20, new Vector2(0.5f, 1f),
+                    new Vector2(0f, -88f), new Vector2(760f, 48f), ColonistUiKit.Ink, FontStyle.Bold);
+                var spots = _hotSeat.Match.UpgradableSettlements(seat).Take(4).ToList();
+                for (int i = 0; i < spots.Count; i++)
+                {
+                    var vertex = spots[i];
+                    HsButton(card, "Mason_" + i, "Upgrade", new Vector2(0.5f, 0.5f), new Vector2(-180f + i * 120f, -10f),
+                        new Vector2(110f, 48f), _hotSeat.State.Seats[seat].Hand.Total >= 4, true, () =>
+                        {
+                            var cmd = MatchCommand.AtVertex(
+                                joker || _hotSeat.State.Seats[seat].DevCards.Contains(MatchDevCard.Joker) && !_hotSeat.State.Seats[seat].DevCards.Contains(MatchDevCard.Mason)
+                                    ? MatchCommandType.PlayJoker
+                                    : MatchCommandType.PlayMason,
+                                seat, vertex);
+                            cmd.Offer = MatchController.SuggestDiscard(_hotSeat.State.Seats[seat].Hand, 4);
+                            _hsPicker = null;
+                            _hotSeat.Apply(cmd);
+                        }, 16);
+                }
+                return;
+            }
+
+            string title = face == MatchDevCard.Monopoly
                 ? "Monopoly: everyone hands you all of one resource"
                 : _hsYopFirst.HasValue
                     ? $"Year of Plenty: {ResourceLabel(_hsYopFirst.Value)} + pick the second card"
@@ -241,10 +335,10 @@ namespace CatanRoguelike.Game
                 HsButton(card, "Pick_" + r, ResourceLabel(r), new Vector2(0.5f, 0.5f), new Vector2(x, -62f),
                     new Vector2(124f, 48f), true, true, () =>
                     {
-                        if (kind == MatchDevCard.Monopoly)
+                        if (face == MatchDevCard.Monopoly)
                         {
                             _hsPicker = null;
-                            _hotSeat.Apply(MatchCommand.Card(MatchCommandType.PlayMonopoly, seat, r, r));
+                            _hotSeat.Apply(MatchCommand.Card(joker ? MatchCommandType.PlayJoker : MatchCommandType.PlayMonopoly, seat, r, r));
                         }
                         else if (!_hsYopFirst.HasValue)
                             _hsYopFirst = r;
@@ -253,7 +347,7 @@ namespace CatanRoguelike.Game
                             var first = _hsYopFirst.Value;
                             _hsPicker = null;
                             _hsYopFirst = null;
-                            _hotSeat.Apply(MatchCommand.Card(MatchCommandType.PlayYearOfPlenty, seat, first, r));
+                            _hotSeat.Apply(MatchCommand.Card(joker ? MatchCommandType.PlayJoker : MatchCommandType.PlayYearOfPlenty, seat, first, r));
                         }
                     });
             }
@@ -424,7 +518,8 @@ namespace CatanRoguelike.Game
                 if (s == null || s.IsOver || s.PassScreenPending)
                     return false;
                 return s.State.ActiveTrade != null
-                       || (_hsTradeOpen && s.State.Phase == MatchPhase.Main && s.CanIssueTurnActions)
+                       || (_hsTradeOpen && (s.State.Phase == MatchPhase.Main || s.State.Phase == MatchPhase.BlackMarket)
+                           && s.CanIssueTurnActions)
                        || HsSchemeOnTable; // v141: the scheme panel takes the same space
             }
         }
@@ -438,7 +533,9 @@ namespace CatanRoguelike.Game
             var trade = state.ActiveTrade;
             if (trade == null)
                 CloseWildPicker();
-            if (trade == null && (!_hsTradeOpen || state.Phase != MatchPhase.Main || !s.CanIssueTurnActions || s.PassScreenPending))
+            if (trade == null && (!_hsTradeOpen
+                                  || (state.Phase != MatchPhase.Main && state.Phase != MatchPhase.BlackMarket)
+                                  || !s.CanIssueTurnActions || s.PassScreenPending))
             {
                 if (trade == null)
                 {
@@ -618,9 +715,7 @@ namespace CatanRoguelike.Game
                 TradeButton(card, "Counter_" + v, "", TradeGlyphSprites.Counter, new Vector2(1f, 1f),
                     new Vector2(-88f, -166f), new Vector2(64f, 56f), true, false, () => OpenCounter(v, trade));
                 if (!CanAcceptHs(v, trade))
-                    HsText(card, "MissingCards", "You do not have the cards they asked for.", 15,
-                        new Vector2(0f, 1f), new Vector2(360f, -214f), new Vector2(340f, 22f),
-                        new Color(0.62f, 0.16f, 0.1f, 1f), FontStyle.Bold, TextAnchor.MiddleLeft);
+                    MarkMissingTradeResources(card, youGive, state.Seats[v].Hand);
             }
 
             var rule = CreateImage(card, "HeadRule", null);
@@ -718,6 +813,25 @@ namespace CatanRoguelike.Game
                     CloseWildPicker();
                     HsMark();
                 });
+        }
+
+        private void MarkMissingTradeResources(RectTransform card, ResourceBundle asked, ResourceBundle hand)
+        {
+            foreach (var r in MatchController.AllResources)
+            {
+                if (asked[r] <= 0 || hand[r] >= asked[r])
+                    continue;
+                var icon = card.Find("HeadGiveIcon_" + r) as RectTransform;
+                if (icon == null)
+                    continue;
+                var slash = CreateDisc(icon, "Missing", new Color(0.75f, 0.12f, 0.1f, 0.38f), 46f);
+                SetRect(slash.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(46f, 46f));
+                var bar = CreateImage(icon, "Slash", null);
+                bar.color = new Color(0.7f, 0.08f, 0.08f, 0.7f);
+                bar.raycastTarget = false;
+                SetRect(bar.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(40f, 5f));
+                bar.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -40f);
+            }
         }
 
         private void Answer(int seat, TradeResponseKind kind)

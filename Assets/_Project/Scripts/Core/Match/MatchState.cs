@@ -37,7 +37,13 @@ namespace CatanRoguelike.Core.Match
         /// <summary>v164: Sun Kingdom chooses which card a robber, knight or fish steal takes.</summary>
         StealPick = 13,
         /// <summary>Every third round: each seat visits the black market in turn.</summary>
-        BlackMarket = 14
+        BlackMarket = 14,
+        /// <summary>A sabotage card is waiting for a choice (Toll, Spy).</summary>
+        SabotageChoice = 15,
+        /// <summary>Shared Gift: each seat picks 1 resource from the bank.</summary>
+        EventChoice = 16,
+        /// <summary>A development card is waiting for a choice (Scout, Tithe).</summary>
+        CardChoice = 17
     }
 
     /// <summary>v135: classic development cards.</summary>
@@ -47,7 +53,15 @@ namespace CatanRoguelike.Core.Match
         VictoryPoint = 1,
         RoadBuilding = 2,
         YearOfPlenty = 3,
-        Monopoly = 4
+        Monopoly = 4,
+        Scout = 5,
+        HarbourDeed = 6,
+        Tithe = 7,
+        Festival = 8,
+        Watchtower = 9,
+        Mason = 10,
+        Courier = 11,
+        Joker = 12
     }
 
     public enum TradeResponseKind
@@ -126,6 +140,12 @@ namespace CatanRoguelike.Core.Match
         public List<MatchDevCard> DevCards { get; set; } = new();
         /// <summary>v135: cards bought this turn — not playable until the next turn.</summary>
         public List<MatchDevCard> NewDevCards { get; set; } = new();
+        /// <summary>This turn's face of each Joker in hand. Shown so the table can see it will change again.</summary>
+        public List<MatchDevCard> JokerForms { get; set; } = new();
+        /// <summary>Gamblers Den has already paid its +1 this round.</summary>
+        public int GamblerRound { get; set; } = -1;
+        /// <summary>Turn number when the Twin Jokers trait draws its second Joker, or -1.</summary>
+        public int SecondJokerTurn { get; set; } = -1;
         public int KnightsPlayed { get; set; }
         public bool PlayedDevCardThisTurn { get; set; }
 
@@ -198,6 +218,10 @@ namespace CatanRoguelike.Core.Match
         /// <summary>Index into <see cref="SetupOrder"/> during setup.</summary>
         public int SetupStep { get; set; }
         public List<int> SetupOrder { get; } = new();
+        /// <summary>Play order from the opening die rolls. Highest roll goes first.</summary>
+        public List<int> TurnOrder { get; } = new();
+        /// <summary>Opening rolls shown to the table, including tie-break rerolls.</summary>
+        public List<string> OrderRolls { get; } = new();
         public Vertex? LastSetupSettlement { get; set; }
 
         /// <summary>Completed full rounds of normal turns (0 during setup and the first round).</summary>
@@ -280,6 +304,17 @@ namespace CatanRoguelike.Core.Match
 
         public bool IsPicking => Phase == MatchPhase.CivPick || Phase == MatchPhase.QuestPick || Phase == MatchPhase.TraitPick;
 
+        /// <summary>Scoreboard rows: first player of the rolled order stays on top.</summary>
+        public IReadOnlyList<int> ScoreboardOrder()
+        {
+            if (TurnOrder.Count == Seats.Count)
+                return TurnOrder;
+            var seats = new int[Seats.Count];
+            for (int i = 0; i < seats.Length; i++)
+                seats[i] = i;
+            return seats;
+        }
+
         public MatchSeatState Current => Seats[CurrentSeat];
 
         /// <summary>
@@ -291,8 +326,10 @@ namespace CatanRoguelike.Core.Match
             : FishReplaceSeat >= 0 ? FishReplaceSeat
             : Phase == MatchPhase.Discard && PendingDiscards.Count > 0
             ? PendingDiscards.Keys.First()
-            : (Phase == MatchPhase.Vote || Phase == MatchPhase.Auction || Phase == MatchPhase.BlackMarket) && PickStep < PickOrder.Count
+            : (Phase == MatchPhase.Vote || Phase == MatchPhase.Auction || Phase == MatchPhase.BlackMarket
+               || Phase == MatchPhase.EventChoice) && PickStep < PickOrder.Count
                 ? PickOrder[PickStep]
+            : (Phase == MatchPhase.SabotageChoice || Phase == MatchPhase.CardChoice) && ChoiceSeat >= 0 ? ChoiceSeat
                 : CurrentSeat;
 
         /// <summary>v141: a secret ballot or sealed-bid auction is running (one private input per seat).</summary>
@@ -325,6 +362,7 @@ namespace CatanRoguelike.Core.Match
         public ulong ComputeHash()
         {
             var sb = new StringBuilder();
+            sb.Append(string.Join(",", TurnOrder)).Append('|').Append(string.Join("/", OrderRolls)).Append('|');
             sb.Append(Phase).Append('|').Append(CurrentSeat).Append('|').Append(SetupStep).Append('|')
                 .Append(BlackMarketRound).Append('|').Append(PickStep).Append('|')
                 .Append(Round).Append('|').Append(TurnNumber).Append('|').Append(LastRoll).Append('|')
@@ -364,6 +402,11 @@ namespace CatanRoguelike.Core.Match
                 }
                 sb.Append('|');
             }
+
+            foreach (var tile in Board.Tiles.Values.OrderBy(t => t.Coord.Q).ThenBy(t => t.Coord.R))
+                sb.Append($"H{tile.Coord.Q},{tile.Coord.R}={(int)tile.Resource}/{tile.NumberToken?.ToString() ?? "-"}{(tile.IsGold ? "g" : "")};");
+            foreach (var tile in Board.SeaFishGrounds.Values.OrderBy(t => t.Coord.Q).ThenBy(t => t.Coord.R))
+                sb.Append($"G{tile.Coord.Q},{tile.Coord.R}={tile.NumberToken?.ToString() ?? "-"};");
 
             foreach (var line in Board.VertexBuildings
                          .Select(kv => $"B{kv.Key.Hex.Q},{kv.Key.Hex.R},{kv.Key.CornerIndex}={(int)kv.Value.type}/{(int)kv.Value.owner}")

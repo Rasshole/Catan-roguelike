@@ -34,33 +34,33 @@ namespace CatanRoguelike.Tests
             var spots = match.ValidSetupSettlements().ToList();
             var port = match.State.Ports.First(p => p.SpecificResource.HasValue && spots.Contains(p.Vertex));
             var res = port.SpecificResource.Value;
-            Assert.AreEqual(4, match.BankRatio(0, res));
-            Assert.IsTrue(match.Apply(MatchCommand.AtVertex(MatchCommandType.PlaceSetupSettlement, 0, port.Vertex)).Ok);
-            Assert.AreEqual(2, match.BankRatio(0, res));
+            int first = match.State.CurrentSeat;
+            Assert.AreEqual(4, match.BankRatio(first, res));
+            Assert.IsTrue(match.Apply(MatchCommand.AtVertex(MatchCommandType.PlaceSetupSettlement, first, port.Vertex)).Ok);
+            Assert.AreEqual(2, match.BankRatio(first, res));
             while (match.IsSetup)
                 Assert.IsTrue(match.Apply(MatchAi.ChooseCommand(match)).Ok);
 
-            ToMain(match, 0);
+            ToMain(match, first);
             var other = MatchController.AllResources.First(r => r != res);
             var hand = Cards();
             hand.Add(res, 2);
-            match.State.Seats[0].Hand = hand;
-            Assert.IsTrue(match.Apply(MatchCommand.Trade(0, res, other)).Ok, "2:1 at a matching harbour");
-            Assert.AreEqual(0, match.State.Seats[0].Hand[res]);
-            Assert.AreEqual(1, match.State.Seats[0].Hand[other]);
+            match.State.Seats[first].Hand = hand;
+            Assert.IsTrue(match.Apply(MatchCommand.Trade(first, res, other)).Ok, "2:1 at a matching harbour");
+            Assert.AreEqual(0, match.State.Seats[first].Hand[res]);
+            Assert.AreEqual(1, match.State.Seats[first].Hand[other]);
         }
 
-        [TestCase(4, 25, 14, 2)]
-        [TestCase(5, 34, 20, 3)]
-        public void DevDeck_HasClassicComposition(int seats, int total, int knights, int each)
+        [TestCase(4)]
+        [TestCase(5)]
+        public void DevDeck_HasClassicComposition(int seats)
         {
             var deck = new MatchController(MatchConfig.Create(seats, 1, 5)).State.DevDeck;
-            Assert.AreEqual(total, deck.Count);
-            Assert.AreEqual(knights, deck.Count(c => c == MatchDevCard.Knight));
-            Assert.AreEqual(5, deck.Count(c => c == MatchDevCard.VictoryPoint));
-            Assert.AreEqual(each, deck.Count(c => c == MatchDevCard.RoadBuilding));
-            Assert.AreEqual(each, deck.Count(c => c == MatchDevCard.YearOfPlenty));
-            Assert.AreEqual(each, deck.Count(c => c == MatchDevCard.Monopoly));
+            Assert.AreEqual(70, deck.Count);
+            Assert.AreEqual(30, deck.Count(c => c == MatchDevCard.Knight));
+            Assert.AreEqual(7, deck.Count(c => c == MatchDevCard.VictoryPoint));
+            foreach (var card in MatchController.OtherDevCards)
+                Assert.AreEqual(3, deck.Count(c => c == card), card.ToString());
         }
 
         [Test]
@@ -160,6 +160,9 @@ namespace CatanRoguelike.Tests
             for (int seed = 1; seed < 400; seed++)
             {
                 var match = AfterSetup(3, humans, seed);
+                if (match.State.CurrentSeat != 0)
+                    continue;
+                int roller = match.State.CurrentSeat;
                 match.State.Seats[0].Hand = Cards(wood: 2);
                 match.State.Seats[1].Hand = Cards(wood: 5, brick: 4);
                 match.State.Seats[2].Hand = Cards(wheat: 8);
@@ -248,8 +251,15 @@ namespace CatanRoguelike.Tests
         public void Trade_OfferAcceptConfirm_SwapsCards()
         {
             var session = new HotSeatSession(MatchConfig.Create(3, 1, 21));
-            while (session.Match.IsSetup)
-                session.ApplySuggested();
+            int guard = 0;
+            while (session.Match.IsSetup && guard++ < 80)
+            {
+                if (session.PassScreenPending)
+                    session.ConfirmPass();
+                if (!session.Current.IsAi)
+                    session.ApplySuggested();
+                session.Tick(0.01f);
+            }
             ToMain(session.Match, 0);
             session.State.Seats[0].Hand = Cards(wood: 2);
             session.State.Seats[1].Hand = Cards(brick: 2);
@@ -344,7 +354,7 @@ namespace CatanRoguelike.Tests
             var match = new MatchController(MatchConfig.Create(seats, 0, seed));
             MatchRunner.RunToEnd(match);
             Assert.IsTrue(match.IsOver);
-            Assert.Less(match.State.DevDeck.Count, seats >= 5 ? 34 : 25, "AI buys development cards");
+            Assert.Less(match.State.DevDeck.Count, 70, "AI buys development cards");
             var replay = MatchController.Replay(match.State.Config, match.CommandLog);
             Assert.AreEqual(match.State.ComputeHash(), replay.State.ComputeHash());
         }

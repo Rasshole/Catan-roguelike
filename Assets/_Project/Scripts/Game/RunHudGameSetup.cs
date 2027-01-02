@@ -28,12 +28,18 @@ namespace CatanRoguelike.Game
         private bool _mainMenuOpen = true;
         private MapSize? _lobbyMap;
         private bool _lobbyFishermen = true;
+        private bool _lobbyGoldenDesert;
         private bool _lobbyFriendlyRobber = true;
         private int _lobbyVp = MatchConfig.DefaultVictoryPoints;
         private bool _lobbyTimer = true;
         private int _lobbyTurnSeconds = (int)TurnClock.TurnSeconds;
         private bool _lobbyEvents = true;
         private bool _lobbyShenanigans = true;
+        private MatchBans _lobbyBans = new();
+        private bool _banScreenOpen;
+        private MatchBanCategory? _banCategory;
+        private int _banPage;
+        private string _banError;
 
         public bool IsMainMenuOpenForTests => _mainMenuOpen && !_hotSeatLobbyOpen && _hotSeat == null
                                               && _controller != null
@@ -64,7 +70,7 @@ namespace CatanRoguelike.Game
             _hotSeatLobbyOpen
                 ? "hs:" + string.Join(",", _lobbySeats.Select(s => s?.ToString() ?? "open")) +
                   (_lobbyPartyRules ? "|party" : "") +
-                  $"|{LobbyMap}|{_lobbyFishermen}|{_lobbyVp}|{_lobbyTimer}|{_lobbyTurnSeconds}|{_lobbyEvents}|{_lobbyShenanigans}"
+                  $"|{LobbyMap}|{_lobbyFishermen}|{_lobbyGoldenDesert}|{_lobbyVp}|{_lobbyTimer}|{_lobbyTurnSeconds}|{_lobbyEvents}|{_lobbyShenanigans}|{_banScreenOpen}|{_banCategory}|{_banPage}|{_lobbyBans.Summary()}"
                 : "";
 
         private static readonly System.Random MatchSeedSource = new System.Random();
@@ -93,7 +99,9 @@ namespace CatanRoguelike.Game
                 EventCards = _lobbyEvents,
                 Shenanigans = _lobbyShenanigans,
                 Fishermen = _lobbyFishermen,
-                FriendlyRobber = _lobbyFriendlyRobber
+                GoldenDesert = _lobbyGoldenDesert,
+                FriendlyRobber = _lobbyFriendlyRobber,
+                Bans = _lobbyBans.Clone()
             };
             for (int i = 0; i < _lobbySeats.Count; i++)
             {
@@ -262,6 +270,9 @@ namespace CatanRoguelike.Game
             ToggleRow(card, "Fishermen", "Fishermen of Catan", _lobbyFishermen, true, new Vector2(rightX, row), () =>
                 _lobbyFishermen = !_lobbyFishermen);
             row -= 62f;
+            ToggleRow(card, "GoldenDesert", "Golden Desert", _lobbyGoldenDesert, true, new Vector2(rightX, row), () =>
+                _lobbyGoldenDesert = !_lobbyGoldenDesert);
+            row -= 62f;
             ToggleRow(card, "FriendlyRobber", "Friendly robber", _lobbyFriendlyRobber, true, new Vector2(rightX, row), () =>
                 _lobbyFriendlyRobber = !_lobbyFriendlyRobber);
             row -= 62f;
@@ -303,13 +314,34 @@ namespace CatanRoguelike.Game
             }, anchorBottom: true);
             AddLobbyButton(card, "FillAi", "Fill open seats with AI", new Vector2(-170f, 70f), new Vector2(300f, 58f),
                 open > 0, false, FillLobbyWithAi, anchorBottom: true);
+            AddLobbyButton(card, "OpenBans", "Ban", new Vector2(40f, 70f), new Vector2(160f, 58f), true, false, () =>
+            {
+                _banScreenOpen = true;
+                _banCategory = null;
+                RebuildPreGame();
+            }, anchorBottom: true);
             AddLobbyButton(card, "StartMatch", open > 0 ? "Fill open seats first" : "Start game",
-                new Vector2(250f, 70f), new Vector2(380f, 64f), open == 0, true, () =>
+                new Vector2(280f, 70f), new Vector2(340f, 64f), open == 0, true, () =>
                 {
                     // v146: a fresh seed every match → new board, harbours, numbers and pick offers each time.
                     var config = BuildLobbyConfig(NextMatchSeed());
+                    string blocked = MatchBanRules.StartBlock(config);
+                    if (blocked != null)
+                    {
+                        _banError = blocked;
+                        _banScreenOpen = true;
+                        RebuildPreGame();
+                        return;
+                    }
+
                     StartHotSeat(config);
                 }, anchorBottom: true);
+            if (_banScreenOpen)
+                BuildBanScreen(card, _lobbyBans, true, () =>
+                {
+                    _banScreenOpen = false;
+                    RebuildPreGame();
+                });
         }
 
         // ---------- small builders ----------

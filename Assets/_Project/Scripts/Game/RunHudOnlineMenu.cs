@@ -704,6 +704,19 @@ namespace CatanRoguelike.Game
             SetRect(label.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -668f), new Vector2(1400f, 40f));
             if (!host)
             {
+                AddMenuButton(card, "OnlineBans", "Bans: " + (draft.Bans ?? new MatchBans()).Summary(),
+                    new Vector2(0f, -730f), new Vector2(360f, 46f), false, 15, () =>
+                    {
+                        _banScreenOpen = true;
+                        _banCategory = null;
+                        RebuildPreGame();
+                    });
+                if (_banScreenOpen)
+                    BuildBanScreen(card, draft.Bans ?? new MatchBans(), false, () =>
+                    {
+                        _banScreenOpen = false;
+                        RebuildPreGame();
+                    });
                 return;
             }
 
@@ -728,6 +741,21 @@ namespace CatanRoguelike.Game
             AddMenuButton(card, "OnlineSabotage", draft.PartyRules && draft.Shenanigans ? "Sabotage: On" : "Sabotage: Off",
                 new Vector2(40f, -786f), new Vector2(220f, 46f), draft.PartyRules && draft.Shenanigans, 15, () =>
                     _online.SetRules(c => c.Shenanigans = !c.Shenanigans));
+            AddMenuButton(card, "OnlineGold", draft.GoldenDesert ? "Golden Desert: On" : "Golden Desert: Off",
+                new Vector2(280f, -786f), new Vector2(230f, 46f), draft.GoldenDesert, 15, () =>
+                    _online.SetRules(c => c.GoldenDesert = !c.GoldenDesert));
+            AddMenuButton(card, "OnlineBans", "Ban", new Vector2(520f, -786f), new Vector2(140f, 46f), false, 15, () =>
+            {
+                _banScreenOpen = true;
+                _banCategory = null;
+                RebuildPreGame();
+            });
+            if (_banScreenOpen)
+                BuildBanScreen(card, draft.Bans ?? new MatchBans(), true, () =>
+                {
+                    _banScreenOpen = false;
+                    RebuildPreGame();
+                });
         }
 
         private void CycleOnlineMap()

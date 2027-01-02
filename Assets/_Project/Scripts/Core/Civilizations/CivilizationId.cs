@@ -12,6 +12,7 @@ namespace CatanRoguelike.Core.Civilizations
         ShepherdKingdom = 6,
         Academy = 8,
         NorthernRaiders = 9,
-        SunKingdom = 10
+        SunKingdom = 10,
+        GamblersDen = 11
     }
 }

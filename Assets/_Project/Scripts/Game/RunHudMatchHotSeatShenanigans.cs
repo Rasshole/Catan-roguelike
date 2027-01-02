@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using CatanRoguelike.Core;
 using CatanRoguelike.Core.Hex;
+using CatanRoguelike.Core.Map;
 using CatanRoguelike.Core.Match;
 using UnityEngine;
 using UnityEngine.UI;
@@ -29,6 +30,7 @@ namespace CatanRoguelike.Game
         private ResourceBundle _hsBountyReward;
         private MatchSabotageKind _hsSabotageKind;
         private int _hsSabotageSpot = -1;
+        private ResourceType? _hsTaxPick;
         private ResourceBundle _hsBid;
         private int _hsBidSeat = -1;
         private int _hsBallotSeen = -1;
@@ -80,7 +82,7 @@ namespace CatanRoguelike.Game
             _hotSeat != null && _hsScheme != HotSeatScheme.None && !_hotSeat.IsOver && !_hotSeat.PassScreenPending
             && _hotSeat.State.Phase == MatchPhase.Main && _hotSeat.CanIssueTurnActions && _hotSeat.State.ActiveTrade == null;
 
-        private bool PartyTable => _hotSeat != null && _hotSeat.Match.ShenanigansOn;
+        private bool PartyTable => _hotSeat != null && _hotSeat.Match.PartyRules;
 
         private void BuildShenanigans()
         {
@@ -102,8 +104,9 @@ namespace CatanRoguelike.Game
                 BuildBidCard(state);
             else if (state.Phase == MatchPhase.BlackMarket)
                 BuildBlackMarket(state);
-            else if (state.Phase == MatchPhase.Roll)
-                BuildGuessPanel(state);
+            else if (state.Phase == MatchPhase.EventChoice || state.Phase == MatchPhase.SabotageChoice
+                     || state.Phase == MatchPhase.CardChoice)
+                BuildChoicePanel(state);
             else if (HsSchemeOnTable)
                 BuildSchemePanel(state);
         }
@@ -448,7 +451,8 @@ namespace CatanRoguelike.Game
             if (!_hotSeat.IsHandVisible(seat))
                 return;
             const float h = 640f;
-            var card = HsModal("SchemePanel", new Vector2(HsTradeWidth, h), new Vector2(HsTradeX, HsTradeOffsetY(h)));
+            float panelW = Mathf.Max(HsTradeWidth, 860f);
+            var card = HsModal("SchemePanel", new Vector2(panelW, h), new Vector2(HsTradeX, HsTradeOffsetY(h)));
             var me = state.Seats[seat];
             var tabs = new[] { HotSeatScheme.Sabotage, HotSeatScheme.Reroll };
             for (int i = 0; i < tabs.Length; i++)
@@ -518,6 +522,106 @@ namespace CatanRoguelike.Game
                 }, 20);
         }
 
+        private void BuildChoicePanel(MatchState state)
+        {
+            int seat = state.ActingSeat;
+            var panel = CreateImage(_hotSeatRoot, "ChoicePanel", null);
+            panel.preserveAspect = false;
+            ColonistUiKit.Apply(panel, UiKitPiece.FrameMedium);
+            SetRect(panel.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(640f, 280f));
+            StartCoroutine(SimpleTweens.ScalePop(panel.rectTransform, 0.28f, 1.06f));
+            if (state.Phase == MatchPhase.CardChoice && state.CardChoiceKind == MatchController.ChoiceScout)
+            {
+                HsText(panel.rectTransform, "Title", "SCOUT", 22, new Vector2(0.5f, 1f), new Vector2(0f, -36f), new Vector2(560f, 28f),
+                    ColonistUiKit.InkGold, FontStyle.Bold);
+                HsText(panel.rectTransform, "Body", MatchController.DevCardText(MatchDevCard.Scout), 16, new Vector2(0.5f, 1f),
+                    new Vector2(0f, -72f), new Vector2(560f, 40f), ColonistUiKit.Ink, FontStyle.Normal);
+                for (int i = 0; i < state.ScoutPeek.Count; i++)
+                {
+                    int pick = i;
+                    HsButton(panel.rectTransform, "Scout_" + i, state.ScoutPeek[i].ToString(), new Vector2(0.5f, 0f),
+                        new Vector2(-160f + i * 160f, 70f), new Vector2(150f, 48f), true, true, () =>
+                        {
+                            var cmd = MatchCommand.PickResource(seat, ResourceType.Wood);
+                            cmd.Pick = pick;
+                            _hotSeat.Apply(cmd);
+                        }, 14);
+                }
+                return;
+            }
+
+            string title = state.Phase == MatchPhase.CardChoice
+                ? "TITHE"
+                : state.Phase != MatchPhase.EventChoice
+                ? (state.ChoiceKind == MatchSabotageKind.Toll ? "TOLL" : "SPY")
+                : state.EventChoiceKind == MatchController.ChoiceDemolish ? "TORN DOWN"
+                : state.EventChoiceKind == MatchController.ChoiceDev ? "OPEN PLANS"
+                : state.EventChoiceKind == MatchController.ChoiceGold ? "GOLD"
+                : state.EventChoiceKind == MatchController.ChoiceMissedGain ? "FIRST HARVEST"
+                : "SHARED GIFT";
+            string body = state.Phase == MatchPhase.CardChoice
+                ? MatchController.DevCardText(MatchDevCard.Tithe)
+                : state.Phase != MatchPhase.EventChoice
+                ? (state.ChoiceKind == MatchSabotageKind.Toll ? "Pay 1 Wood or 1 Brick." : "Take 1 card from the hand you spied.")
+                : state.EventChoiceKind == MatchController.ChoiceDemolish ? "Choose a settlement to destroy, or a city if you have none."
+                : state.EventChoiceKind == MatchController.ChoiceDev ? "Choose any development card except a victory point."
+                : state.EventChoiceKind == MatchController.ChoiceGold ? "Gold gives a resource of your choice."
+                : $"{state.Seats[seat].Name}, take 1 resource from the bank.";
+            HsText(panel.rectTransform, "Title", title, 22, new Vector2(0.5f, 1f), new Vector2(0f, -36f), new Vector2(560f, 28f),
+                ColonistUiKit.InkGold, FontStyle.Bold);
+            HsText(panel.rectTransform, "Body", body, 16, new Vector2(0.5f, 1f), new Vector2(0f, -72f), new Vector2(560f, 24f),
+                ColonistUiKit.Ink, FontStyle.Normal);
+            if (state.Phase == MatchPhase.EventChoice && state.EventChoiceKind == MatchController.ChoiceDemolish)
+            {
+                var owner = CatanRoguelike.Core.Match.MatchSeats.ToPlayerId(seat);
+                bool settlement = _hotSeat.Match.CountSettlements(seat) > 0;
+                var spots = state.Board.VertexBuildings
+                    .Where(kv => kv.Value.owner == owner && kv.Value.type == (settlement ? BuildingType.Settlement : BuildingType.City))
+                    .Select(kv => kv.Key).Take(5).ToList();
+                for (int i = 0; i < spots.Count; i++)
+                {
+                    var vertex = spots[i];
+                    HsButton(panel.rectTransform, "Demolish_" + i, settlement ? "Settlement" : "City", new Vector2(0.5f, 0f),
+                        new Vector2(-200f + i * 100f, 70f), new Vector2(90f, 48f), true, true, () =>
+                            _hotSeat.Apply(MatchCommand.PickVertex(seat, vertex)), 14);
+                }
+                return;
+            }
+            if (state.Phase == MatchPhase.EventChoice && state.EventChoiceKind == MatchController.ChoiceDev)
+            {
+                var cards = new[]
+                {
+                    MatchDevCard.Knight, MatchDevCard.RoadBuilding, MatchDevCard.YearOfPlenty, MatchDevCard.Monopoly,
+                    MatchDevCard.Scout, MatchDevCard.HarbourDeed, MatchDevCard.Tithe, MatchDevCard.Festival,
+                    MatchDevCard.Watchtower, MatchDevCard.Mason, MatchDevCard.Courier, MatchDevCard.Joker
+                };
+                for (int i = 0; i < cards.Length; i++)
+                {
+                    var cardPick = cards[i];
+                    HsButton(panel.rectTransform, "DevPick_" + cardPick, cardPick.ToString(), new Vector2(0.5f, 0f),
+                        new Vector2(-180f + i * 120f, 70f), new Vector2(110f, 48f), true, true, () =>
+                            _hotSeat.Apply(MatchCommand.PickDev(seat, cardPick)), 13);
+                }
+                return;
+            }
+            var options = MatchController.AllResources.Where(r =>
+                state.Phase == MatchPhase.CardChoice && state.Seats[seat].Hand[r] > 0
+                || state.Phase == MatchPhase.EventChoice
+                || (state.ChoiceKind == MatchSabotageKind.Toll && (r == ResourceType.Wood || r == ResourceType.Brick)
+                    && state.Seats[seat].Hand[r] > 0)
+                || (state.ChoiceKind == MatchSabotageKind.Spy && state.SpyTarget >= 0 && state.Seats[state.SpyTarget].Hand[r] > 0)
+            ).ToList();
+            for (int i = 0; i < options.Count; i++)
+            {
+                var resource = options[i];
+                HsButton(panel.rectTransform, "Choice_" + resource, resource.ToString(), new Vector2(0.5f, 0f),
+                    new Vector2(-200f + i * 100f, 70f), new Vector2(90f, 48f), true, true, () =>
+                    {
+                        _hotSeat.Apply(MatchCommand.PickResource(seat, resource));
+                    }, 16);
+            }
+        }
+
         private void BuildSabotageTab(RectTransform card, MatchState state, int seat)
         {
             var match = _hotSeat.Match;
@@ -556,13 +660,12 @@ namespace CatanRoguelike.Game
             }
 
             var kind = _hsSabotageKind;
-            bool faceDown = kind != MatchSabotageKind.WashedOutRoad;
-            var targets = Enumerable.Range(0, state.Seats.Count)
-                .Where(i => i != seat && (!faceDown || match.PendingSabotageOn(i) == null)).ToList();
+            bool faceDown = kind == MatchSabotageKind.SpoiledGrain;
+            var targets = Enumerable.Range(0, state.Seats.Count).Where(i => i != seat).ToList();
             if (_hsSchemeTarget >= 0 && !targets.Contains(_hsSchemeTarget))
                 _hsSchemeTarget = -1;
             float tx = 175f + (kinds.Count - 1) * cardPitch + 95f;
-            const float right = 655f;
+            float right = Mathf.Max(HsTradeWidth, 860f) - 40f;
             HsText(card, "TargetHead", "TARGET", 15, new Vector2(0f, 1f), new Vector2(tx + (right - tx) / 2f, -196f),
                 new Vector2(right - tx, 20f), ColonistUiKit.InkMuted, FontStyle.Bold);
             for (int i = 0; i < targets.Count; i++)
@@ -595,12 +698,16 @@ namespace CatanRoguelike.Game
                 hexes = match.BlightTiles(target).ToList();
             if (target >= 0 && kind == MatchSabotageKind.WashedOutRoad)
                 roads = match.WashableRoads(target).ToList();
-            int spots = hexes?.Count ?? roads?.Count ?? 0;
+            List<CatanRoguelike.Core.Hex.HexMath.Vertex> cities = null;
+            if (target >= 0 && kind == MatchSabotageKind.BlockedCity)
+                cities = match.TargetCities(target).ToList();
+            int spots = hexes?.Count ?? roads?.Count ?? cities?.Count ?? 0;
             if (_hsSabotageSpot >= spots)
                 _hsSabotageSpot = -1;
             if (spots > 0)
             {
-                HsText(card, "SpotHead", kind == MatchSabotageKind.Blight ? "WHICH HEX" : "WHICH ROAD", 15,
+                HsText(card, "SpotHead", kind == MatchSabotageKind.Blight ? "WHICH HEX"
+                    : kind == MatchSabotageKind.BlockedCity ? "WHICH CITY" : "WHICH ROAD", 15,
                     new Vector2(0f, 1f), new Vector2(tx + (right - tx) / 2f, -322f), new Vector2(right - tx, 20f),
                     ColonistUiKit.InkMuted, FontStyle.Bold);
                 int shown = Mathf.Min(spots, 6);
@@ -612,30 +719,52 @@ namespace CatanRoguelike.Game
                     var spot = HsButton(card, "Spot_" + i, "", new Vector2(0f, 1f),
                         new Vector2(tx + bw / 2f + (i % 2) * (bw + 10f), -360f - (i / 2) * 50f), new Vector2(bw, 42f), true,
                         _hsSabotageSpot == i, () => _hsSabotageSpot = idx, 15);
-                    var spotHexes = hexes != null ? new List<HexCoord> { hexes[i] } : RoadHexes(state, roads[i]);
-                    BuildSpotFace((RectTransform)spot.transform, state, spotHexes, hexes == null);
+                    var spotHexes = hexes != null ? new List<HexCoord> { hexes[i] }
+                        : cities != null ? new List<HexCoord> { cities[i].Hex }
+                        : RoadHexes(state, roads[i]);
+                    BuildSpotFace((RectTransform)spot.transform, state, spotHexes, hexes == null && cities == null);
                     var accessible = spot.GetComponentInChildren<Text>();
                     if (accessible != null)
-                        accessible.name = hexes != null ? TileLabel(state, hexes[i]) : RoadLabel(state, roads[i]);
+                        accessible.name = hexes != null ? TileLabel(state, hexes[i])
+                            : cities != null ? "City" : RoadLabel(state, roads[i]);
                 }
             }
 
-            bool needSpot = kind != MatchSabotageKind.SpoiledGrain;
-            bool ready = target >= 0 && (!needSpot || _hsSabotageSpot >= 0);
-            string playLabel = !ready ? "Pick a target" + (needSpot ? " and a spot" : "")
-                : faceDown ? $"Play face-down on {state.Seats[target].Name}" : $"Wash out {state.Seats[target].Name}'s road";
-            var hint = HsText(card, "PlayHint", faceDown
-                    ? "Face-down: it bites at their next roll, and nobody learns it was you unless they guess."
-                    : "Takes effect at once and is signed: the road stops counting until nightfall.", 16,
+            bool needSpot = kind == MatchSabotageKind.Blight || kind == MatchSabotageKind.WashedOutRoad
+                            || kind == MatchSabotageKind.BlockedCity;
+            bool needTax = kind == MatchSabotageKind.Tax;
+            if (needTax)
+            {
+                var taxes = MatchController.AllResources;
+                for (int i = 0; i < taxes.Length; i++)
+                {
+                    var resource = taxes[i];
+                    HsButton(card, "Tax_" + resource, resource.ToString(), new Vector2(0f, 1f),
+                        new Vector2(tx + 50f + i * 78f, -340f), new Vector2(72f, 36f), true,
+                        _hsTaxPick == resource, () => _hsTaxPick = resource, 14);
+                }
+            }
+            bool ready = target >= 0 && (!needSpot || _hsSabotageSpot >= 0) && (!needTax || _hsTaxPick.HasValue);
+            string playLabel = !ready ? "Pick a target" + (needSpot ? " and a spot" : needTax ? " and a resource" : "")
+                : faceDown ? $"Play face-down on {state.Seats[target].Name}" : $"Play on {state.Seats[target].Name}";
+            var hint = HsText(card, "PlayHint", MatchController.SabotageText(kind), 16,
                 new Vector2(0.5f, 0f), new Vector2(0f, 118f), new Vector2(540f, 44f), ColonistUiKit.InkMuted, FontStyle.Italic);
             hint.horizontalOverflow = HorizontalWrapMode.Wrap;
             HsButton(card, "PlaySabotage", playLabel, new Vector2(0.5f, 0f), new Vector2(0f, 60f), new Vector2(380f, 56f), ready,
                 true, () =>
                 {
-                    var command = kind == MatchSabotageKind.WashedOutRoad
-                        ? MatchCommand.SabotageRoad(seat, target, roads[_hsSabotageSpot])
-                        : MatchCommand.Sabotage(seat, kind, target,
+                    MatchCommand command;
+                    if (kind == MatchSabotageKind.WashedOutRoad)
+                        command = MatchCommand.SabotageRoad(seat, target, roads[_hsSabotageSpot]);
+                    else if (kind == MatchSabotageKind.BlockedCity)
+                        command = MatchCommand.SabotageCity(seat, target, cities[_hsSabotageSpot]);
+                    else
+                    {
+                        command = MatchCommand.Sabotage(seat, kind, target,
                             kind == MatchSabotageKind.Blight ? hexes[_hsSabotageSpot] : default);
+                        if (kind == MatchSabotageKind.Tax && _hsTaxPick.HasValue)
+                            command.Receive = _hsTaxPick.Value;
+                    }
                     if (_hotSeat.Apply(command).Ok)
                         OpenScheme(HotSeatScheme.None);
                 }, 19);
@@ -742,30 +871,136 @@ namespace CatanRoguelike.Game
                 return;
             var me = state.Seats[seat];
             var match = _hotSeat.Match;
-            var card = HsModal("BlackMarket", new Vector2(720f, 460f), new Vector2(-190f, 20f));
-            HsText(card, "Kicker", $"ROUND {state.Round + 1}  ·  BLACK MARKET", 16, new Vector2(0.5f, 1f),
-                new Vector2(0f, -48f), new Vector2(640f, 22f), ColonistUiKit.InkGold, FontStyle.Bold);
-            HsText(card, "Title", $"{me.Name}, the market is open", 28, new Vector2(0.5f, 1f),
-                new Vector2(0f, -86f), new Vector2(640f, 36f), ColonistUiKit.Ink, FontStyle.Bold);
-            string deal = DealLabel(state.BlackMarketDeal);
-            bool bought = state.BlackMarketDevBought.Contains(seat);
+            var dim = CreateImage(_hotSeatRoot, "BlackMarketDim", null);
+            dim.preserveAspect = false;
+            dim.color = new Color(0.05f, 0.03f, 0.02f, 0.62f);
+            dim.raycastTarget = !_hsTradeOpen;
+            Stretch(dim.rectTransform);
+            if (!_windowPopSeen.Contains("BlackMarketDim"))
+                StartCoroutine(SimpleTweens.FadeGraphic(dim, 0f, 0.62f, 0.22f));
+            _windowPopNow.Add("BlackMarketDim");
+
+            var card = HsModal("BlackMarket", new Vector2(1180f, 700f), new Vector2(-190f, 16f));
+            HsText(card, "Kicker", $"ROUND {state.Round + 1}  ·  AFTER DARK  ·  ONE VISIT EACH", 15, new Vector2(0.5f, 1f),
+                new Vector2(0f, -42f), new Vector2(1060f, 22f), ColonistUiKit.InkGold, FontStyle.Bold);
+            HsText(card, "Title", $"{me.Name}, the Black Market is open", 28, new Vector2(0.5f, 1f),
+                new Vector2(0f, -76f), new Vector2(1060f, 34f), ColonistUiKit.Ink, FontStyle.Bold);
             var blurb = HsText(card, "Blurb",
-                bought ? "You already bought this visit's development card."
-                    : $"Today's deal: 1 development card for {deal}. You may buy it once.",
-                17, new Vector2(0.5f, 1f), new Vector2(0f, -128f), new Vector2(640f, 40f), ColonistUiKit.InkMuted, FontStyle.Italic);
+                match.ShenanigansOn
+                    ? "Development deal once per visit. Sabotage only here. Reroll tokens and hand-size upgrades are also for sale. You may trade and spend fish."
+                    : "Development deal once per visit. Reroll tokens and hand-size upgrades are also for sale. You may trade and spend fish.",
+                15, new Vector2(0.5f, 1f), new Vector2(0f, -110f), new Vector2(1060f, 36f), ColonistUiKit.InkMuted, FontStyle.Italic);
             blurb.horizontalOverflow = HorizontalWrapMode.Wrap;
 
+            bool bought = state.BlackMarketDevBought.Contains(seat);
             bool canDev = match.CanBuyMarketDeal(seat);
-            bool canSab = match.CanBuySabotage(seat);
-            HsButton(card, "MarketDev", bought ? "Deal already bought" : "Buy the deal · " + deal, new Vector2(0.5f, 1f),
-                new Vector2(0f, -200f), new Vector2(520f, 52f), canDev, true,
-                () => _hotSeat.Apply(MatchCommand.Simple(MatchCommandType.BuyMarketDevCard, seat)), 18);
-            HsButton(card, "MarketSab", "Buy sabotage card · 1 Brick, 1 Wool", new Vector2(0.5f, 1f),
-                new Vector2(0f, -266f), new Vector2(520f, 52f), canSab, false,
-                () => _hotSeat.Apply(MatchCommand.Simple(MatchCommandType.BuyMarketSabotage, seat)), 18);
+            bool canSab = match.ShenanigansOn && match.CanBuySabotage(seat);
+            bool canReroll = match.CanBuyMarketReroll(seat);
+            bool canHand = match.CanBuyMarketHandUpgrade(seat);
+            BuildMarketStall(card, "DealStall", new Vector2(-420f, -10f), "TODAY'S DEAL",
+                bought ? "Already bought" : "1 development card",
+                bought ? "You already took this visit's deal." : "Pay the price below. The card is random.",
+                state.BlackMarketDeal, me.Hand, bought, new Vector2(270f, 300f));
+            if (match.ShenanigansOn)
+            {
+                BuildMarketStall(card, "SabStall", new Vector2(-140f, -10f), "SABOTAGE",
+                    "1 sabotage card",
+                    me.Sabotage.Count >= MatchController.MaxSabotageHeld
+                        ? "You already hold the maximum of 2 sabotage cards."
+                        : "A face-down card you can play later.",
+                    MatchController.SabotageCost, me.Hand, false, new Vector2(270f, 300f));
+            }
+            var rerollPrice = new ResourceBundle();
+            BuildMarketStall(card, "RerollStall", match.ShenanigansOn ? new Vector2(140f, -10f) : new Vector2(0f, -10f), "REROLL TOKEN",
+                "1 reroll card",
+                $"Pay {match.MarketRerollPrice} cards of any kind. Use it on a tile you touch.",
+                rerollPrice, me.Hand, false, new Vector2(270f, 300f));
+            HsText(card, "RerollAny", match.MarketRerollPrice + " cards", 16, new Vector2(0.5f, 0.5f),
+                new Vector2(match.ShenanigansOn ? 140f : 0f, -78f), new Vector2(240f, 22f), ColonistUiKit.Ink, FontStyle.Bold);
+            BuildMarketStall(card, "HandStall", new Vector2(420f, -10f), "HAND SIZE",
+                me.HandUpgrades >= MatchController.HandUpgradeCap ? "Fully upgraded" : "+1 hand size",
+                me.HandUpgrades >= MatchController.HandUpgradeCap
+                    ? "You already bought all five upgrades."
+                    : $"Upgrade {me.HandUpgrades + 1} of {MatchController.HandUpgradeCap}. A 7 discards above the new limit.",
+                match.HandUpgradeCost(seat), me.Hand, me.HandUpgrades >= MatchController.HandUpgradeCap, new Vector2(270f, 300f));
+
+            HsButton(card, "MarketDev", bought ? "Deal already bought" : "Buy the deal", new Vector2(0.5f, 1f),
+                new Vector2(-420f, -470f), new Vector2(250f, 46f), canDev, true,
+                () => _hotSeat.Apply(MatchCommand.Simple(MatchCommandType.BuyMarketDevCard, seat)), 16);
+            if (match.ShenanigansOn)
+                HsButton(card, "MarketSab", "Buy sabotage", new Vector2(0.5f, 1f),
+                    new Vector2(-140f, -470f), new Vector2(250f, 46f), canSab, false,
+                    () => _hotSeat.Apply(MatchCommand.Simple(MatchCommandType.BuyMarketSabotage, seat)), 16);
+            HsButton(card, "MarketReroll", "Buy reroll", new Vector2(0.5f, 1f),
+                new Vector2(match.ShenanigansOn ? 140f : 0f, -470f), new Vector2(250f, 46f), canReroll, false,
+                () => _hotSeat.Apply(MatchCommand.MarketReroll(seat, MatchController.SuggestDiscard(me.Hand, match.MarketRerollPrice))), 16);
+            HsButton(card, "MarketHand", me.HandUpgrades >= MatchController.HandUpgradeCap ? "Hand size maxed" : "Buy hand size",
+                new Vector2(0.5f, 1f), new Vector2(420f, -470f), new Vector2(250f, 46f), canHand, true,
+                () => _hotSeat.Apply(MatchCommand.MarketHandUpgrade(seat)), 16);
+            HsButton(card, "MarketTrade", _hsTradeOpen ? "Close trade" : "Trade", new Vector2(0.5f, 0f),
+                new Vector2(-160f, 42f), new Vector2(200f, 48f), state.ActiveTrade == null, false, () =>
+                {
+                    _hsTradeOpen = !_hsTradeOpen;
+                }, 18);
             HsButton(card, "MarketLeave", "Leave the market", new Vector2(0.5f, 0f),
-                new Vector2(0f, 48f), new Vector2(280f, 52f), true, true,
-                () => _hotSeat.Apply(MatchCommand.Simple(MatchCommandType.LeaveBlackMarket, seat)), 20);
+                new Vector2(160f, 42f), new Vector2(240f, 48f), state.ActiveTrade == null, true,
+                () => _hotSeat.Apply(MatchCommand.Simple(MatchCommandType.LeaveBlackMarket, seat)), 18);
+        }
+
+        private void BuildMarketStall(RectTransform card, string key, Vector2 pos, string kicker, string title,
+            string note, ResourceBundle price, ResourceBundle hand, bool soldOut, Vector2? size = null)
+        {
+            var stall = CreateImage(card, key, null);
+            stall.preserveAspect = false;
+            ColonistUiKit.Apply(stall, UiKitPiece.FrameMedium);
+            SetRect(stall.rectTransform, new Vector2(0.5f, 0.5f), pos, size ?? new Vector2(420f, 340f));
+            PopWindow(stall.rectTransform, "BlackMarket" + key);
+            var rt = stall.rectTransform;
+            var ink = ColonistUiKit.TextOn(UiKitPiece.FrameMedium);
+            HsText(rt, "Kicker", kicker, 14, new Vector2(0.5f, 1f), new Vector2(0f, -28f), new Vector2(380f, 20f),
+                ColonistUiKit.InkGold, FontStyle.Bold);
+            HsText(rt, "Title", title, 24, new Vector2(0.5f, 1f), new Vector2(0f, -58f), new Vector2(380f, 32f),
+                soldOut ? ColonistUiKit.InkMuted : ink, FontStyle.Bold);
+            var body = HsText(rt, "Note", note, 16, new Vector2(0.5f, 1f), new Vector2(0f, -108f), new Vector2(370f, 56f),
+                ColonistUiKit.InkMuted, FontStyle.Italic);
+            body.horizontalOverflow = HorizontalWrapMode.Wrap;
+            HsText(rt, "PriceHead", soldOut ? "PAID" : "PRICE", 13, new Vector2(0.5f, 1f), new Vector2(0f, -156f),
+                new Vector2(360f, 18f), ColonistUiKit.InkGold, FontStyle.Bold);
+            MarketPriceRow(rt, price, hand, -214f);
+        }
+
+        private void MarketPriceRow(RectTransform parent, ResourceBundle price, ResourceBundle hand, float y)
+        {
+            var parts = new System.Collections.Generic.List<ResourceType>();
+            foreach (var r in MatchController.AllResources)
+                if (price[r] > 0)
+                    parts.Add(r);
+            if (parts.Count == 0)
+            {
+                HsText(parent, "NoPrice", "No price", 16, new Vector2(0.5f, 1f), new Vector2(0f, y),
+                    new Vector2(300f, 24f), ColonistUiKit.InkMuted, FontStyle.Italic);
+                return;
+            }
+
+            float pitch = 78f;
+            for (int i = 0; i < parts.Count; i++)
+            {
+                var r = parts[i];
+                float x = (i - (parts.Count - 1) / 2f) * pitch;
+                var chip = CreateImage(parent, "Price_" + r, null);
+                chip.preserveAspect = false;
+                if (!ColonistUiKit.Apply(chip, UiKitPiece.Chip, 1f, new Color(1f, 0.97f, 0.86f, 1f)))
+                    chip.color = new Color(1f, 0.95f, 0.80f, 0.9f);
+                SetRect(chip.rectTransform, new Vector2(0.5f, 1f), new Vector2(x, y), new Vector2(70f, 86f));
+                var icon = CreateImage(chip.rectTransform, "Icon", ColonistHudResourceSprites.Get(r));
+                SetRect(icon.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -28f), new Vector2(40f, 40f));
+                bool enough = hand[r] >= price[r];
+                HsText(chip.rectTransform, "Amt", price[r].ToString(), 16, new Vector2(0.5f, 0f),
+                    new Vector2(0f, 22f), new Vector2(66f, 18f),
+                    enough ? ColonistUiKit.InkGood : ColonistUiKit.InkBad, FontStyle.Bold);
+                HsText(chip.rectTransform, "Have", "have " + hand[r], 11, new Vector2(0.5f, 0f),
+                    new Vector2(0f, 8f), new Vector2(66f, 14f), ColonistUiKit.InkMuted, FontStyle.Italic);
+            }
         }
 
         // ---------- seat strip marks ----------

@@ -128,7 +128,7 @@ namespace CatanRoguelike.Core.Match
                 return;
             PassScreenPending = false;
             LastRevealedHumanSeat = Match.State.ActingSeat;
-            Clock.StartTurn();
+            StartClock();
             Changed?.Invoke();
         }
 
@@ -295,7 +295,7 @@ namespace CatanRoguelike.Core.Match
         private void AfterChange()
         {
             var key = Key();
-            if (key.seat != _turnKey.seat || key.turn != _turnKey.turn)
+            if (key.seat != _turnKey.seat || key.turn != _turnKey.turn || key.phase != _turnKey.phase)
             {
                 _turnKey = key;
                 BeginTurn(force: false);
@@ -310,9 +310,11 @@ namespace CatanRoguelike.Core.Match
             Changed?.Invoke();
         }
 
+        private void StartClock() => Clock.StartForPhase(Match.State.Phase);
+
         private void BeginTurn(bool force)
         {
-            Clock.StartTurn();
+            StartClock();
             if (IsOver || Acting.IsAi)
             {
                 PassScreenPending = false;
@@ -346,7 +348,7 @@ namespace CatanRoguelike.Core.Match
                 {
                     var board = Match?.State.Board ?? MapPresets.CreateBoard(
                         view.Config.MapSize, view.Config.Seed,
-                        new MapGenerationOptions(fishermenOfCatan: view.Config.Fishermen, shuffleTerrain: true));
+                        new MapGenerationOptions(fishermenOfCatan: view.Config.Fishermen, shuffleTerrain: true, goldenDesert: view.Config.GoldenDesert));
                     if (Match == null)
                         Match = MatchViewSync.ForDisplay(view, board);
                     else
@@ -354,6 +356,13 @@ namespace CatanRoguelike.Core.Match
                 }
 
                 Clock = Clock ?? new TurnClock(view.Config.TurnSeconds, view.Config.TurnTimer);
+            }
+
+            if (Online.LatestView != null)
+            {
+                Clock = Clock ?? new TurnClock(
+                    Online.LatestView.Config.TurnSeconds, Online.LatestView.Config.TurnTimer);
+                Clock.SyncDisplay(Online.LatestView.TurnSecondsLeft, Online.LatestView.TurnTimerEnabled);
             }
 
             if (LocalSeat >= 0)

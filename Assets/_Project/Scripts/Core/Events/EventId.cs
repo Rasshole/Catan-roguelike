@@ -27,6 +27,50 @@ namespace CatanRoguelike.Core.Events
         // v141 pass-and-play shenanigans (match events only)
         Decree,
         NightMarket,
-        Chaos
+        Chaos,
+
+        // Permanent / calm match events (appended: saves store the enum as an int)
+        ResourceSwap,
+        NumberSwap,
+        WildSeven,
+        BrokenRoads,
+        SilentResource,
+        FreeDevelopment,
+        RobberHangover,
+        OpenHarbours,
+        RerollNumber,
+        CostlyDevelopment,
+        CheapDevelopment,
+        SettlementFirst,
+        HotNumbers,
+        GreatReshuffle,
+        SharedGift,
+        TwoForOne,
+        OneForOne,
+
+        // This-round, permanent-rule, and big match events
+        BrickBoom,
+        DiscardOne,
+        RobberHome,
+        FreeRoadEach,
+        CityGift,
+        CityLoss,
+        NoPlayerTrades,
+        BankClosed,
+        ExtraFish,
+        RichToPoor,
+        FirstHarvest,
+        LongRoadEight,
+        ArmyFour,
+        HarbourFour,
+        CostlySettlements,
+        CostlyCities,
+        RobberOffReds,
+        NoSevens,
+        HighFish,
+        Demolish,
+        ClockwiseFields,
+        SharedHands,
+        PickDevelopment
     }
 }

@@ -98,12 +98,21 @@ namespace CatanRoguelike.Tests
             var match = new MatchController(config);
             Assert.IsFalse(match.ShenanigansOn);
             Assert.IsTrue(match.EventsOn);
-            var banned = new[] { EventId.Decree, EventId.NightMarket, EventId.Chaos };
+            var kept = new[] { EventId.Decree, EventId.NightMarket, EventId.Chaos };
+            bool sawPool = false;
             var commands = Play(match, 30, m =>
             {
-                Assert.IsFalse(m.State.EventDeck.Any(banned.Contains), "shenanigan events removed from the deck");
-                Assert.IsFalse(banned.Contains(m.State.ActiveEvent));
+                if (!sawPool && m.State.EventDeckNatural > 0)
+                {
+                    sawPool = true;
+                    Assert.IsTrue(kept.All(id => m.State.EventDeck.Contains(id) || m.State.ActiveEvent == id),
+                        "decree, night market, and chaos stay in the event deck");
+                }
+
+                if (m.State.Phase == MatchPhase.Auction)
+                    Assert.AreNotEqual(MatchAuctionItem.SabotageCard, m.State.AuctionItem, "night market sells no sabotage card");
             });
+            Assert.IsTrue(sawPool, "the event deck was dealt");
             Assert.IsFalse(commands.Any(c => c.Type == MatchCommandType.BuySabotage || c.Type == MatchCommandType.PlaySabotage
                                              || c.Type == MatchCommandType.PostBounty || c.Type == MatchCommandType.GuessSaboteur));
             if (!match.IsOver && match.State.Phase == MatchPhase.Main)

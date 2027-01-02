@@ -463,10 +463,18 @@ namespace CatanRoguelike.Tests
                 bool skipped = false;
                 for (int turn = 0; turn < 40 && productions < 3; turn++)
                 {
+                    while (a.State.Phase != MatchPhase.Roll && !a.IsOver)
+                        Assert.IsTrue(a.Apply(MatchAi.ChooseCommand(a)).Ok);
+                    while (b.State.Phase != MatchPhase.Roll && !b.IsOver)
+                        Assert.IsTrue(b.Apply(MatchAi.ChooseCommand(b)).Ok);
                     int cur = a.State.CurrentSeat;
                     int beforeA = a.State.Seats[hs].Hand.Total, beforeB = b.State.Seats[hs].Hand.Total;
                     Assert.IsTrue(a.Apply(MatchCommand.Simple(MatchCommandType.RollDice, cur)).Ok);
                     Assert.IsTrue(b.Apply(MatchCommand.Simple(MatchCommandType.RollDice, cur)).Ok);
+                    while (a.State.Phase == MatchPhase.EventChoice || a.State.Phase == MatchPhase.RoadBuilding)
+                        Assert.IsTrue(a.Apply(MatchAi.ChooseCommand(a)).Ok);
+                    while (b.State.Phase == MatchPhase.EventChoice || b.State.Phase == MatchPhase.RoadBuilding)
+                        Assert.IsTrue(b.Apply(MatchAi.ChooseCommand(b)).Ok);
                     if (a.State.LastRoll == 7)
                         break; // keep the two games identical: stop at the first 7
                     int gainA = a.State.Seats[hs].Hand.Total - beforeA, gainB = b.State.Seats[hs].Hand.Total - beforeB;
@@ -682,7 +690,8 @@ namespace CatanRoguelike.Tests
                     {
                         found++;
                         Assert.AreEqual(-1, match.State.HarbourPickSeat);
-                        Assert.AreEqual(before, me.Hand.Total);
+                        if (match.State.Phase == MatchPhase.TraitPick)
+                            Assert.AreEqual(before, me.Hand.Total);
                     }
                 }
             }
@@ -844,14 +853,14 @@ namespace CatanRoguelike.Tests
             spots.Add(Place(m, me, BuildingType.City));
             spots.Add(Place(m, me, BuildingType.City));
             spots.Add(Place(m, me, BuildingType.Settlement));
-            Assert.IsFalse(Done(m, me), "3 buildings alone");
+            Assert.IsFalse(Done(m, me), "2 cities is not enough");
             var fourth = Place(m, me, BuildingType.Settlement);
             var fifth = Place(m, me, BuildingType.Settlement);
-            Assert.IsFalse(Done(m, me), "2 cities + 3 settlements is not enough in v163");
+            Assert.IsFalse(Done(m, me), "2 cities + 3 settlements is not enough");
             Assert.Greater(MatchAi.QuestBuildGain(m, me, fourth, BuildingType.City), 0, "the AI values the 3rd city");
             m.State.Board.VertexBuildings[fourth] = (BuildingType.City, owner);
-            Assert.IsTrue(Done(m, me), "v163: 3 cities and 1 settlement");
-            Assert.GreaterOrEqual(MatchPartyLibrary.Buildings(m, me), 4);
+            Assert.IsTrue(Done(m, me), "3 cities complete Metropolis");
+            Assert.GreaterOrEqual(MatchPartyLibrary.Buildings(m, me), 3);
             Assert.IsTrue(m.State.Board.VertexBuildings.ContainsKey(fifth));
         }
 

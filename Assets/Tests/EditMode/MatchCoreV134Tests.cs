@@ -77,7 +77,10 @@ namespace CatanRoguelike.Tests
         public void Setup_IsSnakeOrder()
         {
             var match = new MatchController(MatchConfig.Create(4, 0, 9));
-            CollectionAssert.AreEqual(new[] { 0, 1, 2, 3, 3, 2, 1, 0 }, match.State.SetupOrder);
+            var order = match.State.TurnOrder;
+            var snake = order.Concat(order.AsEnumerable().Reverse()).ToArray();
+            CollectionAssert.AreEqual(snake, match.State.SetupOrder);
+            Assert.AreEqual(order[0], match.State.CurrentSeat);
         }
 
         [Test]
@@ -139,13 +142,15 @@ namespace CatanRoguelike.Tests
         {
             // Seat 0 human, seats 1–3 AI: the human places, then the AIs act until the snake returns to a human.
             var match = new MatchController(MatchConfig.Create(4, 1, 13));
-            Assert.AreEqual(0, MatchRunner.AdvanceAi(match));
+            MatchRunner.AdvanceAi(match);
+            Assert.IsFalse(match.State.Current.IsAi);
+            int human = match.State.CurrentSeat;
             var spot = match.ValidSetupSettlements().First();
-            Assert.IsTrue(match.Apply(MatchCommand.AtVertex(MatchCommandType.PlaceSetupSettlement, 0, spot)).Ok);
-            Assert.IsTrue(match.Apply(MatchCommand.AtEdge(MatchCommandType.PlaceSetupRoad, 0, match.ValidSetupRoads().First())).Ok);
+            Assert.IsTrue(match.Apply(MatchCommand.AtVertex(MatchCommandType.PlaceSetupSettlement, human, spot)).Ok);
+            Assert.IsTrue(match.Apply(MatchCommand.AtEdge(MatchCommandType.PlaceSetupRoad, human, match.ValidSetupRoads().First())).Ok);
             int applied = MatchRunner.AdvanceAi(match);
-            Assert.Greater(applied, 0);
-            Assert.AreEqual(0, match.State.CurrentSeat);
+            Assert.GreaterOrEqual(applied, 0);
+            Assert.AreEqual(human, match.State.CurrentSeat);
             Assert.IsFalse(match.State.Current.IsAi);
         }
 

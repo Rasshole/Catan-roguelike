@@ -176,14 +176,14 @@ namespace CatanRoguelike.Tests
             Assert.AreEqual(3, MatchPartyLibrary.Quest(MatchQuestId.Harbourmaster).Target);
             Assert.AreEqual(3, MatchPartyLibrary.Quest(MatchQuestId.OreBaron).Target);
             Assert.AreEqual(2, MatchPartyLibrary.Quest(MatchQuestId.TwinHarbours).Target);
-            Assert.AreEqual(4, MatchPartyLibrary.Quest(MatchQuestId.Metropolis).Target);
+            Assert.AreEqual(3, MatchPartyLibrary.Quest(MatchQuestId.Metropolis).Target);
             Assert.AreEqual(8, MatchPartyLibrary.Quest(MatchQuestId.Highway).Target);
             Assert.AreEqual(5, MatchPartyLibrary.Quest(MatchQuestId.OreEmpire).Target);
             Assert.AreEqual(6, MatchPartyLibrary.Quest(MatchQuestId.Diverse).Target);
             Assert.AreEqual("Six Harvests", MatchPartyLibrary.Quest(MatchQuestId.Diverse).Name);
-            Assert.AreEqual("Harbour VP", MatchPartyLibrary.Quest(MatchQuestId.TwinHarbours).Name);
+            Assert.AreEqual("Harbour Holds", MatchPartyLibrary.Quest(MatchQuestId.TwinHarbours).Name);
 
-            // Harbour VP: 2 VP of buildings on harbours
+            // Harbour Holds: 2 VP of buildings on harbours
             var m = Game(CivilizationId.ForestFolk);
             int seat = m.State.CurrentSeat;
             var owner = m.State.Seats[seat].Owner;

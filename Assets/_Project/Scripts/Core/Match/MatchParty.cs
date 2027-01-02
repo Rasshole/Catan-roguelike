@@ -15,7 +15,6 @@ namespace CatanRoguelike.Core.Match
     public enum MatchQuestId
     {
         None = 0,
-        // easier
         Harbourmaster = 1,
         RoadBuilder = 2,
         Knighthood = 3,
@@ -25,7 +24,6 @@ namespace CatanRoguelike.Core.Match
         Diverse = 7,
         TownPlanner = 8,
         Trader = 9,
-        // harder (all quests are 1 VP since v155)
         TwinHarbours = 20,
         GrandArmy = 21,
         Metropolis = 22,
@@ -46,7 +44,9 @@ namespace CatanRoguelike.Core.Match
         Granary = 5,
         RoadCrew = 6,
         Quartermaster = 7,
-        Prospector = 8
+        Prospector = 8,
+        CityShare = 9,
+        TwinJokers = 10
     }
 
     public sealed class MatchQuestDefinition
@@ -55,7 +55,7 @@ namespace CatanRoguelike.Core.Match
         public string Name { get; }
         public string Description { get; }
         public int Points { get; }
-        /// <summary>Difficulty tier, kept separate from the reward so offers still mix easier and harder quests.</summary>
+        /// <summary>Legacy id band. Quests are offered from one pool.</summary>
         public bool IsHarder => (int)Id >= (int)MatchQuestId.TwinHarbours;
         /// <summary>Target for the progress readout ("2/3").</summary>
         public int Target { get; }
@@ -123,54 +123,71 @@ namespace CatanRoguelike.Core.Match
 
         public static readonly IReadOnlyList<MatchQuestDefinition> Quests = new[]
         {
-            new MatchQuestDefinition(MatchQuestId.Harbourmaster, "Sea Master", "Have 3 settlements or cities on water (coast, harbour, lake or fish).", 1, 3,
+            new MatchQuestDefinition(MatchQuestId.Harbourmaster, "Sea Master",
+                "Have 3 of your settlements or cities touching water: coast, harbour, lake or fish. A city still counts as 1 building.", 1, 3,
                 (m, s) => WaterBuildingCount(m, s)),
-            new MatchQuestDefinition(MatchQuestId.RoadBuilder, "Highway", "Build a continuous road of 5 or more.", 1, 5,
+            new MatchQuestDefinition(MatchQuestId.RoadBuilder, "Long Road",
+                "Have one continuous road of 5 or more pieces. Ships count on the sea maps.", 1, 5,
                 (m, s) => LongestRoad(m, s)),
-            new MatchQuestDefinition(MatchQuestId.Knighthood, "Knighthood", "Have 2 Knights (in hand or played).", 1, 2,
+            new MatchQuestDefinition(MatchQuestId.Knighthood, "Knighthood",
+                "Have 2 Knight cards, counting Knights you already played and Knights still in hand.", 1, 2,
                 (m, s) => TotalKnights(m, s)),
-            new MatchQuestDefinition(MatchQuestId.Expansion, "Expansion", "Own 6 settlements or cities.", 1, 6,
+            new MatchQuestDefinition(MatchQuestId.Expansion, "Expansion",
+                "Own 6 buildings: settlements and cities together.", 1, 6,
                 (m, s) => Buildings(m, s)),
             new MatchQuestDefinition(MatchQuestId.OreBaron, "Development Expert",
-                "Your cities together border Ore, Grain and Wool. One city touching all three counts, and so do separate cities that each touch one.", 1, 3,
+                "Your cities must touch Ore, Grain and Wool. One city touching all three is enough, and so are several cities that each touch one of them.", 1, 3,
                 (m, s) => DevExpertProgress(m, s),
                 (m, s) => Bordered(m, s, ResourceType.Stone) + Bordered(m, s, ResourceType.Wheat) + Bordered(m, s, ResourceType.Sheep) >= 1),
-            new MatchQuestDefinition(MatchQuestId.Breadbasket, "Breadbasket", "Border 2 different Grain hexes and a Brick hex.", 1, 3,
+            new MatchQuestDefinition(MatchQuestId.Breadbasket, "Breadbasket",
+                "Have buildings that touch 2 different Grain hexes and at least 1 Brick hex.", 1, 3,
                 (m, s) => Math.Min(2, Bordered(m, s, ResourceType.Wheat)) + Math.Min(1, Bordered(m, s, ResourceType.Brick)), (m, s) => Bordered(m, s, ResourceType.Wheat) >= 1),
             new MatchQuestDefinition(MatchQuestId.Diverse, "Six Harvests",
-                "Border all five resources and own a building on a fish tile (lake or coastal fish ground).", 1, 6,
-                (m, s) => DistinctResources(m, s) + OwnsFishBuilding(m, s)),
-            new MatchQuestDefinition(MatchQuestId.Trader, "Trader", "Complete 7 trades with other players.", 1, 7,
+                "Have buildings that touch all five resources. With Fishermen of Catan, also own a building on a lake or coastal fish ground.", 1, 6,
+                (m, s) => DistinctResources(m, s) + (m.State.Config.Fishermen ? OwnsFishBuilding(m, s) : 1)),
+            new MatchQuestDefinition(MatchQuestId.Trader, "Trader",
+                "Finish 5 trades with other players. Bank and harbour trades do not count.", 1, 5,
                 (m, s) => m.State.Seats[s].PlayerTrades),
 
-            new MatchQuestDefinition(MatchQuestId.TwinHarbours, "Harbour VP", "Have 2 VP of buildings on harbours (settlement 1, city 2).", 1, 2,
+            new MatchQuestDefinition(MatchQuestId.TwinHarbours, "Harbour Holds",
+                "Have 2 victory points of buildings on harbours: a settlement is 1, a city is 2. One harbour city is enough.", 1, 2,
                 (m, s) => HarbourBuildingPoints(m, s), (m, s) => HarbourWithin(m, s, 3)),
-            new MatchQuestDefinition(MatchQuestId.GrandArmy, "Card Collector", "Buy 4 development cards (with resources or fish).", 1, 4,
+            new MatchQuestDefinition(MatchQuestId.GrandArmy, "Card Collector",
+                "Buy 4 development cards. Cards bought with fish count.", 1, 4,
                 (m, s) => m.State.Seats[s].DevCardsBought),
-            new MatchQuestDefinition(MatchQuestId.Metropolis, "Metropolis", "Own 3 cities and 1 settlement.", 1, 4,
-                (m, s) => Math.Min(3, m.CountCities(s)) + Math.Min(1, m.CountSettlements(s))),
-            new MatchQuestDefinition(MatchQuestId.Highway, "Road Builder", "Own 8 roads or ships (need not be continuous).", 1, 8,
+            new MatchQuestDefinition(MatchQuestId.Metropolis, "Metropolis",
+                "Own 3 cities. You do not need to keep a settlement.", 1, 3,
+                (m, s) => m.CountCities(s)),
+            new MatchQuestDefinition(MatchQuestId.Highway, "Road Network",
+                "Own 8 roads or ships. They do not need to be connected.", 1, 8,
                 (m, s) => m.CountRoads(s) + m.CountShips(s)),
             new MatchQuestDefinition(MatchQuestId.OreEmpire, "Ore Empire",
-                "Have 5 VP of settlements and cities bordering Ore (settlement 1, city 2).", 1, 5,
+                "Have 5 victory points of buildings that touch Ore: a settlement is 1, a city is 2.", 1, 5,
                 (m, s) => OreBuildingPoints(m, s), (m, s) => Bordered(m, s, ResourceType.Stone) >= 1),
         };
 
         public static readonly IReadOnlyList<MatchTraitDefinition> Traits = new[]
         {
             new MatchTraitDefinition(MatchTraitId.LuckyDice, "Lucky Dice",
-                "When anyone rolls 2 or 12, or you roll 3 or 11 on your turn, take 1 of the resource you hold least of (random among ties)."),
+                "When anyone rolls 2 or 12, or you roll 3 or 11 on your turn, take 1 of the resource you currently hold least of. If several are tied, one of those is chosen at random."),
             new MatchTraitDefinition(MatchTraitId.HarbourPilot, "Harbour Pilot",
-                "When anyone rolls 2, 3, 11 or 12, or you roll 4 or 10 on your turn, each harbour you occupy gives 1 resource (2 with a city): that harbour's resource for 2:1, or random for 3:1."),
+                "When anyone rolls 2, 3, 11 or 12, or you roll 4 or 10 on your turn, each harbour you occupy pays you. A settlement takes 1 card, a city takes 2. A 2:1 harbour pays its own resource; a 3:1 harbour pays a random resource."),
             new MatchTraitDefinition(MatchTraitId.ToughHide, "Tough Hide",
-                "Your robbed cities still give 1 resource. Every second 7 gives 1 random resource."),
-            new MatchTraitDefinition(MatchTraitId.HeadStart, "Head Start", "Gain 1 of each resource when chosen."),
-            new MatchTraitDefinition(MatchTraitId.Granary, "Granary", "A 7 only makes you discard above 8 cards, and every 7 gives you 1 Grain."),
-            new MatchTraitDefinition(MatchTraitId.RoadCrew, "Road Crew", "Every 3rd road you build after setup is free (no limit). Setup roads don't count; fish and other free roads do."),
+                "If the robber sits on a hex your city touches, that city still collects 1 resource. Every second 7 also gives you 1 random resource."),
+            new MatchTraitDefinition(MatchTraitId.HeadStart, "Head Start",
+                "When you pick this trait, take 1 Lumber, 1 Brick, 1 Grain, 1 Wool and 1 Ore."),
+            new MatchTraitDefinition(MatchTraitId.Granary, "Granary",
+                "You only discard on a 7 if you hold more than 8 cards. Every 7 also gives you 1 Grain."),
+            new MatchTraitDefinition(MatchTraitId.RoadCrew, "Road Crew",
+                "Every 3rd road you build after setup is free, with no limit. Setup roads do not count. Roads paid with fish or other free roads do count."),
             new MatchTraitDefinition(MatchTraitId.Quartermaster, "Quartermaster",
-                "Development cards cost you no Wool. Once per game, when you have played more Knights than every other player, gain 1 Grain. Playing the first Knight of the game counts."),
+                "Your development cards cost no Wool. Once per game, when you have played more Knights than every other player, take 1 Grain. Playing the first Knight of the game counts."),
             new MatchTraitDefinition(MatchTraitId.Prospector, "Prospector",
-                "When your own roll gives you nothing (a 7 counts), take 1 random resource. From round 8, triggers on anyone's roll too. Once per round."),
+                "When your own roll gives you no resources, take 1 random resource. A 7 counts as giving you nothing. From round 8, anyone's empty roll can trigger this. At most once per round."),
+            new MatchTraitDefinition(MatchTraitId.CityShare, "City Share",
+                "Whenever any player builds a city, including you, take 1 random resource."),
+            new MatchTraitDefinition(MatchTraitId.TwinJokers, "Twin Jokers",
+                "Draw a Joker now, and another Joker in 3 turns."),
         };
 
         public static readonly IReadOnlyList<MatchEventDefinition> Events = new[]
@@ -185,9 +202,49 @@ namespace CatanRoguelike.Core.Match
             new MatchEventDefinition(EventId.RoyalPatronage, "Royal Patronage", "Whoever shows the fewest points takes 1 of the resource they hold least of.", EventCategory.Gift, true),
             new MatchEventDefinition(EventId.HarvestFestival, "Harvest Festival", "Everyone takes 1 Grain.", EventCategory.Gift, true),
             // v141 shenanigans
-            new MatchEventDefinition(EventId.Decree, "Decree", "A decree goes to a secret ballot. Ties go to the player with the fewest points.", EventCategory.Trade, true),
+            new MatchEventDefinition(EventId.Decree, "Decree", "A decree takes effect at once. There is no vote.", EventCategory.Trade, true),
             new MatchEventDefinition(EventId.NightMarket, "Night Market", "A rare item goes to sealed bids. The winner pays the second-highest bid to the bank.", EventCategory.Bounty, true),
             new MatchEventDefinition(EventId.Chaos, "Chaos", "The robber jumps to a random tile and everyone passes 1 random card to the left.", EventCategory.Robber, true),
+            new MatchEventDefinition(EventId.SharedGift, "Shared Gift", "Everyone takes 1 resource of their choice from the bank.", EventCategory.Gift, true),
+            new MatchEventDefinition(EventId.TwoForOne, "Open Stall", "Everyone gets one 2:1 bank trade on their turn this round.", EventCategory.Trade, false),
+            new MatchEventDefinition(EventId.OneForOne, "Fair Stall", "Everyone gets one 1:1 bank trade on their turn this round.", EventCategory.Trade, false),
+            new MatchEventDefinition(EventId.ResourceSwap, "Shifted Fields", "Two resources on the board swap. Tiles numbered 2, 3, 11 or 12, and fish tiles, stay put.", EventCategory.Board, true),
+            new MatchEventDefinition(EventId.NumberSwap, "Shifted Numbers", "Two numbers on the board swap. Tiles numbered 2, 3, 11 or 12, and fish tiles, stay put.", EventCategory.Board, true),
+            new MatchEventDefinition(EventId.WildSeven, "Wild Seven", "For the rest of the game, a 7 places the robber on a random tile that is not yours and steals a random card.", EventCategory.Robber, true),
+            new MatchEventDefinition(EventId.BrokenRoads, "Washed Roads", "Every player has one road broken and must repair it before building a new road.", EventCategory.Hardship, true),
+            new MatchEventDefinition(EventId.SilentResource, "Silent Yield", "A random resource produces nothing this round.", EventCategory.Hardship, false),
+            new MatchEventDefinition(EventId.FreeDevelopment, "Open Library", "Everyone receives 1 development card.", EventCategory.Gift, true),
+            new MatchEventDefinition(EventId.RobberHangover, "Uneasy Ground", "For the rest of the game, the round after the robber stood on a tile, buildings there have a 50/50 chance to receive cards.", EventCategory.Robber, true),
+            new MatchEventDefinition(EventId.OpenHarbours, "Open Harbours", "All harbours become 3:1 for the rest of the game.", EventCategory.Trade, true),
+            new MatchEventDefinition(EventId.RerollNumber, "New Number", "One number is rerolled to a different number. 6 and 8 may be hit.", EventCategory.Board, true),
+            new MatchEventDefinition(EventId.CostlyDevelopment, "Dear Plans", "Development cards cost 1 extra random resource for the rest of the game.", EventCategory.Hardship, true),
+            new MatchEventDefinition(EventId.CheapDevelopment, "Cheap Plans", "Development cards cost 1 less of a random resource for the rest of the game.", EventCategory.Bounty, true),
+            new MatchEventDefinition(EventId.SettlementFirst, "Foundations First", "You cannot upgrade to a city until you build one more settlement. If you cannot build a settlement, you may still build cities.", EventCategory.Hardship, true),
+            new MatchEventDefinition(EventId.HotNumbers, "Hot Numbers", "Every 6 and 8 on the board swaps with another number.", EventCategory.Board, true),
+            new MatchEventDefinition(EventId.GreatReshuffle, "Great Reshuffle", "Every tile and number is rerolled. Harbours and fish tokens stay. Fish numbers are rerolled too.", EventCategory.Board, true),
+            new MatchEventDefinition(EventId.BrickBoom, "Brick Boom", "All brick tiles give +1 this round.", EventCategory.Bounty, false),
+            new MatchEventDefinition(EventId.DiscardOne, "Light Packs", "Everyone discards 1 random card.", EventCategory.Hardship, true),
+            new MatchEventDefinition(EventId.RobberHome, "Robber Home", "The robber returns to the desert. No steal.", EventCategory.Robber, true),
+            new MatchEventDefinition(EventId.FreeRoadEach, "Free Road", "Everyone gets a free road this round.", EventCategory.Gift, false),
+            new MatchEventDefinition(EventId.CityGift, "City Stores", "For each city you have, gain 1 random resource.", EventCategory.Gift, true),
+            new MatchEventDefinition(EventId.CityLoss, "City Levy", "For each city you have, lose 1 random resource.", EventCategory.Hardship, true),
+            new MatchEventDefinition(EventId.NoPlayerTrades, "Closed Table", "No player trades this round.", EventCategory.Trade, false),
+            new MatchEventDefinition(EventId.BankClosed, "Closed Bank", "The bank is closed this round. Nobody can bank trade.", EventCategory.Trade, false),
+            new MatchEventDefinition(EventId.ExtraFish, "Rich Waters", "Fish tiles have a 50% chance to draw one extra fish this round.", EventCategory.Bounty, false),
+            new MatchEventDefinition(EventId.RichToPoor, "Fair Share", "The player with the most cards gives 1 card to the player with the fewest.", EventCategory.Gift, true),
+            new MatchEventDefinition(EventId.FirstHarvest, "First Harvest", "The first resource each player receives this round gives +1 of that resource. If a player receives none, they get 1 resource of their choice.", EventCategory.Bounty, false),
+            new MatchEventDefinition(EventId.LongRoadEight, "Longer Road", "Longest Road now needs at least 8 roads.", EventCategory.Hardship, true),
+            new MatchEventDefinition(EventId.ArmyFour, "Greater Army", "Largest Army now needs at least 4 knights.", EventCategory.Hardship, true),
+            new MatchEventDefinition(EventId.HarbourFour, "Harbour Master", "Harbour Master now needs 4 harbour VP instead of 3. It gives +2 VP for having at least that many harbour VP and the most harbour VP.", EventCategory.Trade, true),
+            new MatchEventDefinition(EventId.CostlySettlements, "Dear Settlements", "Settlements now also cost 1 ore.", EventCategory.Hardship, true),
+            new MatchEventDefinition(EventId.CostlyCities, "Dear Cities", "Cities now also cost 1 extra random resource among wood, brick, and sheep.", EventCategory.Hardship, true),
+            new MatchEventDefinition(EventId.RobberOffReds, "Quiet Numbers", "The robber may no longer stand on 6 or 8.", EventCategory.Robber, true),
+            new MatchEventDefinition(EventId.NoSevens, "No Sevens", "7s can no longer be rolled. Each round the robber jumps to a random tile. Northern Raiders still raid if they have charges left.", EventCategory.Robber, true),
+            new MatchEventDefinition(EventId.HighFish, "High Tide", "Fish is rolled twice and the higher roll is used, but every fish cost is +1.", EventCategory.Board, true),
+            new MatchEventDefinition(EventId.Demolish, "Torn Down", "Each player must destroy one settlement, and may rebuild it. With no settlement, a chosen city becomes a settlement.", EventCategory.Hardship, true),
+            new MatchEventDefinition(EventId.ClockwiseFields, "Turning Fields", "Each tile's resource moves one step clockwise. Numbers stay.", EventCategory.Board, true),
+            new MatchEventDefinition(EventId.SharedHands, "Shared Hands", "All hands go into a pool and are dealt back as evenly as possible, at random.", EventCategory.Board, true),
+            new MatchEventDefinition(EventId.PickDevelopment, "Open Plans", "Everyone chooses any development card except a victory point card.", EventCategory.Gift, true),
         };
 
         public static MatchQuestDefinition Quest(MatchQuestId id) => Quests.FirstOrDefault(q => q.Id == id);

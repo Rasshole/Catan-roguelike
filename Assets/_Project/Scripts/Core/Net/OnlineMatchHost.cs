@@ -19,6 +19,7 @@ namespace CatanRoguelike.Core.Net
         public MatchConfig Draft { get; }
         public MatchController Match { get; private set; }
         public TurnClock Clock { get; private set; }
+        private (int seat, int turn, MatchPhase phase) _clockKey;
         public IReadOnlyList<NetLobbySeat> Lobby => _lobby;
         public string LastMessage { get; private set; } = "";
         public IReadOnlyList<MatchCommand> CommandLog => Match == null
@@ -243,10 +244,19 @@ namespace CatanRoguelike.Core.Net
             }
 
             Draft.Seats = _lobby.Select(s => new SeatConfig(s.Kind ?? SeatKind.Ai, s.Name)).ToList();
-            Draft.Validate();
+            try
+            {
+                Draft.Validate();
+            }
+            catch (ArgumentException ex)
+            {
+                return ex.Message;
+            }
+
             Match = new MatchController(Draft);
             Clock = new TurnClock(Draft.TurnSeconds, Draft.TurnTimer);
-            Clock.StartTurn();
+            Clock.StartForPhase(Match.State.Phase);
+            _clockKey = ClockKey();
             Phase = NetSessionPhase.Playing;
             LastMessage = "The match is on.";
             FlushAi();
@@ -272,8 +282,10 @@ namespace CatanRoguelike.Core.Net
             {
                 LastMessage = $"{Match.State.Acting.Name} ran out of time.";
                 MatchRunner.ResolveTimeout(Match);
-                Clock.StartTurn();
+                Clock.StartForPhase(Match.State.Phase);
+                _clockKey = ClockKey();
                 FlushAi();
+                RestartClockIfNeeded();
                 Changed?.Invoke();
             }
         }
@@ -404,11 +416,8 @@ namespace CatanRoguelike.Core.Net
                 LastMessage = $"{Match.State.Seats[Match.State.Winner ?? 0].Name} wins!";
             }
 
-            var keySeat = Match.State.ActingSeat;
-            if (command.Type == MatchCommandType.EndTurn || command.Type == MatchCommandType.RollDice
-                || Match.State.TurnNumber != 0)
-                Clock.Paused = false;
-            _ = keySeat;
+            Clock.Paused = false;
+            RestartClockIfNeeded();
             Changed?.Invoke();
             return result;
         }
@@ -448,6 +457,22 @@ namespace CatanRoguelike.Core.Net
                 else
                     break;
             }
+
+            RestartClockIfNeeded();
+        }
+
+        private (int seat, int turn, MatchPhase phase) ClockKey() =>
+            Match == null ? default : (Match.State.ActingSeat, Match.State.TurnNumber, Match.State.Phase);
+
+        private void RestartClockIfNeeded()
+        {
+            if (Match == null || Clock == null)
+                return;
+            var key = ClockKey();
+            if (key == _clockKey)
+                return;
+            _clockKey = key;
+            Clock.StartForPhase(Match.State.Phase);
         }
 
         private bool HasAiWork()

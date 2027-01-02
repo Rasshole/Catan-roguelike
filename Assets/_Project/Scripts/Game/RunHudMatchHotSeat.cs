@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using CatanRoguelike.Core;
 using CatanRoguelike.Core.Data;
+using CatanRoguelike.Core.Hex;
 using CatanRoguelike.Core.Match;
 using CatanRoguelike.Core.Turn;
 using UnityEngine;
@@ -29,6 +30,7 @@ namespace CatanRoguelike.Game
         private readonly List<CanvasGroup> _hotSeatHidden = new();
         private RectTransform _hsTimerRoot;
         private Text _hsTimerText;
+        private Text _hsTimerLabel;
         private Image _hsTimerDisc;
         private static Sprite _discSprite;
         private HotSeatBoardInput _hsBoardInput;
@@ -227,8 +229,21 @@ namespace CatanRoguelike.Game
             RebuildHotSeat();
             var boardView = Object.FindFirstObjectByType<BoardView>();
             if (boardView != null)
+            {
+                SyncHotSeatBoardDisplay();
                 boardView.Refresh(_hotSeatDisplay.State);
+                boardView.RefreshMatchSabotage(_hotSeat.State);
+            }
             UpdateHotSeatTimer();
+        }
+
+        private void SyncHotSeatBoardDisplay()
+        {
+            if (_hotSeatDisplay == null || _hotSeat == null)
+                return;
+            var match = _hotSeat.State;
+            _hotSeatDisplay.State.ActiveEvent = match.ActiveEvent;
+            _hotSeatDisplay.State.EventStormTile = match.ActiveEvent == Core.Events.EventId.Storm ? match.EventTile : null;
         }
 
         private void TickHotSeat()
@@ -244,7 +259,62 @@ namespace CatanRoguelike.Game
                 RefreshHotSeatNow();
             UpdateHotSeatTimer();
             UpdateHotSeatMotion();
+            UpdateRobberPickDim();
+            UpdateSabotagePickPreview();
             ObserveMatchFx();
+            ObserveEventPulse();
+        }
+
+        private void UpdateRobberPickDim()
+        {
+            var boardView = Object.FindFirstObjectByType<BoardView>();
+            if (boardView == null || _hotSeat == null)
+                return;
+            bool localMover = _hotSeat.State.Phase == MatchPhase.MoveRobber && !_hotSeat.PassScreenPending
+                              && _hotSeat.CanIssueTurnActions;
+            HexCoord? hover = localMover && _hsBoardInput != null ? _hsBoardInput.HoverHex : null;
+            foreach (var hex in _hotSeat.State.Board.Tiles.Keys)
+            {
+                if (!boardView.TryGetTileView(hex, out var tile))
+                    continue;
+                tile.SetDimmed(RobberTileShade.Dark(_hotSeat.Match, hex, hover, localMover));
+            }
+        }
+
+        private string _fxEventPulseKey;
+
+        private void UpdateSabotagePickPreview()
+        {
+            var boardView = Object.FindFirstObjectByType<BoardView>();
+            if (boardView == null || _hotSeat == null)
+                return;
+            HexCoord? hex = null;
+            if (_hsScheme == HotSeatScheme.Sabotage && _hsSabotageKind == MatchSabotageKind.Blight
+                && _hsSchemeTarget >= 0 && _hsSabotageSpot >= 0)
+            {
+                var tiles = _hotSeat.Match.BlightTiles(_hsSchemeTarget).ToList();
+                if (_hsSabotageSpot < tiles.Count)
+                    hex = tiles[_hsSabotageSpot];
+            }
+            boardView.SetSabotagePreview(hex);
+        }
+
+        private void ObserveEventPulse()
+        {
+            if (_hotSeat == null)
+                return;
+            var state = _hotSeat.State;
+            string key = state.Round + ":" + state.ActiveEvent + ":" + state.EventsDrawn;
+            if (key == _fxEventPulseKey || state.ActiveEvent == Core.Events.EventId.None)
+                return;
+            _fxEventPulseKey = key;
+            var boardView = Object.FindFirstObjectByType<BoardView>();
+            if (boardView == null)
+                return;
+            var tiles = state.EventPulseTiles != null && state.EventPulseTiles.Count > 0
+                ? state.EventPulseTiles
+                : state.Board.Tiles.Keys.ToList();
+            StartCoroutine(boardView.PlayEventPulse(tiles));
         }
 
         private void HideRunHudForHotSeat()
@@ -287,6 +357,7 @@ namespace CatanRoguelike.Game
             _hsTradeCountdownText = null;
             _hsTradeCountdownFill = null;
             BuildHotSeatBanner(state);
+            BuildOpeningRolls(state);
             if (s.IsOnline)
                 BuildOnlineWaitingBanner();
             BuildSeatStrip(state);
@@ -297,6 +368,8 @@ namespace CatanRoguelike.Game
             BuildHotSeatDevCards();
             BuildEventCard(state);
             BuildHotSeatActions();
+            if (_hsBootEndAsk && !s.IsOver && !s.PassScreenPending)
+                BuildBootEndAsk();
             if (!s.IsOver && !s.PassScreenPending)
             {
                 BuildTradeBoard();
@@ -349,6 +422,8 @@ namespace CatanRoguelike.Game
                 MatchPhase.Vote => $"secret ballot · {state.Acting.Name} votes",
                 MatchPhase.Auction => $"Night Market · {state.Acting.Name} bids in secret",
                 MatchPhase.BlackMarket => $"Black Market · {state.Acting.Name} may buy",
+                MatchPhase.EventChoice => $"{state.Acting.Name} takes 1 resource",
+                MatchPhase.SabotageChoice => $"{state.Acting.Name} answers a sabotage card",
                 MatchPhase.Main => state.LastRoll > 0 ? $"rolled {state.LastRoll} · build or end turn" : "build or end turn",
                 _ => "game over"
             };
@@ -375,6 +450,21 @@ namespace CatanRoguelike.Game
             leave.onClick.AddListener(LeaveMatchToMenu); // v143: clean return to the start menu
         }
 
+        private void BuildOpeningRolls(MatchState state)
+        {
+            bool show = state.OrderRolls.Count > 0
+                && (state.IsPicking || state.Phase == MatchPhase.SetupSettlement || state.Phase == MatchPhase.SetupRoad);
+            if (!show)
+                return;
+            var panel = CreateImage(_hotSeatRoot, "OpeningRolls", null);
+            panel.preserveAspect = false;
+            ColonistUiKit.Apply(panel, UiKitPiece.Badge, 0.85f);
+            SetRect(panel.rectTransform, new Vector2(0.5f, 1f), new Vector2(-190f, -118f), new Vector2(1000f, 52f));
+            var text = RunHudUiFactory.CreateText(panel.rectTransform, "Rolls", _hotSeat.Match.OpeningRollText(), 16,
+                TextAnchor.MiddleCenter, ColonistUiKit.TextOn(UiKitPiece.Badge), FontStyle.Bold);
+            SetRect(text.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(960f, 44f));
+        }
+
         private void BuildSeatStrip(MatchState state)
         {
             int n = state.Seats.Count;
@@ -392,11 +482,13 @@ namespace CatanRoguelike.Game
             _hsSeatRows = new Image[n];
             _hsVpTexts = new Text[n];
 
-            for (int i = 0; i < n; i++)
+            var order = state.ScoreboardOrder();
+            for (int rowIndex = 0; rowIndex < n; rowIndex++)
             {
+                int i = order[rowIndex];
                 var seat = state.Seats[i];
                 bool active = i == state.CurrentSeat && !_hotSeat.IsOver;
-                float y = -64f - rowH / 2f - i * rowH;
+                float y = -64f - rowH / 2f - rowIndex * rowH;
                 var row = CreateImage(panel.rectTransform, "Seat_" + i, null);
                 row.preserveAspect = false;
                 row.color = active ? new Color(1f, 0.82f, 0.36f, 0.55f) : new Color(0f, 0f, 0f, 0.08f);
@@ -459,7 +551,8 @@ namespace CatanRoguelike.Game
                 var name = RunHudUiFactory.CreateText(row.rectTransform, "Name", seat.Name, 22, TextAnchor.MiddleLeft,
                     ink, FontStyle.Bold);
                 SetRect(name.rectTransform, new Vector2(0f, 0.5f), new Vector2(170f + shift, 18f), new Vector2(150f, 30f));
-                string detail = $"{seat.CardCount} cards · {seat.DevCardCount} dev" +
+                var shownHand = HeldHandOrLive(i, seat.Hand);
+                string detail = $"{shownHand.Total} cards · {seat.DevCardCount} dev" +
                                 (seat.KnightsPlayed > 0 ? $" · {seat.KnightsPlayed} kn" : "");
                 var det = RunHudUiFactory.CreateText(row.rectTransform, "Detail", detail, 16, TextAnchor.MiddleLeft,
                     ColonistUiKit.InkMuted, FontStyle.Normal);
@@ -498,10 +591,30 @@ namespace CatanRoguelike.Game
                 if (state.OldBootSeat == i)
                     BuildBootBadge(row.rectTransform, new Vector2(1f, 1f), new Vector2(-40f, -2f)); // v146: needs +1 VP
                 BuildSeatShenaniganMarks(row.rectTransform, state, i); // v141: bounty + face-down card marks
+                var match = _hotSeat.Match;
+                bool road = match.HoldsLongestRoad(i);
+                bool army = match.HoldsLargestArmy(i);
+                bool harbour = match.HoldsHarbourMaster(i);
                 var vpl = RunHudUiFactory.CreateText(row.rectTransform, "VPLabel",
-                    "VP" + (state.LongestRoadSeat == i ? (state.Board.IsSeafarers ? " · route" : " · road") : "") + (state.LargestArmySeat == i ? " · army" : ""), 13, TextAnchor.MiddleCenter, ColonistUiKit.InkMuted,
+                    "VP" + (road ? (state.Board.IsSeafarers ? " · route" : " · road") : "") + (army ? " · army" : "") + (harbour ? " · harbour" : ""), 13, TextAnchor.MiddleCenter, ColonistUiKit.InkMuted,
                     FontStyle.Bold);
-                SetRect(vpl.rectTransform, new Vector2(1f, 0.5f), new Vector2(-40f, -24f), new Vector2(80f, 18f));
+                SetRect(vpl.rectTransform, new Vector2(1f, 0.5f), new Vector2(-40f, -24f), new Vector2(120f, 18f));
+                float markX = -118f;
+                if (road)
+                {
+                    HsText(row.rectTransform, "AwardRoad", state.Board.IsSeafarers ? "ROUTE" : "ROAD", 11,
+                        new Vector2(1f, 0.5f), new Vector2(markX, 28f), new Vector2(52f, 16f), ColonistUiKit.InkGold, FontStyle.Bold);
+                    markX -= 54f;
+                }
+                if (army)
+                {
+                    HsText(row.rectTransform, "AwardArmy", "ARMY", 11,
+                        new Vector2(1f, 0.5f), new Vector2(markX, 28f), new Vector2(48f, 16f), ColonistUiKit.InkGold, FontStyle.Bold);
+                    markX -= 50f;
+                }
+                if (harbour)
+                    HsText(row.rectTransform, "AwardHarbour", "HARBOUR", 11,
+                        new Vector2(1f, 0.5f), new Vector2(markX, 28f), new Vector2(64f, 16f), ColonistUiKit.InkGold, FontStyle.Bold);
             }
         }
 
@@ -516,9 +629,9 @@ namespace CatanRoguelike.Game
             Stretch(ring.rectTransform);
             _hsTimerDisc = CreateDisc(holder, "Disc", new Color(0.16f, 0.11f, 0.07f, 0.96f), 136f);
             SetRect(_hsTimerDisc.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(136f, 136f));
-            var label = RunHudUiFactory.CreateText(holder, "Label", s.Acting.IsAi ? "AI TURN" : s.Clock.Enabled ? "TURN TIME" : "UNTIMED", 13,
+            _hsTimerLabel = RunHudUiFactory.CreateText(holder, "Label", TimerCaption(s), 13,
                 TextAnchor.MiddleCenter, ColonistUiKit.Cream, FontStyle.Bold);
-            SetRect(label.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 38f), new Vector2(130f, 18f));
+            SetRect(_hsTimerLabel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 38f), new Vector2(130f, 18f));
             _hsTimerText = RunHudUiFactory.CreateText(holder, "Seconds", "", 46, TextAnchor.MiddleCenter,
                 ColonistUiKit.Cream, FontStyle.Bold);
             _hsTimerText.horizontalOverflow = HorizontalWrapMode.Overflow;
@@ -527,6 +640,7 @@ namespace CatanRoguelike.Game
 
             var seat = s.Current;
             string chargeText = !s.Clock.Enabled ? "No turn timer"
+                : s.State.Phase == MatchPhase.CivPick ? "3 min to pick a leader"
                 : s.Match.IsPregame ? "+90 s (after setup)"
                 : seat.ExtraTimeUsedThisTurn ? "+90 s used this turn"
                 : $"+90 s  ·  {seat.ExtraTimeCharges} charge{(seat.ExtraTimeCharges == 1 ? "" : "s")}";
@@ -551,11 +665,22 @@ namespace CatanRoguelike.Game
             AddShadow(hint.gameObject, 1.2f);
         }
 
+        private static string TimerCaption(HotSeatSession s)
+        {
+            if (s.Acting.IsAi)
+                return "AI TURN";
+            if (!s.Clock.Enabled)
+                return "UNTIMED";
+            return s.State.Phase == MatchPhase.CivPick ? "LEADER PICK" : "TURN TIME";
+        }
+
         private void UpdateHotSeatTimer()
         {
             if (_hotSeat == null || _hsTimerText == null)
                 return;
             var clock = _hotSeat.Clock;
+            if (_hsTimerLabel != null)
+                _hsTimerLabel.text = TimerCaption(_hotSeat);
             if (_hotSeat.Acting.IsAi || _hotSeat.IsOver || !clock.Enabled)
             {
                 _hsTimerText.text = "—";
@@ -643,7 +768,7 @@ namespace CatanRoguelike.Game
                 return;
             }
 
-            var hand = owner.Hand;
+            var hand = HeldHandOrLive(seat, owner.Hand);
             var resources = MatchController.AllResources;
             for (int i = 0; i < resources.Length; i++)
             {
@@ -710,7 +835,7 @@ namespace CatanRoguelike.Game
                     }));
                     buttons.Add(("Buy card", false, human && s.Match.CanBuyDevCard(state.CurrentSeat) && free,
                         () => s.Apply(MatchCommand.Simple(MatchCommandType.BuyDevCard, state.CurrentSeat))));
-                    if (state.Config.PartyRules)
+                    if (s.Match.ShenanigansOn)
                         buttons.Add((_hsScheme != HotSeatScheme.None && free ? "Close sabotage" : "Sabotage", false, human && free,
                             () => OpenScheme(_hsScheme == HotSeatScheme.None ? HotSeatScheme.Sabotage : HotSeatScheme.None)));
                     if (s.Match.SeafarersOn)
@@ -733,9 +858,11 @@ namespace CatanRoguelike.Game
                                 : "Click your open ship (gold) to move it";
                     }
 
+                    if (s.Match.HasBrokenRoad(state.CurrentSeat))
+                        buttons.Add(("Repair road", true, human && free, () => s.Apply(MatchCommand.Repair(state.CurrentSeat))));
                     if (!s.IsOnline)
                         buttons.Add(("Auto-build", false, human && free, () => s.AutoBuild()));
-                    buttons.Add(("End turn", true, human && free, () => s.EndTurn()));
+                    buttons.Add(("End turn", true, human && free, TryEndTurn));
                     if (human && free && hint == null)
                         hint = "Click glowing spots on the board to build";
                     break;
@@ -785,7 +912,75 @@ namespace CatanRoguelike.Game
                     click();
                     _hotSeatDirty = true;
                 });
+                if (label == "Sabotage" || label.StartsWith("Sabotage"))
+                    PaintSabotageAction(b, state);
             }
+        }
+
+        private void PaintSabotageAction(Button button, MatchState state)
+        {
+            int seat = _hotSeat.ViewSeat;
+            if (seat < 0 || seat >= state.Seats.Count)
+                return;
+            int n = state.Seats[seat].Sabotage.Count;
+            if (n <= 0)
+                return;
+            var img = button.GetComponent<Image>();
+            if (img != null)
+                img.color = Color.Lerp(img.color, new Color(1f, 0.55f, 0.2f, 1f), 0.45f);
+            var badge = CreateDisc(button.transform, "SabCount", new Color(0.82f, 0.12f, 0.1f, 1f), 28f);
+            SetRect(badge.rectTransform, new Vector2(1f, 1f), new Vector2(-8f, -8f), new Vector2(28f, 28f));
+            var t = RunHudUiFactory.CreateText(badge.rectTransform, "N", n.ToString(), 16, TextAnchor.MiddleCenter,
+                ColonistUiKit.Cream, FontStyle.Bold);
+            Stretch(t.rectTransform);
+        }
+
+        private bool _hsBootEndAsk;
+        private bool _hsBootPassOpen;
+
+        private void BuildBootEndAsk()
+        {
+            var card = HsModal("BootEndAsk", new Vector2(720f, 280f), new Vector2(-190f, 20f));
+            var body = HsText(card, "Ask",
+                "Are you sure you want to end the turn before giving the old boot to someone?",
+                22, new Vector2(0.5f, 1f), new Vector2(0f, -90f), new Vector2(640f, 80f), ColonistUiKit.Ink, FontStyle.Bold);
+            body.horizontalOverflow = HorizontalWrapMode.Wrap;
+            HsButton(card, "BootEndYes", "Yes", new Vector2(0.5f, 0f), new Vector2(-120f, 56f), new Vector2(180f, 56f),
+                true, true, () =>
+                {
+                    _hsBootEndAsk = false;
+                    _hotSeat?.EndTurn();
+                }, 22);
+            HsButton(card, "BootEndNo", "No", new Vector2(0.5f, 0f), new Vector2(120f, 56f), new Vector2(180f, 56f),
+                true, false, () =>
+                {
+                    _hsBootEndAsk = false;
+                    _hsBootPassOpen = true;
+                }, 22);
+        }
+
+        private void TryEndTurn()
+        {
+            var s = _hotSeat;
+            if (s == null)
+                return;
+            int seat = s.State.CurrentSeat;
+            bool canPass = false;
+            if (s.State.OldBootSeat == seat)
+                for (int i = 0; i < s.State.Seats.Count; i++)
+                    canPass |= s.Match.CanOfferOldBoot(seat, i);
+            if (canPass && !_hsBootEndAsk)
+            {
+                if (!s.State.BootPassOpen)
+                    s.Apply(MatchCommand.Simple(MatchCommandType.EndTurn, seat));
+                _hsBootEndAsk = true;
+                HsMark();
+                return;
+            }
+
+            _hsBootEndAsk = false;
+            _hsBootPassOpen = false;
+            s.EndTurn();
         }
 
         /// <summary>v145: switch what board clicks build (land, ships, ship move) and redraw the highlights.</summary>
@@ -828,8 +1023,8 @@ namespace CatanRoguelike.Game
             bool picking = _hotSeat.State.IsPicking;
             string why = discard && _hotSeat.State.PendingDiscards.TryGetValue(seat.Index, out int owed)
                 ? $"A 7 was rolled: {seat.Name} must discard {owed}. Everyone else, look away."
-                : phase == MatchPhase.CivPick
-                    ? $"{seat.Name} picks a civilization in secret. Everyone else, look away; all picks are revealed together."
+                    : phase == MatchPhase.CivPick
+                    ? $"{seat.Name} has 3 minutes to pick a civilization in secret. Everyone else, look away; all picks are revealed together."
                     : phase == MatchPhase.Vote
                         ? $"{seat.Name} votes on the decree in secret. Everyone else, look away: only the totals are revealed."
                     : phase == MatchPhase.Auction

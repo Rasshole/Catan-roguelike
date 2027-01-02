@@ -60,7 +60,19 @@ namespace CatanRoguelike.Core.Match
                 case MatchPhase.MoveRobber:
                     return ChooseRobber(match, seat);
                 case MatchPhase.Main:
-                    return ChooseMainAction(match, seat) ?? MatchCommand.Simple(MatchCommandType.EndTurn, seat);
+                {
+                    var action = ChooseMainAction(match, seat);
+                    if (action != null)
+                        return action;
+                    if (state.OldBootSeat == seat)
+                    {
+                        var to = state.Seats.Where(o => match.CanOfferOldBoot(seat, o.Index))
+                            .OrderByDescending(o => o.PublicVictoryPoints).ThenBy(o => o.Index).FirstOrDefault();
+                        if (to != null && state.BootPassOpen)
+                            return MatchCommand.PassBoot(seat, to.Index);
+                    }
+                    return MatchCommand.Simple(MatchCommandType.EndTurn, seat);
+                }
                 case MatchPhase.CivPick:
                 {
                     var civ = state.Seats[seat].CivOffer.FirstOrDefault(c =>
@@ -81,9 +93,55 @@ namespace CatanRoguelike.Core.Match
                 }
                 case MatchPhase.BlackMarket:
                     return ChooseBlackMarket(match, seat);
+                case MatchPhase.EventChoice:
+                case MatchPhase.SabotageChoice:
+                case MatchPhase.CardChoice:
+                    return ChooseResource(match, seat);
                 default:
                     return null;
             }
+        }
+
+        private static MatchCommand ChooseResource(MatchController match, int seat)
+        {
+            var state = match.State;
+            if (state.Phase == MatchPhase.SabotageChoice && state.ChoiceKind == MatchSabotageKind.Toll)
+            {
+                var hand = state.Seats[seat].Hand;
+                var pay = hand.Wood >= hand.Brick ? ResourceType.Wood : ResourceType.Brick;
+                if (hand[pay] <= 0)
+                    pay = hand.Wood > 0 ? ResourceType.Wood : ResourceType.Brick;
+                return MatchCommand.PickResource(seat, pay);
+            }
+
+            if (state.Phase == MatchPhase.SabotageChoice && state.ChoiceKind == MatchSabotageKind.Spy)
+            {
+                var hand = state.Seats[state.SpyTarget].Hand;
+                var take = MatchController.AllResources.OrderByDescending(r => hand[r]).ThenBy(r => (int)r).First();
+                return MatchCommand.PickResource(seat, take);
+            }
+
+            if (state.Phase == MatchPhase.EventChoice && state.EventChoiceKind == MatchController.ChoiceDemolish)
+            {
+                var owner = MatchSeats.ToPlayerId(seat);
+                var buildings = state.Board.VertexBuildings.Where(kv => kv.Value.owner == owner).Select(kv => kv.Key).ToList();
+                bool settlement = match.CountSettlements(seat) > 0;
+                var pick = buildings.First(v => state.Board.VertexBuildings[v].type == (settlement ? BuildingType.Settlement : BuildingType.City));
+                return MatchCommand.PickVertex(seat, pick);
+            }
+            if (state.Phase == MatchPhase.EventChoice && state.EventChoiceKind == MatchController.ChoiceDev)
+                return MatchCommand.PickDev(seat, MatchDevCard.Knight);
+
+            if (state.Phase == MatchPhase.CardChoice && state.CardChoiceKind == MatchController.ChoiceScout)
+            {
+                var pick = MatchCommand.PickResource(seat, ResourceType.Wood);
+                pick.Pick = 0;
+                return pick;
+            }
+
+            var mine = state.Seats[seat].Hand;
+            var want = MatchController.AllResources.OrderBy(r => mine[r]).ThenBy(r => (int)r).First(r => mine[r] > 0 || state.Phase != MatchPhase.CardChoice);
+            return MatchCommand.PickResource(seat, want);
         }
 
         /// <summary>v164: Sun Kingdom gives up the resource it holds most of.</summary>
@@ -111,6 +169,9 @@ namespace CatanRoguelike.Core.Match
             if (knight != null)
                 return knight;
 
+            if (match.HasBrokenRoad(seat) && hand.CanAfford(match.RoadCostFor(seat)))
+                return MatchCommand.Repair(seat);
+
             // v146 Fishermen: shed the old boot, chase the robber off our own hex.
             var fishMove = ChooseFishFirst(match, seat);
             if (fishMove != null)
@@ -126,7 +187,7 @@ namespace CatanRoguelike.Core.Match
             var upgradable = match.CountCities(seat) < BuildingPieceLimits.MaxCities
                 ? match.UpgradableSettlements(seat).ToList()
                 : new List<Vertex>();
-            if (upgradable.Count > 0 && hand.CanAfford(match.CityCostFor(seat)))
+            if (upgradable.Count > 0 && match.CanUpgradeCityNow(seat) && hand.CanAfford(match.CityCostFor(seat)))
                 return MatchCommand.AtVertex(MatchCommandType.BuildCity, seat,
                     Best(upgradable, v => VertexScore(state, v, seat)
                                           + QuestStepWorth * QuestBuildGain(match, seat, v, BuildingType.City)
@@ -186,6 +247,48 @@ namespace CatanRoguelike.Core.Match
                     .ThenBy(r => (int)r).First();
                 if (state.Seats.Where(o => o.Index != seat).Sum(o => o.Hand[target]) >= 3)
                     return MatchCommand.Card(MatchCommandType.PlayMonopoly, seat, target, target);
+            }
+
+            if (match.CanPlayDevCard(seat, MatchDevCard.Festival))
+                return MatchCommand.Simple(MatchCommandType.PlayFestival, seat);
+            if (match.CanPlayDevCard(seat, MatchDevCard.Courier) && state.DevDeck.Count > 0)
+                return MatchCommand.Simple(MatchCommandType.PlayCourier, seat);
+            if (match.CanPlayDevCard(seat, MatchDevCard.HarbourDeed))
+                return MatchCommand.Simple(MatchCommandType.PlayHarbourDeed, seat);
+            if (match.CanPlayDevCard(seat, MatchDevCard.Tithe)
+                && state.Seats.Any(o => o.Index != seat && o.Hand.Total >= 5))
+                return MatchCommand.Simple(MatchCommandType.PlayTithe, seat);
+            if (match.CanPlayDevCard(seat, MatchDevCard.Scout) && state.DevDeck.Count > 0)
+                return MatchCommand.Simple(MatchCommandType.PlayScout, seat);
+            if (match.CanPlayDevCard(seat, MatchDevCard.Watchtower))
+                return MatchCommand.Simple(MatchCommandType.PlayWatchtower, seat);
+            if (match.CanPlayDevCard(seat, MatchDevCard.Mason) && hand.Total >= 4
+                && match.CountCities(seat) < BuildingPieceLimits.MaxCities && match.CanUpgradeCityNow(seat))
+            {
+                var city = match.UpgradableSettlements(seat).FirstOrDefault();
+                if (match.UpgradableSettlements(seat).Any())
+                {
+                    var pay = MatchController.SuggestDiscard(hand, 4);
+                    var cmd = MatchCommand.AtVertex(MatchCommandType.PlayMason, seat, city);
+                    cmd.Offer = pay;
+                    return cmd;
+                }
+            }
+
+            if (match.CanPlayJoker(seat))
+            {
+                var face = state.Seats[seat].JokerForms[0];
+                if (face == MatchDevCard.Knight)
+                    return MatchCommand.Simple(MatchCommandType.PlayJoker, seat);
+                if (face == MatchDevCard.Festival || face == MatchDevCard.Courier || face == MatchDevCard.HarbourDeed
+                    || face == MatchDevCard.Watchtower || face == MatchDevCard.Scout || face == MatchDevCard.Tithe
+                    || face == MatchDevCard.RoadBuilding)
+                    return MatchCommand.Simple(MatchCommandType.PlayJoker, seat);
+                if (face == MatchDevCard.YearOfPlenty || face == MatchDevCard.Monopoly)
+                {
+                    var res = MatchController.AllResources.OrderBy(r => hand[r]).First();
+                    return MatchCommand.Card(MatchCommandType.PlayJoker, seat, res, res);
+                }
             }
 
             if (match.CanPlayDevCard(seat, MatchDevCard.YearOfPlenty))
@@ -252,7 +355,7 @@ namespace CatanRoguelike.Core.Match
             if (fishLate != null)
                 return fishLate;
 
-            if (TradesThisTurn(match, seat) >= MaxBankTradesPerTurn)
+            if (match.State.BankClosed || TradesThisTurn(match, seat) >= MaxBankTradesPerTurn)
                 return null;
             foreach (var need in MatchController.AllResources)
             {
@@ -283,7 +386,7 @@ namespace CatanRoguelike.Core.Match
             var state = match.State;
             if (!state.Config.Fishermen)
                 return null;
-            if (state.OldBootSeat == seat)
+            if (state.OldBootSeat == seat && state.BootPassOpen)
             {
                 var to = state.Seats.Where(o => match.CanPassOldBoot(seat, o.Index))
                     .OrderByDescending(o => o.PublicVictoryPoints).ThenBy(o => o.Index).FirstOrDefault();
@@ -388,6 +491,10 @@ namespace CatanRoguelike.Core.Match
             foreach (var tile in state.Board.Tiles.Values.OrderBy(t => t.Coord.Q).ThenBy(t => t.Coord.R))
             {
                 if (state.Board.RobberTile == tile.Coord || state.Board.SeaFishGrounds.ContainsKey(tile.Coord))
+                    continue;
+                if (match.WatchtowerBlocks(tile.Coord))
+                    continue;
+                if (state.RobberOffReds && tile.NumberToken is 6 or 8)
                     continue;
                 if (tile.IsDesert && state.ActiveDecree == MatchDecreeId.NoDesertRobber)
                     continue;
@@ -507,7 +614,7 @@ namespace CatanRoguelike.Core.Match
             if (q == null)
                 return -1;
             double progress = q.Target > 0 ? (double)q.CurrentProgress(match, seat) / q.Target : 0;
-            double baseRate = q.IsHarder ? 0.38 : 0.45;
+            double baseRate = 0.42;
             uint h = unchecked((uint)(match.State.Config.Seed * 374761393 + seat * 668265263 + (int)id * 2246822519u));
             h ^= h >> 13;
             h *= 1274126177u;
@@ -850,9 +957,7 @@ namespace CatanRoguelike.Core.Match
             int guard = 0;
             while (!match.IsOver && match.State.CurrentSeat == seat && match.State.ActingSeat == seat && guard++ < 64)
             {
-                MatchCommand command = match.State.Phase == MatchPhase.Main && match.State.HarbourPickSeat < 0
-                    ? MatchCommand.Simple(MatchCommandType.EndTurn, seat)
-                    : MatchAi.ChooseCommand(match);
+                MatchCommand command = MatchAi.ChooseCommand(match);
                 if (!match.Apply(command).Ok)
                     break;
             }

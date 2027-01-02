@@ -35,12 +35,28 @@ namespace CatanRoguelike.Core.Match
     public enum MatchSabotageKind
     {
         None = 0,
-        /// <summary>One hex produces nothing for the target on their next roll.</summary>
+        /// <summary>One hex produces nothing for the target for a full round after it triggers.</summary>
         Blight = 1,
-        /// <summary>One of the target's roads doesn't count (Longest Road, building) for the day.</summary>
+        /// <summary>Breaks one of the target's roads until they repair it.</summary>
         WashedOutRoad = 2,
-        /// <summary>The target discards 1 Grain at their next dawn (before their roll).</summary>
-        SpoiledGrain = 3
+        /// <summary>At their next dawn, the target discards 2 Grain if they have 2 or more, otherwise 1 if they have 1.</summary>
+        SpoiledGrain = 3,
+        /// <summary>The target cannot use harbours for a full round.</summary>
+        ClosedHarbour = 4,
+        /// <summary>For one round, one chosen city of the target produces only 1 resource, like a settlement.</summary>
+        BlockedCity = 5,
+        /// <summary>The target pays 1 Wood or 1 Brick to the author.</summary>
+        Toll = 6,
+        /// <summary>The author sees the target's hand and takes 1 chosen card.</summary>
+        Spy = 7,
+        /// <summary>The target gives 1 named resource, or 1 random resource if they lack it.</summary>
+        Tax = 8,
+        /// <summary>The robber moves to a random tile the target has and the author does not.</summary>
+        FalseTrail = 9,
+        /// <summary>The next resources the target receives this turn are blocked, at most 2.</summary>
+        EmptyCart = 10,
+        /// <summary>The next resource the target receives goes to the player who played the card.</summary>
+        Divert = 11
     }
 
     /// <summary>v141: a resource bounty posted on another seat; the reward sits in escrow until claimed or returned.</summary>
@@ -67,7 +83,7 @@ namespace CatanRoguelike.Core.Match
         public HexCoord Hex => new(Q, R);
     }
 
-    /// <summary>v141: a washed-out road (back at the next night).</summary>
+    /// <summary>A washed-out road. It stays broken until its owner repairs it.</summary>
     [Serializable]
     public sealed class MatchWashedRoad
     {
@@ -114,6 +130,8 @@ namespace CatanRoguelike.Core.Match
     {
         /// <summary>v141: token rerolls won at the Night Market and not used yet.</summary>
         public int Rerolls { get; set; }
+        /// <summary>Black Market hand-size upgrades bought (0–5). Each raises the 7-discard limit by 1.</summary>
+        public int HandUpgrades { get; set; }
         /// <summary>v141: secret sabotage cards in hand (only their owner sees them).</summary>
         public List<MatchSabotageKind> Sabotage { get; set; } = new();
     }
@@ -139,8 +157,75 @@ namespace CatanRoguelike.Core.Match
         public List<MatchSabotageKind> SabotageDeck { get; } = new();
         public List<MatchWashedRoad> WashedRoads { get; } = new();
         public MatchSabotageReveal LastSabotageReveal { get; set; }
-        /// <summary>v141: Blight in effect for the current roll (target seat + hex), set only while producing.</summary>
+        /// <summary>Blight in effect for the rest of the round after it triggers.</summary>
         public MatchSabotage ActiveBlight { get; set; }
+        /// <summary>How many Black Markets have opened this match (reroll price rises with this).</summary>
+        public int BlackMarketVisits { get; set; }
+
+        public int EventsDrawn { get; set; }
+        public int EventDeckNatural { get; set; }
+        /// <summary>Old boot may be passed only after the holder tries to end the turn.</summary>
+        public bool BootPassOpen { get; set; }
+        public int ChoiceSeat { get; set; } = -1;
+        public MatchSabotageKind ChoiceKind { get; set; }
+        public int ChoiceAuthor { get; set; } = -1;
+        public int SpyTarget { get; set; } = -1;
+        public int ClosedHarbourSeat { get; set; } = -1;
+        public int ClosedHarbourUntil { get; set; }
+        public int BlockedCitySeat { get; set; } = -1;
+        public int BlockedCityQ { get; set; }
+        public int BlockedCityR { get; set; }
+        public int BlockedCityCorner { get; set; }
+        public int BlockedCityUntil { get; set; }
+        public int EmptyCartSeat { get; set; } = -1;
+        public int EmptyCartUntil { get; set; }
+        public int EmptyCartLeft { get; set; }
+        public int DivertSeat { get; set; } = -1;
+        public int DivertAuthor { get; set; } = -1;
+        public int HarbourDeedSeat { get; set; } = -1;
+        public int WatchtowerSeat { get; set; } = -1;
+        public int CardChoiceKind { get; set; }
+        public List<MatchDevCard> ScoutPeek { get; set; } = new();
+        public MatchPhase CardChoiceResume { get; set; } = MatchPhase.Main;
+        public int BlightUntil { get; set; }
+        public bool WildSeven { get; set; }
+        public bool RobberHangover { get; set; }
+        public HexCoord? HangoverTile { get; set; }
+        public int HangoverRound { get; set; } = -1;
+        public bool HarboursOpenThree { get; set; }
+        public int DevCostDelta { get; set; }
+        public ResourceType DevCostResource { get; set; }
+        public bool SettlementGate { get; set; }
+        public List<int> SettlementsAtGate { get; set; } = new();
+        public ResourceType? SilentResource { get; set; }
+        public int CalmTradeRatio { get; set; }
+        public List<bool> CalmTradeUsed { get; set; } = new();
+        public List<HexCoord> EventPulseTiles { get; set; } = new();
+        public int LastFishRoll { get; set; }
+        public bool BrickBoom { get; set; }
+        public bool ExtraFish { get; set; }
+        public bool FirstHarvest { get; set; }
+        public List<bool> GotResourceThisRound { get; set; } = new();
+        public bool FreeRoadEach { get; set; }
+        public List<bool> FreeRoadUsed { get; set; } = new();
+        public bool NoPlayerTrades { get; set; }
+        public bool BankClosed { get; set; }
+        public bool LongestRoadEight { get; set; }
+        public bool ArmyNeedsFour { get; set; }
+        public int HarbourMasterNeed { get; set; } = 3;
+        public int? HarbourMasterSeat { get; set; }
+        public bool CostlySettlements { get; set; }
+        public bool CostlyCities { get; set; }
+        public ResourceType CityExtraResource { get; set; }
+        public bool RobberOffReds { get; set; }
+        public bool NoSevens { get; set; }
+        public bool FishHighRoll { get; set; }
+        public bool FishCostsPlusOne { get; set; }
+        public int EventChoiceKind { get; set; }
+        public List<int> GoldPicksLeft { get; set; } = new();
+        public bool PendingRoundEvent { get; set; }
+        public bool GoldAwake { get; set; }
+        public int GoldRollSeat { get; set; }
 
         private void AppendShenanigans(StringBuilder sb)
         {
@@ -157,7 +242,38 @@ namespace CatanRoguelike.Core.Match
             foreach (var w in WashedRoads)
                 sb.Append($"WR{w.Edge.A.Hex.Q},{w.Edge.A.Hex.R},{w.Edge.A.CornerIndex}-{w.Edge.B.Hex.Q},{w.Edge.B.Hex.R},{w.Edge.B.CornerIndex}/{w.Owner}@{w.Round};");
             foreach (var s in Seats)
-                sb.Append($"Z{s.Index}:{s.Rerolls}/{string.Join("", s.Sabotage.Select(k => (int)k))};");
+                sb.Append($"Z{s.Index}:{s.Rerolls}/{s.HandUpgrades}/{string.Join("", s.Sabotage.Select(k => (int)k))};");
+            sb.Append("BM").Append(BlackMarketVisits).Append('|');
+            if (ActiveBlight != null)
+                sb.Append($"BL{ActiveBlight.Target}@{ActiveBlight.Q},{ActiveBlight.R}/{BlightUntil};");
+            sb.Append("EV").Append(EventsDrawn).Append('/').Append(EventDeckNatural).Append('/').Append(BootPassOpen ? 1 : 0)
+                .Append('/').Append(ChoiceSeat).Append('/').Append((int)ChoiceKind).Append('/').Append(ChoiceAuthor)
+                .Append('/').Append(SpyTarget)
+                .Append('/').Append(ClosedHarbourSeat).Append('/').Append(ClosedHarbourUntil)
+                .Append('/').Append(BlockedCitySeat).Append('/').Append(BlockedCityQ).Append(',').Append(BlockedCityR).Append(',').Append(BlockedCityCorner)
+                .Append('/').Append(BlockedCityUntil)
+                .Append('/').Append(EmptyCartSeat).Append('/').Append(EmptyCartUntil).Append('/').Append(EmptyCartLeft)
+                .Append('/').Append(DivertSeat).Append('/').Append(DivertAuthor)
+                .Append('/').Append(HarbourDeedSeat).Append('/').Append(WatchtowerSeat)
+                .Append('/').Append(CardChoiceKind).Append('/').Append(string.Join(",", ScoutPeek.Select(c => (int)c)))
+                .Append('/').Append(WildSeven ? 1 : 0).Append('/').Append(RobberHangover ? 1 : 0)
+                .Append('/').Append(HangoverTile.HasValue ? $"{HangoverTile.Value.Q},{HangoverTile.Value.R}" : "-")
+                .Append('/').Append(HangoverRound)
+                .Append('/').Append(HarboursOpenThree ? 1 : 0)
+                .Append('/').Append(DevCostDelta).Append('/').Append((int)DevCostResource)
+                .Append('/').Append(SettlementGate ? 1 : 0)
+                .Append('/').Append(string.Join(",", SettlementsAtGate))
+                .Append('/').Append(SilentResource.HasValue ? ((int)SilentResource.Value).ToString() : "-")
+                .Append('/').Append(CalmTradeRatio)
+                .Append('/').Append(string.Join("", CalmTradeUsed.Select(u => u ? 1 : 0)))
+                .Append('/').Append(BrickBoom ? 1 : 0).Append(ExtraFish ? 1 : 0).Append(FirstHarvest ? 1 : 0)
+                .Append(FreeRoadEach ? 1 : 0).Append(NoPlayerTrades ? 1 : 0).Append(BankClosed ? 1 : 0)
+                .Append(LongestRoadEight ? 1 : 0).Append(ArmyNeedsFour ? 1 : 0).Append(HarbourMasterNeed)
+                .Append(CostlySettlements ? 1 : 0).Append(CostlyCities ? 1 : 0).Append((int)CityExtraResource)
+                .Append(RobberOffReds ? 1 : 0).Append(NoSevens ? 1 : 0).Append(FishHighRoll ? 1 : 0)
+                .Append(FishCostsPlusOne ? 1 : 0).Append(EventChoiceKind).Append(GoldAwake ? 1 : 0)
+                .Append(HarbourMasterSeat?.ToString() ?? "-")
+                .Append('|');
         }
     }
 }

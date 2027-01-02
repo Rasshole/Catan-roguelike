@@ -77,10 +77,10 @@ namespace CatanRoguelike.Tests
             me.DevCardsBought = 4;
             Assert.IsTrue(Done(MatchQuestId.GrandArmy));
 
-            me.PlayerTrades = 6;
+            me.PlayerTrades = 4;
             Assert.IsFalse(Done(MatchQuestId.Trader));
-            me.PlayerTrades = 7;
-            Assert.IsTrue(Done(MatchQuestId.Trader), "v161: Trader needs 7 trades");
+            me.PlayerTrades = 5;
+            Assert.IsTrue(Done(MatchQuestId.Trader), "Trader needs 5 trades with other players");
             Assert.IsNull(MatchPartyLibrary.Quest(MatchQuestId.MerchantPrince), "v160: Merchant Prince removed");
 
             var board = m.State.Board;
@@ -141,7 +141,7 @@ namespace CatanRoguelike.Tests
                 var me = m.State.Current;
                 Assert.AreEqual(target, m.VictoryTarget(seat));
                 m.State.OldBootSeat = seat;
-                Assert.AreEqual(target + 1, m.VictoryTarget(seat));
+                Assert.AreEqual(target, m.VictoryTarget(seat), "the boot lowers VP; it does not raise the target");
                 m.State.OldBootSeat = -1;
 
                 me.Quest = MatchQuestId.None;
@@ -215,7 +215,7 @@ namespace CatanRoguelike.Tests
             m.State.FishBag.Add(FishermenTokens.Boot);
             Assert.AreEqual(0, (int)CallV155(m, "DrawFishToken", seat));
             Assert.AreEqual(seat, m.State.OldBootSeat);
-            Assert.AreEqual(13, m.VictoryTarget(seat));
+            Assert.AreEqual(12, m.VictoryTarget(seat));
             CollectionAssert.AreEqual(new[] { kept }, me.FishTokens);
             Assert.AreEqual(rng, m.State.FishRng.State, "the boot is not re-rolled");
 
@@ -253,7 +253,8 @@ namespace CatanRoguelike.Tests
 
             Prepare(out int setup);
             CallV155(m, "TryDrawSetupFish", seat, fishing);
-            CollectionAssert.AreEqual(new[] { setup }, me.FishTokens, "setup");
+            Assert.AreEqual(0, me.FishTokenCount, "setup placement does not draw fish");
+            _ = setup;
 
             m.State.Board.VertexBuildings.Clear();
             m.State.Board.VertexBuildings[fishing] = (BuildingType.Settlement, me.Owner);
@@ -262,7 +263,7 @@ namespace CatanRoguelike.Tests
             Prepare(out int production);
             ulong before = m.State.FishRng.State;
             CallV155(m, "ProduceFish", roll);
-            Assert.AreEqual(2, me.FishTokens.Count);
+            Assert.AreEqual(1, me.FishTokens.Count);
             Assert.AreEqual(production, me.FishTokens.Last(), "production");
             Assert.AreNotEqual(before, m.State.FishRng.State);
 

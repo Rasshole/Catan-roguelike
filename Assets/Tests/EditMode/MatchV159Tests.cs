@@ -187,7 +187,7 @@ namespace CatanRoguelike.Tests
             Assert.IsNull(MatchPartyLibrary.Quest(MatchQuestId.TownPlanner), "v162: Town Planner removed");
             var tp = MatchPartyLibrary.Quest(MatchQuestId.Metropolis);
             var ex = MatchPartyLibrary.Quest(MatchQuestId.Expansion);
-            Assert.AreEqual(4, tp.Target);
+            Assert.AreEqual(3, tp.Target);
             Assert.AreEqual(6, ex.Target);
             Assert.AreEqual(6, BuildingPieceLimits.MaxSettlements);
 
@@ -212,17 +212,15 @@ namespace CatanRoguelike.Tests
             m.State.Board.VertexBuildings[corners[1]] = (BuildingType.City, owner);
             Assert.IsFalse(tp.IsComplete(m, seat));
             m.State.Board.VertexBuildings[corners[2]] = (BuildingType.City, owner);
-            Assert.IsFalse(tp.IsComplete(m, seat), "v163: 3 cities without a settlement is not Metropolis");
-            m.State.Board.VertexBuildings[corners[3]] = (BuildingType.Settlement, owner);
-            Assert.IsTrue(tp.IsComplete(m, seat), "v163: 3 cities and 1 settlement completes Metropolis");
+            Assert.IsTrue(tp.IsComplete(m, seat), "3 cities complete Metropolis even with no settlement left");
         }
 
         [Test]
         public void V159_BrickwrightsRemoved_NineLeadersTotal()
         {
-            Assert.AreEqual(9, CivilizationLibrary.Pool.Count);
-            Assert.AreEqual(8, CivilizationLibrary.Available(fishermen: false).Count);
-            Assert.AreEqual(9, CivilizationLibrary.Available(fishermen: true).Count);
+            Assert.AreEqual(10, CivilizationLibrary.Pool.Count);
+            Assert.AreEqual(9, CivilizationLibrary.Available(fishermen: false).Count);
+            Assert.AreEqual(10, CivilizationLibrary.Available(fishermen: true).Count);
             Assert.IsFalse(CivilizationLibrary.Pool.Any(c => c.Name.Contains("Brickwright")));
         }
     }

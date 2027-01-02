@@ -35,6 +35,13 @@ namespace CatanRoguelike.Core.Net
             state.SetupStep = view.SetupStep;
             state.SetupOrder.Clear();
             state.SetupOrder.AddRange(view.SetupOrder ?? new List<int>());
+            state.TurnOrder.Clear();
+            state.TurnOrder.AddRange(view.TurnOrder ?? new List<int>());
+            state.OrderRolls.Clear();
+            state.OrderRolls.AddRange(view.OrderRolls ?? new List<string>());
+            state.LastSetupSettlement = view.HasLastSetupSettlement
+                ? new Vertex(new HexCoord(view.LastSetupQ, view.LastSetupR), view.LastSetupCorner)
+                : null;
             state.Round = view.Round;
             state.TurnNumber = view.TurnNumber;
             state.LastRoll = view.LastRoll;
@@ -47,6 +54,8 @@ namespace CatanRoguelike.Core.Net
             state.LastDieB = view.LastDieB;
             state.LongestRoadSeat = view.LongestRoadSeat;
             state.LargestArmySeat = view.LargestArmySeat;
+            state.HarbourMasterSeat = view.HarbourMasterSeat;
+            state.HarbourMasterNeed = view.HarbourMasterNeed > 0 ? view.HarbourMasterNeed : 3;
             state.Winner = view.Winner;
             state.FreeRoadsLeft = view.FreeRoadsLeft;
             state.ResumePhase = view.ResumePhase;
@@ -64,6 +73,33 @@ namespace CatanRoguelike.Core.Net
             state.LastSabotageReveal = view.LastSabotageReveal;
             state.PickStep = view.PickStep;
             state.BlackMarketDeal = view.BlackMarketDeal;
+            state.BlackMarketVisits = view.BlackMarketVisits;
+            state.ActiveBlight = view.ActiveBlight;
+            state.ChoiceSeat = view.ChoiceSeat;
+            state.ChoiceKind = view.ChoiceKind;
+            state.ChoiceAuthor = view.ChoiceAuthor;
+            state.SpyTarget = view.SpyTarget;
+            state.ClosedHarbourSeat = view.ClosedHarbourSeat;
+            state.BlockedCitySeat = view.BlockedCitySeat;
+            state.EmptyCartSeat = view.EmptyCartSeat;
+            state.WildSeven = view.WildSeven;
+            state.HarboursOpenThree = view.HarboursOpenThree;
+            state.CalmTradeRatio = view.CalmTradeRatio;
+            state.HarbourDeedSeat = view.HarbourDeedSeat;
+            state.SilentResource = view.SilentResource;
+            state.SettlementGate = view.SettlementGate;
+            state.DevCostDelta = view.DevCostDelta;
+            state.DevCostResource = view.DevCostResource;
+            state.EventPulseTiles.Clear();
+            if (view.EventPulseTiles != null)
+                state.EventPulseTiles.AddRange(view.EventPulseTiles);
+            state.EventChoiceKind = view.EventChoiceKind;
+            state.GoldPicksLeft.Clear();
+            if (view.GoldPicksLeft != null)
+                state.GoldPicksLeft.AddRange(view.GoldPicksLeft);
+            state.BankClosed = view.BankClosed;
+            state.NoPlayerTrades = view.NoPlayerTrades;
+            state.FishCostsPlusOne = view.FishCostsPlusOne;
             state.BlackMarketDevBought.Clear();
             if (view.BlackMarketDevBought != null)
                 state.BlackMarketDevBought.AddRange(view.BlackMarketDevBought);
@@ -78,6 +114,9 @@ namespace CatanRoguelike.Core.Net
             ApplySeats(state, view);
             ApplyBags(state, view);
             ApplySecrets(state, view);
+            if (view.ChoiceKind == MatchSabotageKind.Spy && view.SpyTarget >= 0 && view.SpyTarget < state.Seats.Count
+                && view.ViewerSeat == view.ChoiceSeat)
+                state.Seats[view.SpyTarget].Hand = view.ViewerSpyHand;
 
             state.Log.Clear();
             if (view.Log != null)
@@ -108,6 +147,7 @@ namespace CatanRoguelike.Core.Net
                     data.Resource = tile.Resource;
                     data.NumberToken = tile.Number;
                     data.IsDesert = tile.IsDesert;
+                    data.IsGold = tile.IsGold;
                     if (tile.IsLake)
                         board.LakeHex = tile.Coord;
                 }
@@ -202,6 +242,7 @@ namespace CatanRoguelike.Core.Net
                 dst.HarbourPilotPicks = src.HarbourPilotPicks;
                 dst.RoadCrewProgress = src.RoadCrewProgress;
                 dst.Rerolls = src.Rerolls;
+                dst.HandUpgrades = src.HandUpgrades;
                 dst.Sabotage.Clear();
                 dst.Sabotage.AddRange(src.Sabotage ?? new List<MatchSabotageKind>());
             }

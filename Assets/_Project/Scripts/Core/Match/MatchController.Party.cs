@@ -32,19 +32,39 @@ namespace CatanRoguelike.Core.Match
         /// <summary>v143: with shenanigans off the ballot, auction and chaos cards stay out of the deck.</summary>
         private IEnumerable<EventId> EventPool() =>
             MatchPartyLibrary.Events.Select(e => e.Id)
-                .Where(id => ShenanigansOn || (id != EventId.Decree && id != EventId.NightMarket && id != EventId.Chaos));
+                .Where(id => !IsSpecialEvent(id))
+                .Where(id => State.Config.Bans == null || !State.Config.Bans.EventBanned(id));
+
+        internal static bool IsSpecialEvent(EventId id) => id switch
+        {
+            EventId.ResourceSwap or EventId.NumberSwap or EventId.WildSeven or EventId.BrokenRoads
+                or EventId.SilentResource or EventId.FreeDevelopment or EventId.RobberHangover
+                or EventId.OpenHarbours or EventId.RerollNumber or EventId.CostlyDevelopment
+                or EventId.CheapDevelopment or EventId.SettlementFirst or EventId.HotNumbers
+                or             EventId.GreatReshuffle or EventId.LongRoadEight or EventId.ArmyFour or EventId.HarbourFour
+                or EventId.CostlySettlements or EventId.CostlyCities or EventId.RobberOffReds
+                or EventId.NoSevens or EventId.HighFish
+                or EventId.Demolish or EventId.ClockwiseFields or EventId.SharedHands
+                or EventId.PickDevelopment => true,
+            _ => false
+        };
+
+        internal static bool IsBigEvent(EventId id) =>
+            id is EventId.Demolish or EventId.ClockwiseFields or EventId.SharedHands
+                or EventId.PickDevelopment or EventId.GreatReshuffle;
 
         private void BeginCivPick()
         {
             // Shuffle the full pool so later party draws keep the same random sequence, then drop unavailable leaders.
             State.CivDeck.AddRange(Shuffled(CivilizationLibrary.Pool.Select(c => c.Id))
-                .Where(c => CivilizationLibrary.IsAvailable(c, State.Config.Fishermen)));
-            State.QuestDeck.AddRange(Shuffled(MatchPartyLibrary.Quests.Select(q => q.Id)));
-            State.TraitDeck.AddRange(Shuffled(MatchPartyLibrary.Traits.Select(t => t.Id)));
+                .Where(c => CivilizationLibrary.IsAvailable(c, State.Config.Fishermen))
+                .Where(c => !State.Config.Bans.LeaderBanned(c)));
+            State.QuestDeck.AddRange(Shuffled(MatchPartyLibrary.Quests.Select(q => q.Id).Where(q => !State.Config.Bans.QuestBanned(q))));
+            State.TraitDeck.AddRange(Shuffled(MatchPartyLibrary.Traits.Select(t => t.Id).Where(t => MatchBanRules.TraitAllowed(State.Config.Bans, t))));
             State.EventDeck.AddRange(Shuffled(EventPool()));
+            State.EventDeckNatural = State.EventDeck.Count;
             State.PickOrder.Clear();
-            for (int i = 0; i < State.Seats.Count; i++)
-                State.PickOrder.Add(i);
+            State.PickOrder.AddRange(State.TurnOrder);
             State.PickStep = 0;
             State.Phase = MatchPhase.CivPick;
             State.CurrentSeat = State.PickOrder[0];
@@ -173,8 +193,8 @@ namespace CatanRoguelike.Core.Match
         {
             // Reverse placement order: the last seat of the first placement round picks first (compensation).
             State.PickOrder.Clear();
-            for (int i = State.Seats.Count - 1; i >= 0; i--)
-                State.PickOrder.Add(i);
+            for (int i = State.TurnOrder.Count - 1; i >= 0; i--)
+                State.PickOrder.Add(State.TurnOrder[i]);
             State.PickStep = 0;
             State.Phase = MatchPhase.QuestPick;
             State.CurrentSeat = State.PickOrder[0];
@@ -197,15 +217,16 @@ namespace CatanRoguelike.Core.Match
                     chosen.Add(q);
             }
 
-            // A mix: one easier quest, one harder quest, then the next fitting one (all 1 VP since v155).
-            Take(plausible.Where(q => !q.IsHarder));
-            Take(plausible.Where(q => q.IsHarder));
+            // One pool: offer the next fitting quests, with no easier/harder split.
             Take(plausible);
             while (chosen.Count < MatchPartyLibrary.QuestOfferSize && defs.Any(q => !chosen.Contains(q)))
                 Take(defs);
 
             seat.QuestOffer.Clear();
-            seat.QuestOffer.AddRange(chosen.OrderBy(q => q.IsHarder).ThenBy(q => deck.IndexOf(q.Id)).Select(q => q.Id));
+            seat.QuestOffer.AddRange(chosen
+                .OrderBy(q => q.Plausible(this, idx) ? 0 : 1)
+                .ThenBy(q => deck.IndexOf(q.Id))
+                .Select(q => q.Id));
             foreach (var q in seat.QuestOffer)
                 deck.Remove(q);
 
@@ -226,13 +247,14 @@ namespace CatanRoguelike.Core.Match
             State.PickStep++;
             if (State.PickStep >= State.PickOrder.Count)
             {
-                State.CurrentSeat = 0;
+                State.CurrentSeat = FirstSeat();
                 State.TurnNumber = 1;
                 State.Phase = MatchPhase.Roll;
                 AppendLog($"Quests chosen. {State.Current.Name} rolls first.");
+                BeginSeatTurn();
                 // v142 seat-edge compensation: the sims show the first seat losing ~3 points of win rate (it gets the
                 // last pick of the setup snake's second round), so it takes 1 card of its scarcest resource.
-                var first = State.Seats[0];
+                var first = State.Seats[FirstSeat()];
                 var bonus = LeastHeld(first.Hand);
                 Give(first, bonus, 1);
                 AppendLog($"{first.Name} takes 1 {bonus} for going first.");
@@ -251,8 +273,7 @@ namespace CatanRoguelike.Core.Match
         private void BeginTraitPick()
         {
             State.PickOrder.Clear();
-            for (int i = 0; i < State.Seats.Count; i++)
-                State.PickOrder.Add(i);
+            State.PickOrder.AddRange(State.TurnOrder);
             State.PickStep = 0;
             State.Phase = MatchPhase.TraitPick;
             State.CurrentSeat = State.PickOrder[0];
@@ -296,14 +317,21 @@ namespace CatanRoguelike.Core.Match
 
             if (trait == MatchTraitId.Quartermaster)
                 TryQuartermasterGrain(seat);
+            if (trait == MatchTraitId.TwinJokers)
+            {
+                GrantJoker(seat);
+                seat.SecondJokerTurn = State.TurnNumber + 3;
+                AppendLog($"{seat.Name} draws a Joker. Another Joker arrives in 3 turns.");
+            }
 
             AppendLog($"{seat.Name} chose {MatchPartyLibrary.Trait(trait)?.Name ?? trait.ToString()}.");
             State.PickStep++;
             if (State.PickStep >= State.PickOrder.Count)
             {
-                State.CurrentSeat = 0;
+                State.CurrentSeat = FirstSeat();
                 State.Phase = MatchPhase.Roll;
                 AppendLog($"Traits chosen. {State.Current.Name} rolls.");
+                TransformJokers(State.Current);
                 if (EventsOn)
                     DrawEvent();
                 MaybeOpenBlackMarket();
@@ -455,8 +483,14 @@ namespace CatanRoguelike.Core.Match
         private static ResourceType MostHeld(ResourceBundle hand) =>
             AllResources.OrderByDescending(r => hand[r]).ThenBy(r => (int)r).First();
 
-        private static void Give(MatchSeatState seat, ResourceType r, int n)
+        private void Give(MatchSeatState seat, ResourceType r, int n)
         {
+            if (n > 0)
+            {
+                ReceiveResources(seat, r, n);
+                return;
+            }
+
             var h = seat.Hand;
             h.Add(r, n);
             seat.Hand = h;
@@ -487,11 +521,23 @@ namespace CatanRoguelike.Core.Match
         private void DrawEvent()
         {
             if (State.EventDeck.Count == 0)
+            {
                 State.EventDeck.AddRange(Shuffled(EventPool()));
+                State.EventDeckNatural = State.EventDeck.Count;
+            }
+
+            bool forced = State.EventDeck.Count > State.EventDeckNatural;
             var id = State.EventDeck[State.EventDeck.Count - 1];
             State.EventDeck.RemoveAt(State.EventDeck.Count - 1);
+            if (!forced && State.EventDeckNatural > 0)
+                State.EventDeckNatural--;
+            State.EventsDrawn++;
+            // The first event of the game is never permanent. Later natural draws are permanent about 3 times a game.
+            if (!forced && State.EventsDrawn > 1 && State.PartyRng.Next(8) < 3)
+                id = PickSpecialEvent();
             State.ActiveEvent = id;
             State.EventTile = null;
+            State.EventPulseTiles.Clear();
             var def = MatchPartyLibrary.Event(id);
             switch (id)
             {
@@ -530,6 +576,9 @@ namespace CatanRoguelike.Core.Match
                     break;
                 case EventId.Chaos:
                     DoChaos();
+                    break;
+                default:
+                    ApplySpecialEvent(id);
                     break;
             }
 

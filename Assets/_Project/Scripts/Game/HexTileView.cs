@@ -434,7 +434,7 @@ namespace CatanRoguelike.Game
 
         public void SetDimmed(bool dimmed)
         {
-            if (_renderer == null || ColonistPresentation.IsActive)
+            if (_renderer == null)
                 return;
 
             var mat = _renderer.material;
@@ -446,6 +446,51 @@ namespace CatanRoguelike.Game
                 : _baseColor;
         }
 
+        public void PopNumberSlightly()
+        {
+            if (_tokenChip != null)
+                _tokenChip.transform.localScale = Vector3.one * 1.12f;
+        }
+
+        public void SetSabotagePreview(bool on)
+        {
+            if (_renderer == null)
+                return;
+            if (on)
+            {
+                _renderer.material.color = Color.Lerp(_baseColor, Color.gray, 0.62f);
+                PopNumberSlightly();
+                transform.localScale = new Vector3(transform.localScale.x, transform.localScale.y, transform.localScale.z);
+                if (_tokenChip != null)
+                    _tokenChip.transform.localScale = Vector3.one * 1.16f;
+            }
+        }
+
+        public void ClearSabotagePreview()
+        {
+            if (_tokenChip != null)
+                _tokenChip.transform.localScale = Vector3.one;
+            ApplyBaseColor();
+        }
+
+        public void RefreshTerrain(HexTileData data)
+        {
+            Data = data;
+            if (_renderer == null || data == null)
+                return;
+            _baseColor = BoardResourceColors.GetTileFace(data);
+            ApplyBaseColor();
+            RefreshNumberToken(data);
+        }
+
+        public void SetBlightVisible(bool visible)
+        {
+            if (_renderer == null)
+                return;
+            if (visible)
+                _renderer.material.color = Color.Lerp(_baseColor, new Color(0.35f, 0.45f, 0.12f), 0.55f);
+        }
+
         public void SetRobberVisible(bool visible)
         {
             if (visible)
@@ -453,9 +498,15 @@ namespace CatanRoguelike.Game
             EnsureRobberShade();
             if (_robberShade != null)
                 _robberShade.SetActive(visible);
+            if (visible && _renderer != null)
+                _renderer.material.color = Color.Lerp(_baseColor, Color.black, 0.42f);
+            else if (!visible && _renderer != null)
+                ApplyBaseColor();
             if (_robberMarker != null)
             {
                 _robberMarker.SetActive(visible);
+                if (visible)
+                    _robberMarker.transform.localScale = Vector3.one * 1.18f;
                 if (IsLakeToken && _tokenChip != null)
                     PlaceLakeToken(visible);
                 if (visible)
@@ -496,7 +547,7 @@ namespace CatanRoguelike.Game
             if (col != null)
                 ColonistSceneDestroy.SafeDestroy(col);
             var renderer = _robberShade.GetComponent<Renderer>();
-            renderer.sharedMaterial = BuiltInMaterials.CreateUnlit(new Color(0.05f, 0.02f, 0.02f, 0.55f), false);
+            renderer.sharedMaterial = BuiltInMaterials.CreateUnlit(new Color(0.02f, 0.01f, 0.01f, 0.82f), false);
             _robberShade.SetActive(false);
         }
 

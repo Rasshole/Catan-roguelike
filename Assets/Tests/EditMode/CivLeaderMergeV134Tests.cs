@@ -24,7 +24,7 @@ namespace CatanRoguelike.Tests
                 Assert.IsTrue(LeaderLibrary.All.ContainsKey(civ.Leader));
             }
 
-            Assert.AreEqual(9, CivilizationLibrary.Pool.Select(c => c.LeaderName).Distinct().Count());
+            Assert.AreEqual(10, CivilizationLibrary.Pool.Select(c => c.LeaderName).Distinct().Count());
             foreach (LeaderId leader in Enum.GetValues(typeof(LeaderId)))
                 Assert.GreaterOrEqual(CivilizationLibrary.Pool.Count(c => c.Leader == leader), 1,
                     $"{leader} should lead at least one civ");
@@ -36,7 +36,7 @@ namespace CatanRoguelike.Tests
             Assert.AreEqual("Merchant", CivilizationLibrary.Get(CivilizationId.MerchantRepublic).PortraitKey);
             Assert.AreEqual("Pioneer", CivilizationLibrary.Get(CivilizationId.ForestFolk).PortraitKey);
             Assert.AreEqual("Warlord", CivilizationLibrary.Get(CivilizationId.NorthernRaiders).PortraitKey);
-            Assert.AreEqual(6, CivilizationLibrary.Pool.Count(c => string.IsNullOrEmpty(c.PortraitKey)),
+            Assert.AreEqual(7, CivilizationLibrary.Pool.Count(c => string.IsNullOrEmpty(c.PortraitKey)),
                 "six civs use their own Art/Leaders/{CivId} portrait (v135)");
             foreach (var civ in CivilizationLibrary.Pool.Where(c => !string.IsNullOrEmpty(c.PortraitKey)))
                 Assert.AreEqual(civ.Leader.ToString(), civ.PortraitKey, "portrait matches the leader archetype");
