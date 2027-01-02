@@ -314,7 +314,7 @@ namespace CatanRoguelike.Game
                     new Vector2(372f, 232f), true, chosen, () => _hsQuestChoice = id);
                 var rt = (RectTransform)b.transform;
                 var ink = chosen ? ColonistUiKit.Cream : ColonistUiKit.Ink;
-                var badge = CreateDisc(rt, "Badge", q.IsHarder ? new Color(0.78f, 0.48f, 0.1f, 1f) : new Color(0.3f, 0.5f, 0.25f, 1f), 58f);
+                var badge = CreateDisc(rt, "Badge", new Color(0.3f, 0.5f, 0.25f, 1f), 58f);
                 SetRect(badge.rectTransform, new Vector2(0f, 1f), new Vector2(46f, -44f), new Vector2(58f, 58f));
                 var pts = RunHudUiFactory.CreateText(badge.rectTransform, "Pts", $"{q.Points}\nVP", 16, TextAnchor.MiddleCenter,
                     ColonistUiKit.Cream, FontStyle.Bold);
@@ -422,9 +422,10 @@ namespace CatanRoguelike.Game
                 && state.Board.TryGetTile(state.EventTile.Value, out var tile))
                 desc = $"The storm sits on the {ResourceLabel(tile.Resource)} {tile.NumberToken}: it produces nothing this round.";
             var ballot = state.LastBallot;
-            if (state.ActiveEvent == Core.Events.EventId.Decree && ballot != null && ballot.Round == state.Round)
-                desc = $"{MatchController.DecreeName(ballot.Decree)} {(ballot.Passed ? "passed" : "failed")} {ballot.Yes}–{ballot.No}."
-                       + (ballot.Passed && ballot.Decree != MatchDecreeId.RichestDiscardsToSeven ? " " + MatchController.DecreeText(ballot.Decree) : "");
+            if (state.ActiveEvent == Core.Events.EventId.Decree && state.ActiveDecree != MatchDecreeId.None)
+                desc = $"{MatchController.DecreeName(state.ActiveDecree)}. {MatchController.DecreeText(state.ActiveDecree)}";
+            else if (state.ActiveEvent == Core.Events.EventId.Decree)
+                desc = "A decree took effect this round.";
             var market = state.LastAuction;
             if (state.ActiveEvent == Core.Events.EventId.NightMarket && market != null && market.Round == state.Round)
                 desc = market.Winner < 0 ? "No bids: the item went back."
@@ -469,9 +470,10 @@ namespace CatanRoguelike.Game
                 HsButton(card, "Rob_" + v, $"{seat.Name}  ·  {seat.CardCount} card{(seat.CardCount == 1 ? "" : "s")}",
                     new Vector2(0.5f, 1f), new Vector2(50f, y), new Vector2(380f, 58f), true, true, () =>
                     {
-                        _hsVictimCommand = null;
-                        _hotSeat.Apply(pirate ? MatchCommand.Pirate(command.Seat, command.Hex, v)
-                            : MatchCommand.Robber(command.Seat, command.Hex, v));
+                        var steal = pirate ? MatchCommand.Pirate(command.Seat, command.Hex, v)
+                            : MatchCommand.Robber(command.Seat, command.Hex, v);
+                        if (_hotSeat.Apply(steal).Ok)
+                            _hsVictimCommand = null;
                     }, 20);
             }
 

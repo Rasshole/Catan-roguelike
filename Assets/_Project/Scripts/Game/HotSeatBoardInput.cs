@@ -35,6 +35,9 @@ namespace CatanRoguelike.Game
         /// <summary>v145: the ship picked for <see cref="MatchBuildMode.MoveShip"/> (null until one is picked).</summary>
         public Edge? MoveFrom { get; set; }
 
+        /// <summary>Hex currently under the pointer, if any.</summary>
+        public HexCoord? HoverHex { get; private set; }
+
         private int _modeSeat = -1;
         private MatchPhase _modePhase;
 
@@ -198,6 +201,7 @@ namespace CatanRoguelike.Game
             {
                 if (_markers.Count > 0 || _hover != null)
                     Clear();
+                HoverHex = null;
                 return;
             }
 
@@ -213,7 +217,12 @@ namespace CatanRoguelike.Game
                 return;
             var ray = cam.ScreenPointToRay(Input.mousePosition);
             if (!BoardPickPlane.TryRaycast(ray, BoardPickPlane.GetPickPlaneY(_view.TileHeight), out var hit))
+            {
+                HoverHex = null;
                 return;
+            }
+
+            HoverHex = NearestHoverHex(hit.x, hit.z);
             if (Mode == MatchBuildMode.MoveShip && !MoveFrom.HasValue)
             {
                 var ship = MatchBoardPick.PickMovableShip(_session.Match, hit.x, hit.z, _view.HexScale);
@@ -231,6 +240,26 @@ namespace CatanRoguelike.Game
             _hover = HoverMarker(command);
             if (Input.GetMouseButtonDown(0) && !IsPointerOverUI())
                 HandleClick(hit.x, hit.z, apply: true);
+        }
+
+        private HexCoord? NearestHoverHex(float x, float z)
+        {
+            if (_session == null || _view == null)
+                return null;
+            HexCoord? best = null;
+            float bestD = _view.HexScale * _view.HexScale * 1.1f;
+            foreach (var hex in _session.State.Board.Tiles.Keys)
+            {
+                var (hx, hz) = HexMath.ToWorldPosition(hex, _view.HexScale);
+                float d = (x - hx) * (x - hx) + (z - hz) * (z - hz);
+                if (d < bestD)
+                {
+                    bestD = d;
+                    best = hex;
+                }
+            }
+
+            return best;
         }
 
         private GameObject HoverMarker(MatchCommand command)

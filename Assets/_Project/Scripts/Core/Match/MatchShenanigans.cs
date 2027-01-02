@@ -35,9 +35,9 @@ namespace CatanRoguelike.Core.Match
     public enum MatchSabotageKind
     {
         None = 0,
-        /// <summary>One hex produces nothing for the target on their next roll.</summary>
+        /// <summary>One hex produces nothing for the target for a full round after it triggers.</summary>
         Blight = 1,
-        /// <summary>One of the target's roads doesn't count (Longest Road, building) for the day.</summary>
+        /// <summary>Breaks one of the target's roads until they repair it.</summary>
         WashedOutRoad = 2,
         /// <summary>The target discards 1 Grain at their next dawn (before their roll).</summary>
         SpoiledGrain = 3
@@ -67,7 +67,7 @@ namespace CatanRoguelike.Core.Match
         public HexCoord Hex => new(Q, R);
     }
 
-    /// <summary>v141: a washed-out road (back at the next night).</summary>
+    /// <summary>A washed-out road. It stays broken until its owner repairs it.</summary>
     [Serializable]
     public sealed class MatchWashedRoad
     {
@@ -114,6 +114,8 @@ namespace CatanRoguelike.Core.Match
     {
         /// <summary>v141: token rerolls won at the Night Market and not used yet.</summary>
         public int Rerolls { get; set; }
+        /// <summary>Black Market hand-size upgrades bought (0–5). Each raises the 7-discard limit by 1.</summary>
+        public int HandUpgrades { get; set; }
         /// <summary>v141: secret sabotage cards in hand (only their owner sees them).</summary>
         public List<MatchSabotageKind> Sabotage { get; set; } = new();
     }
@@ -139,8 +141,10 @@ namespace CatanRoguelike.Core.Match
         public List<MatchSabotageKind> SabotageDeck { get; } = new();
         public List<MatchWashedRoad> WashedRoads { get; } = new();
         public MatchSabotageReveal LastSabotageReveal { get; set; }
-        /// <summary>v141: Blight in effect for the current roll (target seat + hex), set only while producing.</summary>
+        /// <summary>Blight in effect for the rest of the round after it triggers.</summary>
         public MatchSabotage ActiveBlight { get; set; }
+        /// <summary>How many Black Markets have opened this match (reroll price rises with this).</summary>
+        public int BlackMarketVisits { get; set; }
 
         private void AppendShenanigans(StringBuilder sb)
         {
@@ -157,7 +161,10 @@ namespace CatanRoguelike.Core.Match
             foreach (var w in WashedRoads)
                 sb.Append($"WR{w.Edge.A.Hex.Q},{w.Edge.A.Hex.R},{w.Edge.A.CornerIndex}-{w.Edge.B.Hex.Q},{w.Edge.B.Hex.R},{w.Edge.B.CornerIndex}/{w.Owner}@{w.Round};");
             foreach (var s in Seats)
-                sb.Append($"Z{s.Index}:{s.Rerolls}/{string.Join("", s.Sabotage.Select(k => (int)k))};");
+                sb.Append($"Z{s.Index}:{s.Rerolls}/{s.HandUpgrades}/{string.Join("", s.Sabotage.Select(k => (int)k))};");
+            sb.Append("BM").Append(BlackMarketVisits).Append('|');
+            if (ActiveBlight != null)
+                sb.Append($"BL{ActiveBlight.Target}@{ActiveBlight.Q},{ActiveBlight.R};");
         }
     }
 }

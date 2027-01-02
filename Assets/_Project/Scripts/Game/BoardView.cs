@@ -4,6 +4,7 @@ using CatanRoguelike.Core;
 using CatanRoguelike.Core.Events;
 using CatanRoguelike.Core.Hex;
 using CatanRoguelike.Core.Map;
+using CatanRoguelike.Core.Match;
 using CatanRoguelike.Core.Shop;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -642,6 +643,19 @@ namespace CatanRoguelike.Game
                 view.SetDimmed(dimmed);
         }
 
+        public bool TryGetTileView(HexCoord coord, out HexTileView view) => _tiles.TryGetValue(coord, out view);
+
+        public void RefreshMatchSabotage(MatchState match)
+        {
+            if (match == null)
+                return;
+            if (match.ActiveBlight != null && _tiles.TryGetValue(match.ActiveBlight.Hex, out var blight))
+                blight.SetBlightVisible(true);
+            foreach (var kvp in _tiles)
+                if (match.ActiveBlight == null || !kvp.Key.Equals(match.ActiveBlight.Hex))
+                    kvp.Value.SetBlightVisible(false);
+        }
+
         public bool TryGetHexWorldCenter(HexCoord coord, out Vector3 worldCenter)
         {
             if (_tiles.TryGetValue(coord, out var view))
@@ -699,15 +713,29 @@ namespace CatanRoguelike.Game
 
                 bool disabled = state.Board.DisabledRoads.Contains(road.Key);
                 var color = disabled ? Color.gray : PlayerPieceVisuals.ColorForPlayer(road.Value);
-                var roadPiece = PlayerPieceVisuals.CreateRoad(
-                    buildingsRoot,
-                    new Vector3(mx, 0f, mz),
-                    angle,
-                    length,
-                    color,
-                    tileHeight,
-                    hexScale);
-                TrackPiece(roadPiece, (2, road.Key, disabled ? 1 : 0, road.Value.GetHashCode()));
+                if (disabled)
+                {
+                    float half = length * 0.38f;
+                    var dir = new Vector3(bx - ax, 0f, bz - az).normalized;
+                    var left = PlayerPieceVisuals.CreateRoad(buildingsRoot, new Vector3(mx, 0f, mz) - dir * (length * 0.28f),
+                        angle, half, color, tileHeight, hexScale);
+                    var right = PlayerPieceVisuals.CreateRoad(buildingsRoot, new Vector3(mx, 0f, mz) + dir * (length * 0.28f),
+                        angle, half, color, tileHeight, hexScale);
+                    TrackPiece(left, (2, road.Key, 1, road.Value.GetHashCode()));
+                    TrackPiece(right, (2, road.Key, 2, road.Value.GetHashCode()));
+                }
+                else
+                {
+                    var roadPiece = PlayerPieceVisuals.CreateRoad(
+                        buildingsRoot,
+                        new Vector3(mx, 0f, mz),
+                        angle,
+                        length,
+                        color,
+                        tileHeight,
+                        hexScale);
+                    TrackPiece(roadPiece, (2, road.Key, 0, road.Value.GetHashCode()));
+                }
             }
 
             // v145 Seafarers: boats on their sea edges, and the pirate ship on its sea hex.

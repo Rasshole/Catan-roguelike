@@ -186,7 +186,7 @@ namespace CatanRoguelike.Tests
             s.Phase = MatchPhase.Main;
             s.CurrentSeat = 0;
             s.OldBootSeat = 0;
-            Assert.AreEqual(s.Config.VictoryPoints + 1, match.VictoryTarget(0));
+            Assert.AreEqual(s.Config.VictoryPoints, match.VictoryTarget(0));
             Assert.AreEqual(s.Config.VictoryPoints, match.VictoryTarget(1));
             // Seat 1 has fewer visible VP than seat 0 → can't take it; seat 2 has more → can.
             s.Seats[0].VictoryPoints = 3;
@@ -197,7 +197,7 @@ namespace CatanRoguelike.Tests
             Assert.IsFalse(match.Apply(MatchCommand.PassBoot(0, 1)).Ok);
             Assert.IsTrue(match.Apply(MatchCommand.PassBoot(0, 2)).Ok);
             Assert.AreEqual(2, s.OldBootSeat);
-            Assert.AreEqual(s.Config.VictoryPoints + 1, match.VictoryTarget(2));
+            Assert.AreEqual(s.Config.VictoryPoints, match.VictoryTarget(2));
             var back = MatchCommand.FromJson(MatchCommand.PassBoot(0, 1).ToJson());
             Assert.AreEqual(MatchCommandType.PassOldBoot, back.Type);
         }

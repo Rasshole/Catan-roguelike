@@ -137,7 +137,7 @@ namespace CatanRoguelike.Tests
         }
 
         [Test]
-        public void SecondSetupSettlement_OnTheLake_DrawsAToken()
+        public void SecondSetupSettlement_OnTheLake_DrawsNoToken()
         {
             var match = Fishermen(16, seats: 2);
             // Skip to the second settlement of seat 0: setup order is 0,1,1,0 so step 3 is seat 0's second.
@@ -154,8 +154,8 @@ namespace CatanRoguelike.Tests
             int bag = match.State.FishBag.Count;
             int fish = match.State.Current.FishTokenCount;
             Assert.IsTrue(match.Apply(MatchCommand.AtVertex(MatchCommandType.PlaceSetupSettlement, 0, legal[0])).Ok);
-            Assert.AreEqual(fish + 1, match.State.Seats[0].FishTokenCount);
-            Assert.AreEqual(bag - 1, match.State.FishBag.Count);
+            Assert.AreEqual(fish, match.State.Seats[0].FishTokenCount, "fish come only when the tile number is rolled");
+            Assert.AreEqual(bag, match.State.FishBag.Count);
         }
 
         [Test]

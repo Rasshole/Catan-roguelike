@@ -97,7 +97,13 @@ namespace CatanRoguelike.Core.Match
         /// <summary>Black market: buy one development card at the normal price.</summary>
         BuyMarketDevCard = 41,
         /// <summary>Black market: buy one sabotage card at the normal price.</summary>
-        BuyMarketSabotage = 42
+        BuyMarketSabotage = 42,
+        /// <summary>Black market: buy a reroll token. Offer = the cards paid (any resources).</summary>
+        BuyMarketReroll = 43,
+        /// <summary>Black market: buy the next hand-size upgrade.</summary>
+        BuyMarketHandUpgrade = 44,
+        /// <summary>Main: repair your washed-out road (must happen before building a new road).</summary>
+        RepairRoad = 45
     }
 
     /// <summary>
@@ -316,6 +322,15 @@ namespace CatanRoguelike.Core.Match
 
         public static MatchCommand Reroll(int seat, HexCoord hex) =>
             new() { Type = MatchCommandType.RerollToken, Seat = seat, Q = hex.Q, R = hex.R };
+
+        public static MatchCommand MarketReroll(int seat, ResourceBundle paid) =>
+            new() { Type = MatchCommandType.BuyMarketReroll, Seat = seat, Offer = paid };
+
+        public static MatchCommand MarketHandUpgrade(int seat) =>
+            new() { Type = MatchCommandType.BuyMarketHandUpgrade, Seat = seat };
+
+        public static MatchCommand Repair(int seat) =>
+            new() { Type = MatchCommandType.RepairRoad, Seat = seat };
 
         public string ToJson() => JsonConvert.SerializeObject(this);
 

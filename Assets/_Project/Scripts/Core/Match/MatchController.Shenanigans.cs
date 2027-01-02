@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using CatanRoguelike.Core.Hex;
@@ -24,19 +25,12 @@ namespace CatanRoguelike.Core.Match
 
         // ---------- night ----------
 
-        /// <summary>Start of a new round (before the event card): yesterday's decree and washed-out roads end; at
-        /// the end of an act, unclaimed bounties go back to their posters.</summary>
+        /// <summary>Start of a new round (before the event card): yesterday's decree and blight end. Washed-out
+        /// roads stay broken until their owner repairs them.</summary>
         private void BeginNight()
         {
             State.ActiveDecree = MatchDecreeId.None;
-            if (State.WashedRoads.Count > 0)
-            {
-                foreach (var w in State.WashedRoads)
-                    State.Board.DisabledRoads.Remove(w.Edge);
-                State.WashedRoads.Clear();
-                AppendLog("The washed-out roads are repaired.");
-                RefreshVictoryPoints();
-            }
+            State.ActiveBlight = null;
 
             if (State.Round % ActLength == 0 && State.Bounties.Count > 0)
             {
@@ -59,11 +53,45 @@ namespace CatanRoguelike.Core.Match
         private void ApplyDecreeWithoutVote()
         {
             var decrees = new[] { MatchDecreeId.PortsThreeToOne, MatchDecreeId.NoDesertRobber, MatchDecreeId.RichestDiscardsToSeven };
-            State.BallotDecree = decrees[State.PartyRng.Next(decrees.Length)];
+            var decree = decrees[State.PartyRng.Next(decrees.Length)];
+            State.BallotDecree = MatchDecreeId.None;
             State.Votes.Clear();
-            for (int i = 0; i < State.Seats.Count; i++)
-                State.Votes.Add(1);
-            TallyVote();
+            State.LastBallot = null;
+            State.PickOrder.Clear();
+            State.PickStep = 0;
+            State.Phase = MatchPhase.Roll;
+            ApplyDecreeEffects(decree);
+            AppendLog($"Decree: {DecreeName(decree)}. {DecreeText(decree)}");
+            MaybeOpenBlackMarket();
+        }
+
+        private void ApplyDecreeEffects(MatchDecreeId decree)
+        {
+            if (decree == MatchDecreeId.RichestDiscardsToSeven)
+            {
+                foreach (int i in WealthTaxPayers().ToList())
+                {
+                    var seat = State.Seats[i];
+                    var h = seat.Hand;
+                    var r = MostHeld(h);
+                    h.Add(r, -1);
+                    seat.Hand = h;
+                    AppendLog($"{seat.Name} pays 1 {r} in tax.");
+                }
+            }
+            else
+            {
+                State.ActiveDecree = decree;
+                if (decree == MatchDecreeId.PortsThreeToOne)
+                {
+                    foreach (var seat in State.Seats.Where(s => HarbourTariffPays(s.Index)).ToList())
+                    {
+                        var r = LeastHeld(seat.Hand);
+                        Give(seat, r, 1);
+                        AppendLog($"{seat.Name} takes 1 {r}.");
+                    }
+                }
+            }
         }
 
         private void BeginVote()
@@ -381,8 +409,8 @@ namespace CatanRoguelike.Core.Match
 
         public static string SabotageText(MatchSabotageKind kind) => kind switch
         {
-            MatchSabotageKind.Blight => "One hex produces nothing for the target on their next roll.",
-            MatchSabotageKind.WashedOutRoad => "One of the target's roads doesn't count until the next round.",
+            MatchSabotageKind.Blight => "One hex produces nothing for the target for a full round.",
+            MatchSabotageKind.WashedOutRoad => "Breaks one of the target's roads. They must repair it before building new roads.",
             MatchSabotageKind.SpoiledGrain => "The target discards 1 Grain at their next dawn.",
             _ => ""
         };
@@ -467,7 +495,7 @@ namespace CatanRoguelike.Core.Match
                     State.Board.DisabledRoads.Add(key.Value);
                     State.WashedRoads.Add(new MatchWashedRoad { Edge = key.Value, Owner = c.Victim, Round = State.Round });
                     Reveal(kind, c.Seat, c.Victim, false);
-                    AppendLog($"Washed-out Road! {author.Name} washed out a road of {target.Name} until the next round.");
+                    AppendLog($"Washed-out Road! {author.Name} broke a road of {target.Name}. They must repair it before building new roads.");
                     RefreshVictoryPoints();
                     break;
                 }
@@ -487,40 +515,11 @@ namespace CatanRoguelike.Core.Match
             };
 
         /// <summary>Whether <paramref name="seat"/> may name the author of the face-down card on them now.</summary>
-        public bool CanGuessSaboteur(int seat)
-        {
-            var p = PendingSabotageOn(seat);
-            return ShenanigansOn && p != null && !p.Guessed && seat == State.CurrentSeat && State.Phase == MatchPhase.Roll
-                   && State.Seats[seat].CardCount > 0;
-        }
+        public bool CanGuessSaboteur(int seat) => false;
 
         /// <summary>Hot-seat adaptation of the fish rule: pay 1 card to name the author; right = cancelled and unmasked.</summary>
-        private MatchCommandResult GuessSaboteur(MatchCommand c)
-        {
-            if (!CanGuessSaboteur(c.Seat))
-                return MatchCommandResult.Rejected("No face-down card to guess on you right now.");
-            if (c.Victim < 0 || c.Victim >= State.Seats.Count || c.Victim == c.Seat)
-                return MatchCommandResult.Rejected("Name another player.");
-            if (!IsValidBundle(c.Offer) || c.Offer.Total != 1)
-                return MatchCommandResult.Rejected("A guess costs exactly 1 card.");
-            if (!TryPay(c.Offer))
-                return MatchCommandResult.Rejected("You don't have that card.");
-            var p = PendingSabotageOn(c.Seat);
-            var me = State.Seats[c.Seat];
-            if (p.Author == c.Victim)
-            {
-                State.PendingSabotage.Remove(p);
-                Reveal(p.Kind, p.Author, p.Target, true);
-                AppendLog($"{me.Name} unmasks {State.Seats[p.Author].Name}: the {SabotageName(p.Kind)} is cancelled.");
-            }
-            else
-            {
-                p.Guessed = true;
-                AppendLog($"{me.Name} guessed {State.Seats[c.Victim].Name} – wrong. The card stays face-down.");
-            }
-
-            return MatchCommandResult.Accepted;
-        }
+        private MatchCommandResult GuessSaboteur(MatchCommand c) =>
+            MatchCommandResult.Rejected("Naming the saboteur is no longer part of the game.");
 
         /// <summary>The current seat's dawn (just before their roll): a face-down card on them triggers and is revealed.</summary>
         private void OnDawnSabotage()
@@ -543,11 +542,14 @@ namespace CatanRoguelike.Core.Match
             {
                 State.ActiveBlight = p;
                 State.Board.TryGetTile(p.Hex, out var tile);
-                AppendLog($"Blight by {author}: the {tile?.Resource} {tile?.NumberToken} produces nothing for {target.Name} this roll.");
+                AppendLog($"Blight by {author}: the {tile?.Resource} {tile?.NumberToken} produces nothing for {target.Name} for a full round.");
             }
         }
 
-        private void AfterRollSabotage() => State.ActiveBlight = null;
+        private void AfterRollSabotage()
+        {
+            // Blight lasts until the next night, so every player gets a turn while it is in force.
+        }
 
         // ---------- Chaos ----------
 
@@ -605,6 +607,7 @@ namespace CatanRoguelike.Core.Match
         private void BeginBlackMarket()
         {
             State.BlackMarketRound = State.Round;
+            State.BlackMarketVisits++;
             State.PickOrder.Clear();
             for (int i = 0; i < State.Seats.Count; i++)
                 State.PickOrder.Add(i);
@@ -710,6 +713,88 @@ namespace CatanRoguelike.Core.Match
             State.Seats[c.Seat].Hand = hand;
             State.Seats[c.Seat].Sabotage.Add(DrawSabotage());
             AppendLog($"{State.Seats[c.Seat].Name} bought a sabotage card at the Black Market.");
+            return MatchCommandResult.Accepted;
+        }
+
+        public const int HandUpgradeCap = 5;
+        public const int RerollBasePrice = 5;
+
+        public int MarketRerollPrice => RerollBasePrice + Math.Max(0, State.BlackMarketVisits - 1);
+
+        public ResourceBundle HandUpgradeCost(int seat)
+        {
+            int n = State.Seats[seat].HandUpgrades;
+            var cost = new ResourceBundle { Sheep = 3 };
+            if (n >= 1) cost.Wood = 1;
+            if (n >= 2) cost.Brick = 1;
+            if (n >= 3) cost.Stone = 1;
+            if (n >= 4) cost.Wheat = 1;
+            return cost;
+        }
+
+        public bool CanBuyMarketReroll(int seat) =>
+            State.Phase == MatchPhase.BlackMarket && seat == State.ActingSeat
+            && State.Seats[seat].Hand.Total >= MarketRerollPrice;
+
+        public bool CanBuyMarketHandUpgrade(int seat) =>
+            State.Phase == MatchPhase.BlackMarket && seat == State.ActingSeat
+            && State.Seats[seat].HandUpgrades < HandUpgradeCap
+            && State.Seats[seat].Hand.CanAfford(HandUpgradeCost(seat));
+
+        public bool HasBrokenRoad(int seat) =>
+            State.WashedRoads.Any(w => w.Owner == seat);
+
+        private MatchCommandResult BuyMarketReroll(MatchCommand c)
+        {
+            if (State.Phase != MatchPhase.BlackMarket)
+                return MatchCommandResult.Rejected("The Black Market is closed.");
+            int price = MarketRerollPrice;
+            var seat = State.Seats[c.Seat];
+            if (seat.Hand.Total < price)
+                return MatchCommandResult.Rejected($"A reroll token costs {price} cards.");
+            var pay = c.Offer.Total == price ? c.Offer : SuggestDiscard(seat.Hand, price);
+            if (pay.Total != price || !seat.Hand.CanAfford(pay))
+                return MatchCommandResult.Rejected($"Pay exactly {price} cards for the reroll token.");
+            var hand = seat.Hand;
+            hand.Pay(pay);
+            seat.Hand = hand;
+            seat.Rerolls++;
+            AppendLog($"{seat.Name} bought a reroll token at the Black Market.");
+            return MatchCommandResult.Accepted;
+        }
+
+        private MatchCommandResult BuyMarketHandUpgrade(MatchCommand c)
+        {
+            if (State.Phase != MatchPhase.BlackMarket)
+                return MatchCommandResult.Rejected("The Black Market is closed.");
+            var seat = State.Seats[c.Seat];
+            if (seat.HandUpgrades >= HandUpgradeCap)
+                return MatchCommandResult.Rejected("Hand size is already fully upgraded.");
+            var cost = HandUpgradeCost(c.Seat);
+            if (!seat.Hand.CanAfford(cost))
+                return MatchCommandResult.Rejected("Can't afford the hand-size upgrade.");
+            var hand = seat.Hand;
+            hand.Pay(cost);
+            seat.Hand = hand;
+            seat.HandUpgrades++;
+            AppendLog($"{seat.Name} bought a hand-size upgrade ({seat.HandUpgrades}/{HandUpgradeCap}).");
+            return MatchCommandResult.Accepted;
+        }
+
+        private MatchCommandResult RepairRoad(MatchCommand c)
+        {
+            if (State.Phase != MatchPhase.Main)
+                return MatchCommandResult.Rejected("Repair a road on your turn.");
+            var washed = State.WashedRoads.FirstOrDefault(w => w.Owner == c.Seat);
+            if (washed == null)
+                return MatchCommandResult.Rejected("You have no washed-out road to repair.");
+            var cost = RoadCostFor(c.Seat);
+            if (!TryPay(cost))
+                return MatchCommandResult.Rejected("Can't afford to repair the road.");
+            State.Board.DisabledRoads.Remove(washed.Edge);
+            State.WashedRoads.Remove(washed);
+            AppendLog($"{State.Seats[c.Seat].Name} repaired a washed-out road.");
+            RefreshVictoryPoints();
             return MatchCommandResult.Accepted;
         }
     }

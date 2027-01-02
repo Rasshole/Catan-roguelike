@@ -47,7 +47,7 @@ namespace CatanRoguelike.Game
                 anySpend |= mine && match.CanSpendFish(seat, cost);
             bool holdsBoot = s.State.OldBootSeat == seat;
             bool canPass = false;
-            if (mine && holdsBoot)
+            if (mine && holdsBoot && _hsBootPassOpen)
                 for (int i = 0; i < s.State.Seats.Count; i++)
                     canPass |= match.CanPassOldBoot(seat, i);
             bool can = anySpend || canPass;
@@ -206,7 +206,7 @@ namespace CatanRoguelike.Game
             if (!bootRow)
                 return;
             var bootLabel = RunHudUiFactory.CreateText(picker.rectTransform, "BootTitle",
-                "Pass the old boot (+1 VP to win) to:", 14, TextAnchor.MiddleLeft, ink, FontStyle.Bold);
+                "Pass the old boot (−1 VP) to:", 14, TextAnchor.MiddleLeft, ink, FontStyle.Bold);
             SetRect(bootLabel.rectTransform, new Vector2(0f, 0f), new Vector2(150f, 34f), new Vector2(260f, 24f));
             float x = 300f;
             for (int i = 0; i < s.State.Seats.Count; i++)
@@ -252,7 +252,7 @@ namespace CatanRoguelike.Game
             badge.color = new Color(0.36f, 0.24f, 0.14f, 0.95f);
             badge.raycastTarget = false;
             SetRect(badge.rectTransform, anchor, pos, new Vector2(96f, 28f));
-            var t = RunHudUiFactory.CreateText(badge.rectTransform, "Text", "OLD BOOT +1", 12, TextAnchor.MiddleCenter,
+            var t = RunHudUiFactory.CreateText(badge.rectTransform, "Text", "OLD BOOT −1", 12, TextAnchor.MiddleCenter,
                 ColonistUiKit.Cream, FontStyle.Bold);
             t.raycastTarget = false;
             SetRect(t.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(96f, 28f));

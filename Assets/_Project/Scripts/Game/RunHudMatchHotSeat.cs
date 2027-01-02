@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using CatanRoguelike.Core;
 using CatanRoguelike.Core.Data;
+using CatanRoguelike.Core.Hex;
 using CatanRoguelike.Core.Match;
 using CatanRoguelike.Core.Turn;
 using UnityEngine;
@@ -228,8 +229,21 @@ namespace CatanRoguelike.Game
             RebuildHotSeat();
             var boardView = Object.FindFirstObjectByType<BoardView>();
             if (boardView != null)
+            {
+                SyncHotSeatBoardDisplay();
                 boardView.Refresh(_hotSeatDisplay.State);
+                boardView.RefreshMatchSabotage(_hotSeat.State);
+            }
             UpdateHotSeatTimer();
+        }
+
+        private void SyncHotSeatBoardDisplay()
+        {
+            if (_hotSeatDisplay == null || _hotSeat == null)
+                return;
+            var match = _hotSeat.State;
+            _hotSeatDisplay.State.ActiveEvent = match.ActiveEvent;
+            _hotSeatDisplay.State.EventStormTile = match.ActiveEvent == Core.Events.EventId.Storm ? match.EventTile : null;
         }
 
         private void TickHotSeat()
@@ -245,7 +259,30 @@ namespace CatanRoguelike.Game
                 RefreshHotSeatNow();
             UpdateHotSeatTimer();
             UpdateHotSeatMotion();
+            UpdateRobberPickDim();
             ObserveMatchFx();
+        }
+
+        private void UpdateRobberPickDim()
+        {
+            var boardView = Object.FindFirstObjectByType<BoardView>();
+            if (boardView == null || _hotSeat == null)
+                return;
+            bool picking = _hotSeat.State.Phase == MatchPhase.MoveRobber && !_hotSeat.PassScreenPending
+                           && !_hotSeat.Acting.IsAi;
+            if (!picking)
+            {
+                boardView.SetHexDimAll(false);
+                return;
+            }
+
+            boardView.SetHexDimAll(true);
+            if (_hsBoardInput != null && _hsBoardInput.HoverHex is HexCoord hover
+                && boardView.TryGetTileView(hover, out var tile))
+            {
+                tile.SetDimmed(false);
+                tile.PopNumberSlightly();
+            }
         }
 
         private void HideRunHudForHotSeat()
@@ -298,6 +335,8 @@ namespace CatanRoguelike.Game
             BuildHotSeatDevCards();
             BuildEventCard(state);
             BuildHotSeatActions();
+            if (_hsBootEndAsk && !s.IsOver && !s.PassScreenPending)
+                BuildBootEndAsk();
             if (!s.IsOver && !s.PassScreenPending)
             {
                 BuildTradeBoard();
@@ -656,7 +695,7 @@ namespace CatanRoguelike.Game
                 return;
             }
 
-            var hand = owner.Hand;
+            var hand = HeldHandOrLive(seat, owner.Hand);
             var resources = MatchController.AllResources;
             for (int i = 0; i < resources.Length; i++)
             {
@@ -746,9 +785,11 @@ namespace CatanRoguelike.Game
                                 : "Click your open ship (gold) to move it";
                     }
 
+                    if (s.Match.HasBrokenRoad(state.CurrentSeat))
+                        buttons.Add(("Repair road", true, human && free, () => s.Apply(MatchCommand.Repair(state.CurrentSeat))));
                     if (!s.IsOnline)
                         buttons.Add(("Auto-build", false, human && free, () => s.AutoBuild()));
-                    buttons.Add(("End turn", true, human && free, () => s.EndTurn()));
+                    buttons.Add(("End turn", true, human && free, TryEndTurn));
                     if (human && free && hint == null)
                         hint = "Click glowing spots on the board to build";
                     break;
@@ -798,7 +839,73 @@ namespace CatanRoguelike.Game
                     click();
                     _hotSeatDirty = true;
                 });
+                if (label == "Sabotage" || label.StartsWith("Sabotage"))
+                    PaintSabotageAction(b, state);
             }
+        }
+
+        private void PaintSabotageAction(Button button, MatchState state)
+        {
+            int seat = _hotSeat.ViewSeat;
+            if (seat < 0 || seat >= state.Seats.Count)
+                return;
+            int n = state.Seats[seat].Sabotage.Count;
+            if (n <= 0)
+                return;
+            var img = button.GetComponent<Image>();
+            if (img != null)
+                img.color = Color.Lerp(img.color, new Color(1f, 0.55f, 0.2f, 1f), 0.45f);
+            var badge = CreateDisc(button.transform, "SabCount", new Color(0.82f, 0.12f, 0.1f, 1f), 28f);
+            SetRect(badge.rectTransform, new Vector2(1f, 1f), new Vector2(-8f, -8f), new Vector2(28f, 28f));
+            var t = RunHudUiFactory.CreateText(badge.rectTransform, "N", n.ToString(), 16, TextAnchor.MiddleCenter,
+                ColonistUiKit.Cream, FontStyle.Bold);
+            Stretch(t.rectTransform);
+        }
+
+        private bool _hsBootEndAsk;
+        private bool _hsBootPassOpen;
+
+        private void BuildBootEndAsk()
+        {
+            var card = HsModal("BootEndAsk", new Vector2(720f, 280f), new Vector2(-190f, 20f));
+            var body = HsText(card, "Ask",
+                "Are you sure you want to end the turn before giving the old boot to someone?",
+                22, new Vector2(0.5f, 1f), new Vector2(0f, -90f), new Vector2(640f, 80f), ColonistUiKit.Ink, FontStyle.Bold);
+            body.horizontalOverflow = HorizontalWrapMode.Wrap;
+            HsButton(card, "BootEndYes", "Yes", new Vector2(0.5f, 0f), new Vector2(-120f, 56f), new Vector2(180f, 56f),
+                true, true, () =>
+                {
+                    _hsBootEndAsk = false;
+                    _hotSeat?.EndTurn();
+                }, 22);
+            HsButton(card, "BootEndNo", "No", new Vector2(0.5f, 0f), new Vector2(120f, 56f), new Vector2(180f, 56f),
+                true, false, () =>
+                {
+                    _hsBootEndAsk = false;
+                    _hsBootPassOpen = true;
+                }, 22);
+        }
+
+        private void TryEndTurn()
+        {
+            var s = _hotSeat;
+            if (s == null)
+                return;
+            int seat = s.State.CurrentSeat;
+            bool canPass = false;
+            if (s.State.OldBootSeat == seat)
+                for (int i = 0; i < s.State.Seats.Count; i++)
+                    canPass |= s.Match.CanPassOldBoot(seat, i);
+            if (canPass && !_hsBootEndAsk)
+            {
+                _hsBootEndAsk = true;
+                HsMark();
+                return;
+            }
+
+            _hsBootEndAsk = false;
+            _hsBootPassOpen = false;
+            s.EndTurn();
         }
 
         /// <summary>v145: switch what board clicks build (land, ships, ship move) and redraw the highlights.</summary>

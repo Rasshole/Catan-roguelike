@@ -64,6 +64,8 @@ namespace CatanRoguelike.Core.Net
             state.LastSabotageReveal = view.LastSabotageReveal;
             state.PickStep = view.PickStep;
             state.BlackMarketDeal = view.BlackMarketDeal;
+            state.BlackMarketVisits = view.BlackMarketVisits;
+            state.ActiveBlight = view.ActiveBlight;
             state.BlackMarketDevBought.Clear();
             if (view.BlackMarketDevBought != null)
                 state.BlackMarketDevBought.AddRange(view.BlackMarketDevBought);
@@ -202,6 +204,7 @@ namespace CatanRoguelike.Core.Net
                 dst.HarbourPilotPicks = src.HarbourPilotPicks;
                 dst.RoadCrewProgress = src.RoadCrewProgress;
                 dst.Rerolls = src.Rerolls;
+                dst.HandUpgrades = src.HandUpgrades;
                 dst.Sabotage.Clear();
                 dst.Sabotage.AddRange(src.Sabotage ?? new List<MatchSabotageKind>());
             }

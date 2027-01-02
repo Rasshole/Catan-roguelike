@@ -166,7 +166,7 @@ namespace CatanRoguelike.Game
                 MatchDevCard.VictoryPoint
             };
             var owned = kinds.Where(k => me.DevCards.Contains(k) || me.NewDevCards.Contains(k)).ToList();
-            if (owned.Count == 0)
+            if (owned.Count == 0 && me.Rerolls <= 0)
             {
                 var cost = s.Match.DevCardCostFor(seat);
                 var parts = MatchController.AllResources.Where(r => cost[r] > 0).Select(r => $"{cost[r]} {ResourceLabel(r).ToLowerInvariant()}");
@@ -176,6 +176,16 @@ namespace CatanRoguelike.Game
                 return;
             }
 
+            if (me.Rerolls > 0)
+            {
+                bool canReroll = s.State.Phase == MatchPhase.Main && s.CanIssueTurnActions;
+                HsButton(panel.rectTransform, "Dev_Reroll", $"Reroll ×{me.Rerolls}", new Vector2(1f, 0.5f),
+                    new Vector2(-70f, -16f), new Vector2(120f, 64f), canReroll, canReroll,
+                    () => OpenScheme(HotSeatScheme.Reroll), 15);
+            }
+
+            if (owned.Count == 0)
+                return;
             float w = Mathf.Min(170f, (540f - (owned.Count - 1) * 8f) / owned.Count);
             for (int i = 0; i < owned.Count; i++)
             {
@@ -424,7 +434,8 @@ namespace CatanRoguelike.Game
                 if (s == null || s.IsOver || s.PassScreenPending)
                     return false;
                 return s.State.ActiveTrade != null
-                       || (_hsTradeOpen && s.State.Phase == MatchPhase.Main && s.CanIssueTurnActions)
+                       || (_hsTradeOpen && (s.State.Phase == MatchPhase.Main || s.State.Phase == MatchPhase.BlackMarket)
+                           && s.CanIssueTurnActions)
                        || HsSchemeOnTable; // v141: the scheme panel takes the same space
             }
         }
@@ -438,7 +449,9 @@ namespace CatanRoguelike.Game
             var trade = state.ActiveTrade;
             if (trade == null)
                 CloseWildPicker();
-            if (trade == null && (!_hsTradeOpen || state.Phase != MatchPhase.Main || !s.CanIssueTurnActions || s.PassScreenPending))
+            if (trade == null && (!_hsTradeOpen
+                                  || (state.Phase != MatchPhase.Main && state.Phase != MatchPhase.BlackMarket)
+                                  || !s.CanIssueTurnActions || s.PassScreenPending))
             {
                 if (trade == null)
                 {
@@ -618,9 +631,7 @@ namespace CatanRoguelike.Game
                 TradeButton(card, "Counter_" + v, "", TradeGlyphSprites.Counter, new Vector2(1f, 1f),
                     new Vector2(-88f, -166f), new Vector2(64f, 56f), true, false, () => OpenCounter(v, trade));
                 if (!CanAcceptHs(v, trade))
-                    HsText(card, "MissingCards", "You do not have the cards they asked for.", 15,
-                        new Vector2(0f, 1f), new Vector2(360f, -214f), new Vector2(340f, 22f),
-                        new Color(0.62f, 0.16f, 0.1f, 1f), FontStyle.Bold, TextAnchor.MiddleLeft);
+                    MarkMissingTradeResources(card, youGive, state.Seats[v].Hand);
             }
 
             var rule = CreateImage(card, "HeadRule", null);
@@ -718,6 +729,25 @@ namespace CatanRoguelike.Game
                     CloseWildPicker();
                     HsMark();
                 });
+        }
+
+        private void MarkMissingTradeResources(RectTransform card, ResourceBundle asked, ResourceBundle hand)
+        {
+            foreach (var r in MatchController.AllResources)
+            {
+                if (asked[r] <= 0 || hand[r] >= asked[r])
+                    continue;
+                var icon = card.Find("HeadGiveIcon_" + r) as RectTransform;
+                if (icon == null)
+                    continue;
+                var slash = CreateDisc(icon, "Missing", new Color(0.75f, 0.12f, 0.1f, 0.38f), 46f);
+                SetRect(slash.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(46f, 46f));
+                var bar = CreateImage(icon, "Slash", null);
+                bar.color = new Color(0.7f, 0.08f, 0.08f, 0.7f);
+                bar.raycastTarget = false;
+                SetRect(bar.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(40f, 5f));
+                bar.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -40f);
+            }
         }
 
         private void Answer(int seat, TradeResponseKind kind)

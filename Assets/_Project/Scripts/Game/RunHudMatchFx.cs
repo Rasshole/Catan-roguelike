@@ -38,6 +38,12 @@ namespace CatanRoguelike.Game
         private readonly Image[][] _fxPips = new Image[2][];
         private int _fxLogSeen;
         private ResourceBundle[] _fxHands;
+        private ResourceBundle[] _fxHeldHands;
+
+        private ResourceBundle HeldHandOrLive(int seat, ResourceBundle live) =>
+            _fxRolling && _fxHeldHands != null && seat >= 0 && seat < _fxHeldHands.Length
+                ? _fxHeldHands[seat]
+                : live;
         private int _fxRollAnimating;
         private bool _fxRolling;
         private int _fxLastTick = -1;
@@ -164,6 +170,11 @@ namespace CatanRoguelike.Game
             if (rolled && state.LastDieA > 0)
                 _diceRoll = StartCoroutine(RollDiceRoutine(state.LastDieA, state.LastDieB));
 
+            if (rolled)
+                _fxHeldHands = _fxHands;
+            if (_fxRolling)
+                return;
+            _fxHeldHands = null;
             _fxFlyFromBoard = rolled;
             FlyHandChanges(state);
             _fxFlyFromBoard = false;
@@ -381,6 +392,7 @@ namespace CatanRoguelike.Game
             _fxDiceRoot.anchoredPosition = from;
             _fxDiceRoot.localScale = Vector3.one;
             DiceThrownForTests = false;
+            _hotSeatDirty = true;
             StartCoroutine(SimpleTweens.ScalePop(_fxDiceRoot, 0.22f, 1.12f));
         }
 

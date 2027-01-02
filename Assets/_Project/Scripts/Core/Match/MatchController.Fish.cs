@@ -44,8 +44,8 @@ namespace CatanRoguelike.Core.Match
         /// <summary>Official token mix: 11 one-fish, 10 two-fish and 8 three-fish tokens, plus the old boot (0).</summary>
         public static int[] FishTokenSet() => FishermenTokens.OfficialSupply();
 
-        /// <summary>The seat needs this many VP to win (one more while holding the old boot).</summary>
-        public int VictoryTarget(int seat) => State.Config.VictoryPoints + (State.OldBootSeat == seat ? 1 : 0);
+        /// <summary>Win target. The old boot lowers current VP by 1; it does not raise the target.</summary>
+        public int VictoryTarget(int seat) => State.Config.VictoryPoints;
 
         public bool IsFishingGround(Hex.HexCoord hex) =>
             State.Board.SeaFishGrounds.ContainsKey(hex);
@@ -105,7 +105,8 @@ namespace CatanRoguelike.Core.Match
 
         public bool CanSpendFish(int seat, int cost)
         {
-            if (!State.Config.Fishermen || seat != State.CurrentSeat || State.Phase != MatchPhase.Main
+            if (!State.Config.Fishermen || seat != State.ActingSeat
+                || (State.Phase != MatchPhase.Main && State.Phase != MatchPhase.BlackMarket)
                 || State.ActiveTrade != null || State.FishReplaceSeat >= 0
                 || State.Seats[seat].Fish < cost)
                 return false;
@@ -140,7 +141,7 @@ namespace CatanRoguelike.Core.Match
             if (token == FishermenTokens.Boot)
             {
                 State.OldBootSeat = seat;
-                AppendLog($"{State.Seats[seat].Name} fished up the old boot (needs 1 more VP to win).");
+                AppendLog($"{State.Seats[seat].Name} fished up the old boot (−1 VP).");
                 RefreshVictoryPoints();
                 return 0;
             }
@@ -214,13 +215,11 @@ namespace CatanRoguelike.Core.Match
             DrainFishDraws(queue);
         }
 
-        /// <summary>Setup: the second settlement on a fishing ground or the lake draws one token.</summary>
+        /// <summary>Fish are drawn only when a fish tile's number is rolled, never for placing a settlement.</summary>
         private void TryDrawSetupFish(int seat, Vertex v)
         {
-            if (!State.Config.Fishermen || !VertexTouchesFish(v))
-                return;
-            var queue = new List<int> { seat };
-            DrainFishDraws(queue);
+            _ = seat;
+            _ = v;
         }
 
         private void DrainFishDraws(List<int> queue)
@@ -335,8 +334,8 @@ namespace CatanRoguelike.Core.Match
         {
             if (!State.Config.Fishermen)
                 return MatchCommandResult.Rejected("Fishermen is off for this match.");
-            if (c.Seat != State.CurrentSeat || State.Phase != MatchPhase.Main)
-                return MatchCommandResult.Rejected("Spend fish on your own turn, after rolling.");
+            if (c.Seat != State.ActingSeat || (State.Phase != MatchPhase.Main && State.Phase != MatchPhase.BlackMarket))
+                return MatchCommandResult.Rejected("Spend fish on your own turn, after rolling, or at the Black Market.");
             if (State.FishReplaceSeat >= 0)
                 return MatchCommandResult.Rejected("Finish drawing fish first.");
             if (State.ActiveTrade != null)
@@ -344,7 +343,7 @@ namespace CatanRoguelike.Core.Match
             int cost = c.Pick;
             if (!FishSpendCosts.Contains(cost))
                 return MatchCommandResult.Rejected("Pick a fish action (2, 3, 4, 5 or 7).");
-            var seat = State.Current;
+            var seat = State.Seats[c.Seat];
             if (seat.Fish < cost)
                 return MatchCommandResult.Rejected($"You need {cost} fish.");
             if (cost == FishSpendCard)
@@ -400,14 +399,14 @@ namespace CatanRoguelike.Core.Match
         {
             if (!State.Config.Fishermen)
                 return MatchCommandResult.Rejected("Fishermen is off for this match.");
-            if (c.Seat != State.CurrentSeat || State.Phase != MatchPhase.Main)
-                return MatchCommandResult.Rejected("Spend fish on your own turn, after rolling.");
+            if (c.Seat != State.ActingSeat || (State.Phase != MatchPhase.Main && State.Phase != MatchPhase.BlackMarket))
+                return MatchCommandResult.Rejected("Spend fish on your own turn, after rolling, or at the Black Market.");
             if (State.FishReplaceSeat >= 0)
                 return MatchCommandResult.Rejected("Finish drawing fish first.");
             var get = c.Request;
             if (!IsValidBundle(get) || get.Total != 1)
                 return MatchCommandResult.Rejected("Pick one card.");
-            var seat = State.Current;
+            var seat = State.Seats[c.Seat];
             if (seat.Fish < FishPerCard)
                 return MatchCommandResult.Rejected($"You need {FishPerCard} fish.");
             if (!TryPayFish(seat, FishPerCard, c.Tokens))

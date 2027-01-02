@@ -111,6 +111,9 @@ namespace CatanRoguelike.Core.Match
             if (knight != null)
                 return knight;
 
+            if (match.HasBrokenRoad(seat) && hand.CanAfford(match.RoadCostFor(seat)))
+                return MatchCommand.Repair(seat);
+
             // v146 Fishermen: shed the old boot, chase the robber off our own hex.
             var fishMove = ChooseFishFirst(match, seat);
             if (fishMove != null)

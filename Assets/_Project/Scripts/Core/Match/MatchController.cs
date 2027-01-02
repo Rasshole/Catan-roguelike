@@ -227,6 +227,9 @@ namespace CatanRoguelike.Core.Match
                 MatchCommandType.LeaveBlackMarket => LeaveBlackMarket(command),
                 MatchCommandType.BuyMarketDevCard => BuyMarketDevCard(command),
                 MatchCommandType.BuyMarketSabotage => BuyMarketSabotage(command),
+                MatchCommandType.BuyMarketReroll => BuyMarketReroll(command),
+                MatchCommandType.BuyMarketHandUpgrade => BuyMarketHandUpgrade(command),
+                MatchCommandType.RepairRoad => RepairRoad(command),
                 MatchCommandType.BuildShip => BuildShip(command),
                 MatchCommandType.MoveShip => MoveShip(command),
                 MatchCommandType.MovePirate => MovePirate(command),
@@ -480,7 +483,7 @@ namespace CatanRoguelike.Core.Match
 
         /// <summary>v160: hand size above which a 7 forces a discard (Granary raises normal limit to 8).</summary>
         public int DiscardLimitFor(int seat) =>
-            DiscardLimit + State.Seats[seat].Trait switch
+            DiscardLimit + State.Seats[seat].HandUpgrades + State.Seats[seat].Trait switch
             {
                 MatchTraitId.Granary => 1,
                 _ => 0,
@@ -539,7 +542,6 @@ namespace CatanRoguelike.Core.Match
                 }
 
                 State.Current.Hand = hand;
-                TryDrawSetupFish(State.CurrentSeat, v);
             }
 
             State.Phase = MatchPhase.SetupRoad;
@@ -620,9 +622,6 @@ namespace CatanRoguelike.Core.Match
                     OnRollParty(roll, gained);
                 State.Phase = MatchPhase.Main;
             }
-
-            if (ShenanigansOn)
-                AfterRollSabotage();
 
             return MatchCommandResult.Accepted;
         }
@@ -866,6 +865,8 @@ namespace CatanRoguelike.Core.Match
                 return MatchCommandResult.Rejected("Roll first.");
             if (State.ActiveTrade != null)
                 return MatchCommandResult.Rejected("Close the trade offer first.");
+            if (!free && HasBrokenRoad(c.Seat))
+                return MatchCommandResult.Rejected("Repair your washed-out road before building a new one.");
             var e = NormalizeEdge(c.Edge);
             if (CountRoads(c.Seat) >= BuildingPieceLimits.MaxRoads)
                 return MatchCommandResult.Rejected("No roads left.");
@@ -992,8 +993,10 @@ namespace CatanRoguelike.Core.Match
 
         private MatchCommandResult ProposeTrade(MatchCommand c)
         {
-            if (State.Phase != MatchPhase.Main)
+            if (State.Phase != MatchPhase.Main && State.Phase != MatchPhase.BlackMarket)
                 return MatchCommandResult.Rejected("Roll first.");
+            if (State.Phase == MatchPhase.BlackMarket && c.Seat != State.ActingSeat)
+                return MatchCommandResult.Rejected("Only the player at the Black Market may trade.");
             if (!IsValidBundle(c.Offer) || !IsValidBundle(c.Request))
                 return MatchCommandResult.Rejected("Invalid cards.");
             if (c.GiveAny < 0 || c.GetAny < 0 || c.GiveAny > TradeWildcards.MaxWildcards || c.GetAny > TradeWildcards.MaxWildcards)
@@ -1004,9 +1007,10 @@ namespace CatanRoguelike.Core.Match
                 return MatchCommandResult.Rejected("Offer at least one card and ask for at least one.");
             if (AllResources.Any(r => c.Offer[r] > 0 && c.Request[r] > 0))
                 return MatchCommandResult.Rejected("Don't offer and ask for the same resource.");
-            if (!State.Current.Hand.CanAfford(c.Offer))
+            var offerer = State.Seats[c.Seat];
+            if (!offerer.Hand.CanAfford(c.Offer))
                 return MatchCommandResult.Rejected("You don't have the cards you offer.");
-            if (c.GiveAny > 0 && OffererWildPool(State.Current.Hand, c.Offer, c.Request).Total < c.GiveAny)
+            if (c.GiveAny > 0 && OffererWildPool(offerer.Hand, c.Offer, c.Request).Total < c.GiveAny)
                 return MatchCommandResult.Rejected("Not enough other cards to back the wildcard.");
             State.ActiveTrade = new MatchTradeOffer
             {
@@ -1017,7 +1021,7 @@ namespace CatanRoguelike.Core.Match
                 {
                     Kind = i == c.Seat ? TradeResponseKind.Declined : TradeResponseKind.Pending
                 });
-            AppendLog($"{State.Current.Name} offers a trade.");
+            AppendLog($"{offerer.Name} offers a trade.");
             return MatchCommandResult.Accepted;
         }
 
@@ -1106,7 +1110,7 @@ namespace CatanRoguelike.Core.Match
             if (!IsValidBundle(c.Choice))
                 return MatchCommandResult.Rejected("Invalid wildcard pick.");
             var response = trade.Responses[c.Victim];
-            var me = State.Current;
+            var me = State.Seats[c.Seat];
             var partner = State.Seats[c.Victim];
             ResourceBundle give, get;
             if (response.Kind == TradeResponseKind.Accepted)
@@ -1458,6 +1462,8 @@ namespace CatanRoguelike.Core.Match
                 if (State.LargestArmySeat == seat.Index)
                     vp += LargestArmyPoints;
                 vp += seat.HiddenVictoryPoints;
+                if (State.OldBootSeat == seat.Index)
+                    vp -= 1;
                 seat.VictoryPoints = vp;
             }
         }

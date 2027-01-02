@@ -102,8 +102,6 @@ namespace CatanRoguelike.Game
                 BuildBidCard(state);
             else if (state.Phase == MatchPhase.BlackMarket)
                 BuildBlackMarket(state);
-            else if (state.Phase == MatchPhase.Roll)
-                BuildGuessPanel(state);
             else if (HsSchemeOnTable)
                 BuildSchemePanel(state);
         }
@@ -448,7 +446,8 @@ namespace CatanRoguelike.Game
             if (!_hotSeat.IsHandVisible(seat))
                 return;
             const float h = 640f;
-            var card = HsModal("SchemePanel", new Vector2(HsTradeWidth, h), new Vector2(HsTradeX, HsTradeOffsetY(h)));
+            float panelW = Mathf.Max(HsTradeWidth, 860f);
+            var card = HsModal("SchemePanel", new Vector2(panelW, h), new Vector2(HsTradeX, HsTradeOffsetY(h)));
             var me = state.Seats[seat];
             var tabs = new[] { HotSeatScheme.Sabotage, HotSeatScheme.Reroll };
             for (int i = 0; i < tabs.Length; i++)
@@ -557,12 +556,11 @@ namespace CatanRoguelike.Game
 
             var kind = _hsSabotageKind;
             bool faceDown = kind != MatchSabotageKind.WashedOutRoad;
-            var targets = Enumerable.Range(0, state.Seats.Count)
-                .Where(i => i != seat && (!faceDown || match.PendingSabotageOn(i) == null)).ToList();
+            var targets = Enumerable.Range(0, state.Seats.Count).Where(i => i != seat).ToList();
             if (_hsSchemeTarget >= 0 && !targets.Contains(_hsSchemeTarget))
                 _hsSchemeTarget = -1;
             float tx = 175f + (kinds.Count - 1) * cardPitch + 95f;
-            const float right = 655f;
+            float right = Mathf.Max(HsTradeWidth, 860f) - 40f;
             HsText(card, "TargetHead", "TARGET", 15, new Vector2(0f, 1f), new Vector2(tx + (right - tx) / 2f, -196f),
                 new Vector2(right - tx, 20f), ColonistUiKit.InkMuted, FontStyle.Bold);
             for (int i = 0; i < targets.Count; i++)
@@ -626,7 +624,7 @@ namespace CatanRoguelike.Game
                 : faceDown ? $"Play face-down on {state.Seats[target].Name}" : $"Wash out {state.Seats[target].Name}'s road";
             var hint = HsText(card, "PlayHint", faceDown
                     ? "Face-down: it bites at their next roll, and nobody learns it was you unless they guess."
-                    : "Takes effect at once and is signed: the road stops counting until nightfall.", 16,
+                    : "Takes effect at once. The road stays broken until they repair it.", 16,
                 new Vector2(0.5f, 0f), new Vector2(0f, 118f), new Vector2(540f, 44f), ColonistUiKit.InkMuted, FontStyle.Italic);
             hint.horizontalOverflow = HorizontalWrapMode.Wrap;
             HsButton(card, "PlaySabotage", playLabel, new Vector2(0.5f, 0f), new Vector2(0f, 60f), new Vector2(380f, 56f), ready,
@@ -745,54 +743,80 @@ namespace CatanRoguelike.Game
             var dim = CreateImage(_hotSeatRoot, "BlackMarketDim", null);
             dim.preserveAspect = false;
             dim.color = new Color(0.05f, 0.03f, 0.02f, 0.62f);
-            dim.raycastTarget = true;
+            dim.raycastTarget = !_hsTradeOpen;
             Stretch(dim.rectTransform);
             if (!_windowPopSeen.Contains("BlackMarketDim"))
                 StartCoroutine(SimpleTweens.FadeGraphic(dim, 0f, 0.62f, 0.22f));
             _windowPopNow.Add("BlackMarketDim");
 
-            var card = HsModal("BlackMarket", new Vector2(980f, 640f), new Vector2(-190f, 16f));
+            var card = HsModal("BlackMarket", new Vector2(1180f, 700f), new Vector2(-190f, 16f));
             HsText(card, "Kicker", $"ROUND {state.Round + 1}  ·  AFTER DARK  ·  ONE VISIT EACH", 15, new Vector2(0.5f, 1f),
-                new Vector2(0f, -46f), new Vector2(860f, 22f), ColonistUiKit.InkGold, FontStyle.Bold);
-            HsText(card, "Title", $"{me.Name}, the Black Market is open", 30, new Vector2(0.5f, 1f),
-                new Vector2(0f, -84f), new Vector2(860f, 38f), ColonistUiKit.Ink, FontStyle.Bold);
+                new Vector2(0f, -42f), new Vector2(1060f, 22f), ColonistUiKit.InkGold, FontStyle.Bold);
+            HsText(card, "Title", $"{me.Name}, the Black Market is open", 28, new Vector2(0.5f, 1f),
+                new Vector2(0f, -76f), new Vector2(1060f, 34f), ColonistUiKit.Ink, FontStyle.Bold);
             var blurb = HsText(card, "Blurb",
-                "Two stalls only. The development deal is a random 3-card price and you may buy it once. Sabotage is sold here and nowhere else.",
-                16, new Vector2(0.5f, 1f), new Vector2(0f, -122f), new Vector2(860f, 40f), ColonistUiKit.InkMuted, FontStyle.Italic);
+                "Development deal once per visit. Sabotage only here. Reroll tokens and hand-size upgrades are also for sale. You may trade and spend fish.",
+                15, new Vector2(0.5f, 1f), new Vector2(0f, -110f), new Vector2(1060f, 36f), ColonistUiKit.InkMuted, FontStyle.Italic);
             blurb.horizontalOverflow = HorizontalWrapMode.Wrap;
 
             bool bought = state.BlackMarketDevBought.Contains(seat);
             bool canDev = match.CanBuyMarketDeal(seat);
             bool canSab = match.CanBuySabotage(seat);
-            BuildMarketStall(card, "DealStall", new Vector2(-230f, -28f), "TODAY'S DEAL",
+            bool canReroll = match.CanBuyMarketReroll(seat);
+            bool canHand = match.CanBuyMarketHandUpgrade(seat);
+            BuildMarketStall(card, "DealStall", new Vector2(-420f, -10f), "TODAY'S DEAL",
                 bought ? "Already bought" : "1 development card",
-                bought ? "You already took this visit's deal." : "Pay the price below. The card is random, same as a normal buy.",
-                state.BlackMarketDeal, me.Hand, bought);
-            BuildMarketStall(card, "SabStall", new Vector2(230f, -28f), "SABOTAGE",
+                bought ? "You already took this visit's deal." : "Pay the price below. The card is random.",
+                state.BlackMarketDeal, me.Hand, bought, new Vector2(270f, 300f));
+            BuildMarketStall(card, "SabStall", new Vector2(-140f, -10f), "SABOTAGE",
                 "1 sabotage card",
                 me.Sabotage.Count >= MatchController.MaxSabotageHeld
                     ? "You already hold the maximum of 2 sabotage cards."
-                    : "A face-down card you can play later. Price never changes.",
-                MatchController.SabotageCost, me.Hand, false);
+                    : "A face-down card you can play later.",
+                MatchController.SabotageCost, me.Hand, false, new Vector2(270f, 300f));
+            var rerollPrice = new ResourceBundle();
+            BuildMarketStall(card, "RerollStall", new Vector2(140f, -10f), "REROLL TOKEN",
+                "1 reroll card",
+                $"Pay {match.MarketRerollPrice} cards of any kind. Use it on a tile you touch.",
+                rerollPrice, me.Hand, false, new Vector2(270f, 300f));
+            HsText(card, "RerollAny", match.MarketRerollPrice + " cards", 16, new Vector2(0.5f, 0.5f),
+                new Vector2(140f, -78f), new Vector2(240f, 22f), ColonistUiKit.Ink, FontStyle.Bold);
+            BuildMarketStall(card, "HandStall", new Vector2(420f, -10f), "HAND SIZE",
+                me.HandUpgrades >= MatchController.HandUpgradeCap ? "Fully upgraded" : "+1 hand size",
+                me.HandUpgrades >= MatchController.HandUpgradeCap
+                    ? "You already bought all five upgrades."
+                    : $"Upgrade {me.HandUpgrades + 1} of {MatchController.HandUpgradeCap}. A 7 discards above the new limit.",
+                match.HandUpgradeCost(seat), me.Hand, me.HandUpgrades >= MatchController.HandUpgradeCap, new Vector2(270f, 300f));
 
             HsButton(card, "MarketDev", bought ? "Deal already bought" : "Buy the deal", new Vector2(0.5f, 1f),
-                new Vector2(-230f, -430f), new Vector2(360f, 52f), canDev, true,
-                () => _hotSeat.Apply(MatchCommand.Simple(MatchCommandType.BuyMarketDevCard, seat)), 18);
-            HsButton(card, "MarketSab", "Buy sabotage · 1 Brick + 1 Wool", new Vector2(0.5f, 1f),
-                new Vector2(230f, -430f), new Vector2(360f, 52f), canSab, false,
-                () => _hotSeat.Apply(MatchCommand.Simple(MatchCommandType.BuyMarketSabotage, seat)), 18);
+                new Vector2(-420f, -470f), new Vector2(250f, 46f), canDev, true,
+                () => _hotSeat.Apply(MatchCommand.Simple(MatchCommandType.BuyMarketDevCard, seat)), 16);
+            HsButton(card, "MarketSab", "Buy sabotage", new Vector2(0.5f, 1f),
+                new Vector2(-140f, -470f), new Vector2(250f, 46f), canSab, false,
+                () => _hotSeat.Apply(MatchCommand.Simple(MatchCommandType.BuyMarketSabotage, seat)), 16);
+            HsButton(card, "MarketReroll", "Buy reroll", new Vector2(0.5f, 1f),
+                new Vector2(140f, -470f), new Vector2(250f, 46f), canReroll, false,
+                () => _hotSeat.Apply(MatchCommand.MarketReroll(seat, MatchController.SuggestDiscard(me.Hand, match.MarketRerollPrice))), 16);
+            HsButton(card, "MarketHand", me.HandUpgrades >= MatchController.HandUpgradeCap ? "Hand size maxed" : "Buy hand size",
+                new Vector2(0.5f, 1f), new Vector2(420f, -470f), new Vector2(250f, 46f), canHand, true,
+                () => _hotSeat.Apply(MatchCommand.MarketHandUpgrade(seat)), 16);
+            HsButton(card, "MarketTrade", _hsTradeOpen ? "Close trade" : "Trade", new Vector2(0.5f, 0f),
+                new Vector2(-160f, 42f), new Vector2(200f, 48f), state.ActiveTrade == null, false, () =>
+                {
+                    _hsTradeOpen = !_hsTradeOpen;
+                }, 18);
             HsButton(card, "MarketLeave", "Leave the market", new Vector2(0.5f, 0f),
-                new Vector2(0f, 42f), new Vector2(280f, 52f), true, true,
-                () => _hotSeat.Apply(MatchCommand.Simple(MatchCommandType.LeaveBlackMarket, seat)), 20);
+                new Vector2(160f, 42f), new Vector2(240f, 48f), state.ActiveTrade == null, true,
+                () => _hotSeat.Apply(MatchCommand.Simple(MatchCommandType.LeaveBlackMarket, seat)), 18);
         }
 
         private void BuildMarketStall(RectTransform card, string key, Vector2 pos, string kicker, string title,
-            string note, ResourceBundle price, ResourceBundle hand, bool soldOut)
+            string note, ResourceBundle price, ResourceBundle hand, bool soldOut, Vector2? size = null)
         {
             var stall = CreateImage(card, key, null);
             stall.preserveAspect = false;
             ColonistUiKit.Apply(stall, UiKitPiece.FrameMedium);
-            SetRect(stall.rectTransform, new Vector2(0.5f, 0.5f), pos, new Vector2(420f, 340f));
+            SetRect(stall.rectTransform, new Vector2(0.5f, 0.5f), pos, size ?? new Vector2(420f, 340f));
             PopWindow(stall.rectTransform, "BlackMarket" + key);
             var rt = stall.rectTransform;
             var ink = ColonistUiKit.TextOn(UiKitPiece.FrameMedium);

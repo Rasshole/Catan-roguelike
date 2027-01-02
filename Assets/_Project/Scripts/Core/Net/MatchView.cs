@@ -87,6 +87,8 @@ namespace CatanRoguelike.Core.Net
         public int PickStep { get; set; }
         public ResourceBundle BlackMarketDeal { get; set; }
         public List<int> BlackMarketDevBought { get; set; } = new();
+        public int BlackMarketVisits { get; set; }
+        public MatchSabotage ActiveBlight { get; set; }
         public bool CivsRevealed { get; set; }
         public string LastMessage { get; set; } = "";
         /// <summary>Seconds until the open trade closes, from the host clock. 0 when no offer is open.</summary>
@@ -165,6 +167,8 @@ namespace CatanRoguelike.Core.Net
                 PickStep = state.PickStep,
                 BlackMarketDeal = state.BlackMarketDeal,
                 BlackMarketDevBought = new List<int>(state.BlackMarketDevBought),
+                BlackMarketVisits = state.BlackMarketVisits,
+                ActiveBlight = state.ActiveBlight,
                 CivsRevealed = civsRevealed,
                 LastMessage = state.Log.Count > 0 ? state.Log[state.Log.Count - 1] : ""
             };
@@ -468,6 +472,7 @@ namespace CatanRoguelike.Core.Net
                 HarbourPilotPicks = s.HarbourPilotPicks,
                 RoadCrewProgress = s.RoadCrewProgress,
                 Rerolls = s.Rerolls,
+                HandUpgrades = s.HandUpgrades,
                 Sabotage = mine ? new List<MatchSabotageKind>(s.Sabotage) : new List<MatchSabotageKind>()
             };
             return seat;
@@ -587,6 +592,7 @@ namespace CatanRoguelike.Core.Net
         public int HarbourPilotPicks { get; set; }
         public int RoadCrewProgress { get; set; }
         public int Rerolls { get; set; }
+        public int HandUpgrades { get; set; }
         public List<MatchSabotageKind> Sabotage { get; set; } = new();
     }
 
